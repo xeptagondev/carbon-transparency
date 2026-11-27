@@ -154,7 +154,7 @@ export class ActivityService {
 
 			if (isYearNotAvailable(activityDto.startYear) || isYearNotAvailable(activityDto.endYear)) {
 				throw new HttpException(
-					"Mitigation timeline needs the activity Start Year and End Year, which are Information not available",
+					this.helperService.formatReqMessagesString("activity.mitigationTimelineNeedsYears", []),
 					HttpStatus.BAD_REQUEST
 				);
 			}

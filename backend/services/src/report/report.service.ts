@@ -24,6 +24,7 @@ import { ActionType } from "../enums/action.enum";
 import { AnnexTwoViewEntity } from "../entities/annexTwo.view.entity";
 import { DataExportAnnexTwoReportSevenDto } from "src/dtos/data.export.annexTwo.reportSeven.dto";
 import { yearOrNotAvailable } from "../util/informationNotAvailable";
+import { annexTwoProjectionRow, exportAmount } from "../util/reportExport.util";
 
 export class ReportService {
   constructor(
@@ -401,8 +402,8 @@ export class ReportService {
         subSectors: report.subSector,
         titleOfActivity: report.title,
         description: report.description,
-        requiredAmountDomestic: report.requiredAmountDomestic,
-        requiredAmount: report.requiredAmount,
+        requiredAmountDomestic: exportAmount(report.requiredAmountDomestic),
+        requiredAmount: exportAmount(report.requiredAmount),
         startYear: yearOrNotAvailable(report.startYear),
         endYear: yearOrNotAvailable(report.endYear),
         financialInstrument: report.internationalFinancialInstrument,
@@ -442,8 +443,8 @@ export class ReportService {
         nationalImplementingEntities: report.nationalImplementingEntity,
         internationalImplementingEntities:
           report.internationalImplementingEntity,
-        receivedAmountDomestic: report.receivedAmountDomestic,
-        receivedAmount: report.receivedAmount,
+        receivedAmountDomestic: exportAmount(report.receivedAmountDomestic),
+        receivedAmount: exportAmount(report.receivedAmount),
         startYear: yearOrNotAvailable(report.startYear),
         endYear: yearOrNotAvailable(report.endYear),
         financialInstrument: report.internationalFinancialInstrument,
@@ -597,8 +598,8 @@ export class ReportService {
         endYear: yearOrNotAvailable(report.endYear),
         recipientEntities: report.recipientEntities,
         supportChannel: report.internationalSupportChannel,
-        requiredAmountDomestic: report.requiredAmountDomestic,
-        requiredAmount: report.requiredAmount,
+        requiredAmountDomestic: exportAmount(report.requiredAmountDomestic),
+        requiredAmount: exportAmount(report.requiredAmount),
         activityStatus: report.status,
         achievedGHGReduction:
           report.achievedGHGReductionAlternate ||
@@ -625,8 +626,8 @@ export class ReportService {
         endYear: yearOrNotAvailable(report.endYear),
         recipientEntities: report.recipientEntities,
         supportChannel: report.internationalSupportChannel,
-        receivedAmountDomestic: report.receivedAmountDomestic,
-        receivedAmount: report.receivedAmount,
+        receivedAmountDomestic: exportAmount(report.receivedAmountDomestic),
+        receivedAmount: exportAmount(report.receivedAmount),
         activityStatus: report.status,
         additionalInfo: report.etfDescription,
       };
@@ -637,58 +638,23 @@ export class ReportService {
   }
 
   private prepareAnnexTwoReportSevenDataForExport(data: AnnexTwoViewEntity[]) {
-    const exportData: DataExportAnnexTwoReportSevenDto[] = [];
-    const thisYear = new Date().getFullYear();
-
-    for (const report of data) {
-      const dto: DataExportAnnexTwoReportSevenDto = {
-        category: report.category,
-        thisYear: report.withM[thisYear - 2000],
-        projection1: report.withM[thisYear + 5 - (thisYear % 5) - 2000] || 0,
-        projection2: report.withM[thisYear + 10 - (thisYear % 5) - 2000] || 0,
-        projection3: report.withM[thisYear + 15 - (thisYear % 5) - 2000] || 0,
-      };
-      exportData.push(dto);
-    }
-
-    return exportData;
+    return data.map(
+      (report): DataExportAnnexTwoReportSevenDto =>
+        annexTwoProjectionRow(report.category, report.withM)
+    );
   }
 
   private prepareAnnexTwoReportEightDataForExport(data: AnnexTwoViewEntity[]) {
-    const exportData: DataExportAnnexTwoReportSevenDto[] = [];
-    const thisYear = new Date().getFullYear();
-
-    for (const report of data) {
-      const dto: DataExportAnnexTwoReportSevenDto = {
-        category: report.category,
-        thisYear: report.withAM[thisYear - 2000],
-        projection1: report.withAM[thisYear + 5 - (thisYear % 5) - 2000] || 0,
-        projection2: report.withAM[thisYear + 10 - (thisYear % 5) - 2000] || 0,
-        projection3: report.withAM[thisYear + 15 - (thisYear % 5) - 2000] || 0,
-      };
-      exportData.push(dto);
-    }
-
-    return exportData;
+    return data.map(
+      (report): DataExportAnnexTwoReportSevenDto =>
+        annexTwoProjectionRow(report.category, report.withAM)
+    );
   }
 
   private prepareAnnexTwoReportNineDataForExport(data: AnnexTwoViewEntity[]) {
-    const exportData: DataExportAnnexTwoReportSevenDto[] = [];
-    const thisYear = new Date().getFullYear();
-
-    for (const report of data) {
-      const dto: DataExportAnnexTwoReportSevenDto = {
-        category: report.category,
-        thisYear: report.withoutM[thisYear - 2000],
-        projection1: report.withoutM[thisYear + 5 - (thisYear % 5) - 2000] || 0,
-        projection2:
-          report.withoutM[thisYear + 10 - (thisYear % 5) - 2000] || 0,
-        projection3:
-          report.withoutM[thisYear + 15 - (thisYear % 5) - 2000] || 0,
-      };
-      exportData.push(dto);
-    }
-
-    return exportData;
+    return data.map(
+      (report): DataExportAnnexTwoReportSevenDto =>
+        annexTwoProjectionRow(report.category, report.withoutM)
+    );
   }
 }

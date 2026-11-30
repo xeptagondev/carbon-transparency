@@ -29,11 +29,11 @@ export class ActionEntity {
 
   /** Empty (null) means "Information not available". */
   @Column({ type: "int", nullable: true })
-  startYear: number;
+  startYear: number | null;
 
   /** Empty (null) means "Information not available". */
   @Column({ type: "int", nullable: true })
-  targetYear: number;
+  targetYear: number | null;
 
   @Column({ type: "varchar", nullable: true })
   ndcReference: string;

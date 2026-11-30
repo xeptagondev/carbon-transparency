@@ -511,9 +511,11 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
             natAnchorOther: entityData.natAnchorOther ?? undefined,
             ndcReference: entityData.ndcReference,
             institutionResponsible: entityData.institutionResponsible,
+            institutionResponsibleOther: entityData.institutionResponsibleOther ?? undefined,
             subSector: entityData.subSector ?? undefined,
             targetYear: entityData.targetYear,
             policyReference: entityData.policyReference,
+            policyReferenceOther: entityData.policyReferenceOther ?? undefined,
             nsdpReference: entityData.nsdpReference,
             contributionToSdgs: entityData.contributionToSdgs,
           });
@@ -951,6 +953,15 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
               </Row>
               <Row gutter={gutterSize}>
                 <Col {...halfColumnBps}>
+                  <OtherSpecify
+                    valueName="institutionResponsible"
+                    textName="institutionResponsibleOther"
+                    isView={isView}
+                  />
+                </Col>
+              </Row>
+              <Row gutter={gutterSize}>
+                <Col {...halfColumnBps}>
                   <Form.Item
                     label={
                       <label className="form-item-header">
@@ -1200,6 +1211,15 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       ))}
                     </Select>
                   </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={gutterSize}>
+                <Col {...halfColumnBps}>
+                  <OtherSpecify
+                    valueName="policyReference"
+                    textName="policyReferenceOther"
+                    isView={isView}
+                  />
                 </Col>
               </Row>
               <Row gutter={gutterSize}>

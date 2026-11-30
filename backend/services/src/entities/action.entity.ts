@@ -40,11 +40,19 @@ export class ActionEntity {
   @Column({ type: "varchar", nullable: true })
   institutionResponsible: string;
 
+  /** What "Others" means when it is the selected institution responsible. */
+  @Column({ type: "varchar", nullable: true })
+  institutionResponsibleOther: string;
+
   @Column({ type: "varchar", nullable: true })
   subSector: string;
 
   @Column("varchar", { array: true, nullable: true })
   policyReference: string[];
+
+  /** What "Others" means when it is one of the selected policy references. */
+  @Column({ type: "varchar", nullable: true })
+  policyReferenceOther: string;
 
   @Column({ type: "text", nullable: true })
   nsdpReference: string;

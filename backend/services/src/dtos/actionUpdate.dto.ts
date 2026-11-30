@@ -105,6 +105,9 @@ export class ActionUpdateDto {
 	@ApiProperty()
 	institutionResponsible: string;
 
+	@OtherSpecify("institutionResponsible")
+	institutionResponsibleOther?: string;
+
 	@IsOptional()
 	@IsString()
 	@MaxLength(500)
@@ -121,6 +124,9 @@ export class ActionUpdateDto {
 		type: [String],
 	})
 	policyReference: string[];
+
+	@OtherSpecify("policyReference")
+	policyReferenceOther?: string;
 
 	@IsNotEmpty()
 	@IsString()

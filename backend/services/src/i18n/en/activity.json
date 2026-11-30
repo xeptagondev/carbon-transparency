@@ -32,5 +32,6 @@
     "parentNotValidated": "Parent {} with id {} should be validated.",
     "programmesLinkedToAction": "Cannot attach activity to the action with id : {} as it has programmes attached",
     "cannotvalidateOrphanItems": "Please attach to a parent before validating the activity.",
-    "mitigationTimelineNeedsYears": "The mitigation timeline needs the activity Start Year and End Year, which are Information not available"
+    "mitigationTimelineNeedsYears": "The mitigation timeline needs the activity Start Year and End Year, which are Information not available",
+    "ggaRequiredForAdaptationParent": "Global Goal on Adaptation targets are required when the parent action is Adaptation or Cross-cutting."
 }

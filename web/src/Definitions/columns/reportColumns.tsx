@@ -14,6 +14,12 @@ import {
   ReportTwelveRecord,
 } from '../reportIndividualDefinitions';
 
+/** Projection cells hold a number, or the text "No data" when the sector has no projection: show the text as it is. */
+const formatProjectionValue = (value: number | string) =>
+  typeof value === 'string' && value.trim() !== '' && Number.isNaN(Number(value))
+    ? value
+    : formatNumberWithThousandSeparators(value);
+
 export const getReportFiveColumns = (t: any) => {
   const reportFiveColumns = [
     {
@@ -98,7 +104,7 @@ export const getAnnexIIReportSevenColumns = (
           width: 100,
           key: 'thisyear',
           dataIndex: 'thisyear',
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
       ],
     },
@@ -110,21 +116,21 @@ export const getAnnexIIReportSevenColumns = (
           dataIndex: 'projection1',
           key: 'projection1',
           width: 100,
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
         {
           title: projectionYearConfig.projectionYear2,
           dataIndex: 'projection2',
           key: 'projection2',
           width: 100,
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
         {
           title: projectionYearConfig.projectionYear3,
           dataIndex: 'projection3',
           key: 'projection3',
           width: 100,
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
       ],
     },
@@ -152,7 +158,7 @@ export const getAnnexIIReportEightColumns = (
           width: 100,
           key: 'thisyear',
           dataIndex: 'thisyear',
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
       ],
     },
@@ -164,21 +170,21 @@ export const getAnnexIIReportEightColumns = (
           dataIndex: 'projection1',
           key: 'projection1',
           width: 100,
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
         +10 <= 2050 && {
           title: projectionYearConfig.projectionYear2,
           dataIndex: 'projection2',
           key: 'projection2',
           width: 100,
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
         +15 <= 2050 && {
           title: projectionYearConfig.projectionYear3,
           dataIndex: 'projection3',
           key: 'projection3',
           width: 100,
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
       ],
     },
@@ -206,7 +212,7 @@ export const getAnnexIIReportNineColumns = (
           width: 100,
           key: 'thisyear',
           dataIndex: 'thisyear',
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
       ],
     },
@@ -218,21 +224,21 @@ export const getAnnexIIReportNineColumns = (
           dataIndex: 'projection1',
           key: 'projection1',
           width: 100,
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
         {
           title: projectionYearConfig.projectionYear2,
           dataIndex: 'projection2',
           key: 'projection2',
           width: 100,
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
         {
           title: projectionYearConfig.projectionYear3,
           dataIndex: 'projection3',
           key: 'projection3',
           width: 100,
-          render: (value: number) => formatNumberWithThousandSeparators(value),
+          render: formatProjectionValue,
         },
       ],
     },

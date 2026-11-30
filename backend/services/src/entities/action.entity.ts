@@ -31,7 +31,8 @@ export class ActionEntity {
   @Column({ type: "int", nullable: true })
   startYear: number;
 
-  @Column({ nullable: true })
+  /** Empty (null) means "Information not available". */
+  @Column({ type: "int", nullable: true })
   targetYear: number;
 
   @Column({ type: "varchar", nullable: true })

@@ -107,9 +107,14 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
   }: {
     getFieldValue: (name: string) => unknown;
   }) => ({
-    validator(_: unknown, value: number | undefined) {
+    validator(_: unknown, value: number | string | undefined) {
       const startYear = getFieldValue('startYear');
-      if (!value || isYearNotAvailable(startYear) || value >= Number(startYear)) {
+      if (
+        !value ||
+        isYearNotAvailable(value) ||
+        isYearNotAvailable(startYear) ||
+        value >= Number(startYear)
+      ) {
         return Promise.resolve();
       }
       return Promise.reject(new Error(String(t('formHeader:targetYearBeforeStartYear'))));
@@ -212,6 +217,10 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
 
       if ('startYear' in payload) {
         payload.startYear = yearToPayload(payload.startYear);
+      }
+
+      if ('targetYear' in payload) {
+        payload.targetYear = yearToPayload(payload.targetYear);
       }
 
       if (uploadedFiles.length > 0) {
@@ -513,7 +522,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
             institutionResponsible: entityData.institutionResponsible,
             institutionResponsibleOther: entityData.institutionResponsibleOther ?? undefined,
             subSector: entityData.subSector ?? undefined,
-            targetYear: entityData.targetYear,
+            targetYear: yearToFormValue(entityData.targetYear),
             policyReference: entityData.policyReference,
             policyReferenceOther: entityData.policyReferenceOther ?? undefined,
             nsdpReference: entityData.nsdpReference,
@@ -1101,6 +1110,9 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       disabled={isView}
                       showSearch
                     >
+                      <Option key={INFORMATION_NOT_AVAILABLE} value={INFORMATION_NOT_AVAILABLE}>
+                        {t('common:informationNotAvailable')}
+                      </Option>
                       {yearsList.map((year) => (
                         <Option key={year} value={year}>
                           {year}
@@ -1167,6 +1179,12 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     }
                     name="policyReference"
                     rules={[validation.required]}
+                    getValueFromEvent={(values) =>
+                      keepInformationNotAvailableExclusive(
+                        values,
+                        form.getFieldValue('policyReference')
+                      )
+                    }
                   >
                     <Select
                       optionFilterProp="label"
@@ -1194,6 +1212,12 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     }
                     name="contributionToSdgs"
                     rules={[validation.required]}
+                    getValueFromEvent={(values) =>
+                      keepInformationNotAvailableExclusive(
+                        values,
+                        form.getFieldValue('contributionToSdgs')
+                      )
+                    }
                   >
                     <Select
                       size="large"

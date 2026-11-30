@@ -48,4 +48,6 @@ export enum ConSDGs {
   SDG15 = "SDG 15 – Life on Land: Protecting terrestrial habitats, halting deforestation, reversing land degradation, and preventing biodiversity loss.",
   SDG16 = "SDG 16 – Peace, Justice, and Strong Institutions: Strengthening the rule of law, reducing violence, and building transparent, accountable governance.",
   SDG17 = "SDG 17 – Partnerships for the Goals: Mobilizing international finance, technology sharing, and global cooperation to deliver on sustainable development.",
+  /** The client has no value for it; stands alone (TRAN-265). Kept last. */
+  INFORMATION_NOT_AVAILABLE = "Information not available",
 }

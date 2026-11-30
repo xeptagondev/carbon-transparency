@@ -54,6 +54,8 @@ export class ActionService {
 
 		const action: ActionEntity = plainToClass(ActionEntity, actionDto);
 		applyOtherText(action, "natAnchor", "natAnchorOther", "create");
+		applyOtherText(action, "institutionResponsible", "institutionResponsibleOther", "create");
+		applyOtherText(action, "policyReference", "policyReferenceOther", "create");
 		const eventLog = [];
 
 		if (!this.helperService.doesUserHaveSectorPermission(user, action.sector)) {
@@ -353,6 +355,8 @@ export class ActionService {
 	async updateAction(actionUpdateDto: ActionUpdateDto, user: User) {
 		const actionUpdate: ActionEntity = plainToClass(ActionEntity, actionUpdateDto);
 		applyOtherText(actionUpdate, "natAnchor", "natAnchorOther");
+		applyOtherText(actionUpdate, "institutionResponsible", "institutionResponsibleOther");
+		applyOtherText(actionUpdate, "policyReference", "policyReferenceOther");
 		const eventLog = [];
 
 		this.addEventLogEntry(eventLog, LogEventType.ACTION_UPDATED, EntityType.ACTION, actionUpdate.actionId, user.id, actionUpdateDto);
@@ -555,7 +559,7 @@ export class ActionService {
 		dto: ActionDto | ActionUpdateDto,
 		excludeActionId?: string
 	): Promise<void> {
-		if (dto.startYear != null && dto.targetYear < dto.startYear) {
+		if (dto.startYear != null && dto.targetYear != null && dto.targetYear < dto.startYear) {
 			throw new HttpException(
 				this.helperService.formatReqMessagesString("action.targetYearBeforeStartYear", []),
 				HttpStatus.BAD_REQUEST

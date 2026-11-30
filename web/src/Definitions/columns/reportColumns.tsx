@@ -14,11 +14,18 @@ import {
   ReportTwelveRecord,
 } from '../reportIndividualDefinitions';
 
-/** Projection cells hold a number, or the text "No data" when the sector has no projection: show the text as it is. */
-const formatProjectionValue = (value: number | string) =>
-  typeof value === 'string' && value.trim() !== '' && Number.isNaN(Number(value))
+/**
+ * Projection cells hold a number, or the text "No data" when the sector has no projection: show the
+ * text as it is. An empty cell also shows "No data", so it is never read as a zero.
+ */
+const formatProjectionValue = (t: any) => (value: number | string | null | undefined) => {
+  if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) {
+    return t('noData');
+  }
+  return typeof value === 'string' && Number.isNaN(Number(value))
     ? value
     : formatNumberWithThousandSeparators(value);
+};
 
 export const getReportFiveColumns = (t: any) => {
   const reportFiveColumns = [
@@ -104,7 +111,7 @@ export const getAnnexIIReportSevenColumns = (
           width: 100,
           key: 'thisyear',
           dataIndex: 'thisyear',
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
       ],
     },
@@ -116,21 +123,21 @@ export const getAnnexIIReportSevenColumns = (
           dataIndex: 'projection1',
           key: 'projection1',
           width: 100,
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
         {
           title: projectionYearConfig.projectionYear2,
           dataIndex: 'projection2',
           key: 'projection2',
           width: 100,
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
         {
           title: projectionYearConfig.projectionYear3,
           dataIndex: 'projection3',
           key: 'projection3',
           width: 100,
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
       ],
     },
@@ -158,7 +165,7 @@ export const getAnnexIIReportEightColumns = (
           width: 100,
           key: 'thisyear',
           dataIndex: 'thisyear',
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
       ],
     },
@@ -170,21 +177,21 @@ export const getAnnexIIReportEightColumns = (
           dataIndex: 'projection1',
           key: 'projection1',
           width: 100,
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
         +10 <= 2050 && {
           title: projectionYearConfig.projectionYear2,
           dataIndex: 'projection2',
           key: 'projection2',
           width: 100,
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
         +15 <= 2050 && {
           title: projectionYearConfig.projectionYear3,
           dataIndex: 'projection3',
           key: 'projection3',
           width: 100,
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
       ],
     },
@@ -212,7 +219,7 @@ export const getAnnexIIReportNineColumns = (
           width: 100,
           key: 'thisyear',
           dataIndex: 'thisyear',
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
       ],
     },
@@ -224,21 +231,21 @@ export const getAnnexIIReportNineColumns = (
           dataIndex: 'projection1',
           key: 'projection1',
           width: 100,
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
         {
           title: projectionYearConfig.projectionYear2,
           dataIndex: 'projection2',
           key: 'projection2',
           width: 100,
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
         {
           title: projectionYearConfig.projectionYear3,
           dataIndex: 'projection3',
           key: 'projection3',
           width: 100,
-          render: formatProjectionValue,
+          render: formatProjectionValue(t),
         },
       ],
     },

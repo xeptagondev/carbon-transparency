@@ -1,5 +1,5 @@
 {
-  "title": "National configurations",
+  "title": "System Settings",
   "description": "Maintain the dropdown lists used in the forms. Disabled values no longer appear in forms, but records that already use them keep showing them.",
   "fullEdit": "Add, rename, disable",
   "addOnly": "Add only",

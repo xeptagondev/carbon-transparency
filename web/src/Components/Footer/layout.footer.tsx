@@ -17,11 +17,8 @@ const LayoutFooter = () => {
             </div>
             <div>
               <div style={{ display: 'flex' }}>
-                <div className="title">{'NATIONAL CLIMATE TRANSPARENCY '}</div>
-                <div className="title-sub">{'PLATFORM'}</div>
-              </div>
-              <div className="footer-country-name">
-                {process.env.REACT_APP_COUNTRY_NAME || 'CountryX'}
+                <div className="title">{t('homepage:headingTitle')}</div>
+                <div className="title-sub">{t('homepage:headingSub')}</div>
               </div>
             </div>
           </div>

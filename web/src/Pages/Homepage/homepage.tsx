@@ -37,7 +37,6 @@ import TransparencyDashboardDemo from '../../Components/Homepage/TransparencyDas
 
 const Homepage = () => {
   const { i18n, t } = useTranslation(['common', 'homepage']);
-  const countryName = 'CountryX';
   const navigate = useNavigate();
   const [Visible, setVisible] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -112,10 +111,8 @@ const Homepage = () => {
                     <img src={sliderLogo} alt="slider-logo" />
                   </div>
                   <div>
-                    <div style={{ display: 'flex' }}>
-                      <div className="title">{t('homepage:heading')}</div>
-                    </div>
-                    <div className="country-name">{countryName}</div>
+                    <div className="title">{t('homepage:headingTitle')}</div>
+                    <div className="title-sub">{t('homepage:headingSub')}</div>
                   </div>
                 </div>
               </Col>

@@ -844,6 +844,12 @@ const SupportForm: React.FC<Props> = ({ method }) => {
                             step={0.01}
                             className="form-input-box"
                             onKeyDown={blockNonNumericKeys}
+                            onBlur={(event) => {
+                              const formatted = formatAmount(event.target.value);
+                              if (formatted !== undefined) {
+                                form.setFieldsValue({ [budgetField(year)]: formatted });
+                              }
+                            }}
                             disabled={isView}
                           />
                         </Form.Item>

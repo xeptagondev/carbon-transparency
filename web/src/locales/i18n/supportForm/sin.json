@@ -21,5 +21,18 @@
   "supportUpdateSuccess": "සහායකය සාර්ථකව යාවත්කාල කරන ලදි",
   "supportDeleteSuccess": "සහාය ඉවත් කිරීම සාර්ථකයි",
   "deletePrimaryMsg": "ඔබට ඉවත් කිරීම අවශ්‍ය බව ඔබට විශ්වාසද",
-  "deleteSecondaryMsg": "ඔබට මෙම ක්‍රියාව අහෝසි කළ නොහැක."
+  "deleteSecondaryMsg": "ඔබට මෙම ක්‍රියාව අහෝසි කළ නොහැක.",
+  "climateFinanceInfoTitle": "Climate Finance Information",
+  "pipelineStatusTitle": "Pipeline Status",
+  "nationallyBudgetSupportedTitle": "Nationally Budget Supported",
+  "committedUSDTitle": "Amount Committed (USD)",
+  "committedLocalTitle": "Amount Committed (VUV)",
+  "nationalBudgetTitle": "National Budget Allocation (VUV)",
+  "nationalBudgetYearTitle": "Year",
+  "nationalBudgetTotalLocalTitle": "National Budget Allocation - Total (VUV)",
+  "nationalBudgetTotalUSDTitle": "National Budget Allocation - Total (USD)",
+  "nationalBudgetNoYears": "Select an activity with a start and end year to enter the national budget by year",
+  "commentsTitle": "Comments on the Support",
+  "yes": "Yes",
+  "no": "No"
 }

@@ -51,14 +51,20 @@ type ParentData = {
 
 const round2 = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
+// An amount always shows two decimal places (234.60, not 234.6); empty stays empty.
+const formatAmount = (value: any): string | undefined => {
+  const amount = parseFloat(value);
+  return Number.isNaN(amount) ? undefined : round2(amount).toFixed(2);
+};
+
 // Domestic currency amount = US dollar amount x exchange rate; empty until both are entered.
-const toDomestic = (usd: any, rate: any): number | undefined => {
+const toDomestic = (usd: any, rate: any): string | undefined => {
   const amount = parseFloat(usd);
   const exchange = parseFloat(rate);
   if (Number.isNaN(amount) || Number.isNaN(exchange)) {
     return undefined;
   }
-  return round2(amount * exchange);
+  return formatAmount(amount * exchange);
 };
 
 const budgetField = (year: number) => `budget_${year}`;
@@ -205,14 +211,16 @@ const SupportForm: React.FC<Props> = ({ method }) => {
             pipelineStatusOther: entityData.pipelineStatusOther ?? undefined,
             internationalSource: entityData.internationalSource ?? undefined,
             nationallyBudgetSupported: entityData.nationallyBudgetSupported ?? undefined,
-            requiredAmount: entityData.requiredAmount,
-            receivedAmount: entityData.receivedAmount,
+            requiredAmount: formatAmount(entityData.requiredAmount) ?? entityData.requiredAmount,
+            receivedAmount: formatAmount(entityData.receivedAmount) ?? entityData.receivedAmount,
             exchangeRate: entityData.exchangeRate,
             comments: entityData.comments ?? undefined,
           });
 
           (entityData.nationalBudgetAllocation ?? []).forEach((entry: any) => {
-            form.setFieldsValue({ [budgetField(entry.year)]: entry.amount });
+            form.setFieldsValue({
+              [budgetField(entry.year)]: formatAmount(entry.amount) ?? entry.amount,
+            });
           });
 
           // Setting up uploaded files
@@ -868,7 +876,7 @@ const SupportForm: React.FC<Props> = ({ method }) => {
                                     type="number"
                                     className="form-input-box"
                                     disabled
-                                    value={totalDomestic}
+                                    value={formatAmount(totalDomestic)}
                                   />
                                 </Form.Item>
                               </Col>
@@ -884,7 +892,9 @@ const SupportForm: React.FC<Props> = ({ method }) => {
                                     type="number"
                                     className="form-input-box"
                                     disabled
-                                    value={rate > 0 ? round2(totalDomestic / rate) : undefined}
+                                    value={
+                                      rate > 0 ? formatAmount(totalDomestic / rate) : undefined
+                                    }
                                   />
                                 </Form.Item>
                               </Col>

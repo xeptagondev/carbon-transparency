@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useConnection } from '../../Context/ConnectionContext/connectionContext';
 import { useUserContext } from '../../Context/UserInformationContext/userInformationContext';
 import { displayErrorMessage } from '../../Utils/errorMessageHandler';
+import { clearReferenceOptionsCache } from '../../Utils/useReferenceOptions';
 import { Role } from '../../Enums/role.enum';
 import './nationalConfigurations.scss';
 
@@ -26,6 +27,11 @@ interface ReferenceList {
   listKey: string;
   editLevel: EditLevel;
   values: ReferenceValue[];
+}
+
+interface RenamingState {
+  value: ReferenceValue;
+  listKey: string;
 }
 
 // Same toast placement as the rest of the app: top right corner.
@@ -76,7 +82,7 @@ const NationalConfigurations = () => {
 
   const [lists, setLists] = useState<ReferenceList[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [renaming, setRenaming] = useState<ReferenceValue>();
+  const [renaming, setRenaming] = useState<RenamingState>();
   const [renameForm] = Form.useForm();
 
   const isAllowed = userInfoState?.userRole === Role.Root || userInfoState?.userRole === Role.Admin;
@@ -107,6 +113,7 @@ const NationalConfigurations = () => {
     try {
       await post('national/reference-data/add', { listKey, label });
       showMessage('success', t('nationalConfiguration:addSuccess') as string);
+      clearReferenceOptionsCache(listKey);
       await loadLists();
       return true;
     } catch (error: any) {
@@ -118,8 +125,9 @@ const NationalConfigurations = () => {
   const renameValue = async (values: { label: string }) => {
     if (!renaming) return;
     try {
-      await post('national/reference-data/rename', { id: renaming.id, label: values.label });
+      await post('national/reference-data/rename', { id: renaming.value.id, label: values.label });
       showMessage('success', t('nationalConfiguration:renameSuccess') as string);
+      clearReferenceOptionsCache(renaming.listKey);
       setRenaming(undefined);
       await loadLists();
     } catch (error: any) {
@@ -127,10 +135,11 @@ const NationalConfigurations = () => {
     }
   };
 
-  const setStatus = async (value: ReferenceValue) => {
+  const setStatus = async (value: ReferenceValue, listKey: string) => {
     try {
       await post('national/reference-data/status', { id: value.id, isActive: !value.isActive });
       showMessage('success', t('nationalConfiguration:statusSuccess') as string);
+      clearReferenceOptionsCache(listKey);
       await loadLists();
     } catch (error: any) {
       displayErrorMessage(error);
@@ -167,13 +176,13 @@ const NationalConfigurations = () => {
                 <Button
                   type="link"
                   onClick={() => {
-                    setRenaming(value);
+                    setRenaming({ value, listKey: list.listKey });
                     renameForm.setFieldsValue({ label: value.label });
                   }}
                 >
                   {t('nationalConfiguration:rename')}
                 </Button>
-                <Button type="link" onClick={() => setStatus(value)}>
+                <Button type="link" onClick={() => setStatus(value, list.listKey)}>
                   {value.isActive
                     ? t('nationalConfiguration:disable')
                     : t('nationalConfiguration:enable')}

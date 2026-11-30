@@ -39,7 +39,23 @@ export class ActivityFormUpdates1795900000000 implements MigrationInterface {
     );
   }
 
-  public async down(_queryRunner: QueryRunner): Promise<void> {
-    // Columns retained; rollback not automated.
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
+      DO $$
+      BEGIN
+        IF to_regclass('public.activity') IS NOT NULL THEN
+          ALTER TABLE "activity" DROP COLUMN IF EXISTS "gipActivityCode";
+          ALTER TABLE "activity" DROP COLUMN IF EXISTS "gipProjectCode";
+          ALTER TABLE "activity" DROP COLUMN IF EXISTS "gipNppCode";
+          ALTER TABLE "activity" DROP COLUMN IF EXISTS "additionalFundingProposalNo";
+          ALTER TABLE "activity" DROP COLUMN IF EXISTS "projectLocation";
+          ALTER TABLE "activity" DROP COLUMN IF EXISTS "expectedUseImpactsResults";
+          ALTER TABLE "activity" DROP COLUMN IF EXISTS "ggaThematicTargets";
+          ALTER TABLE "activity" DROP COLUMN IF EXISTS "ggaDimensionalTargets";
+          ALTER TABLE "activity" DROP COLUMN IF EXISTS "ggaDomains";
+          ALTER TABLE "activity" DROP COLUMN IF EXISTS "ggaPrioritySystems";
+        END IF;
+      END $$;
+    `);
   }
 }

@@ -40,7 +40,6 @@ import { SupportEntity } from "../entities/support.entity";
 import { ConfigurationSettingsType } from "../enums/configuration.settings.type.enum";
 import { ConfigurationSettingsEntity } from "../entities/configuration.settings.entity";
 import {
-	ACTIVITY_GIP_PLACEHOLDER,
 	isAdaptationFlowType,
 	isGgaArrayMissing,
 } from "../util/actionFlow.util";
@@ -124,7 +123,6 @@ export class ActivityService {
 		}
 
 		activity.comment = activityDto.comments;
-		this.applyActivityGipDefaults(activity);
 		const parentActionType = this.resolveParentActionTypeFromEntities(action, programme, project);
 		this.assertGgaFieldsWhenRequired(activity, parentActionType);
 		this.clearGgaWhenNotAdaptationFlow(activity, parentActionType);
@@ -1673,21 +1671,6 @@ export class ActivityService {
 		}
 
 		return gwpSetting;
-	}
-
-	private applyActivityGipDefaults(activity: ActivityEntity) {
-		const gipFields: (keyof ActivityEntity)[] = [
-			"gipActivityCode",
-			"gipProjectCode",
-			"gipNppCode",
-			"additionalFundingProposalNo",
-		];
-		for (const field of gipFields) {
-			const value = activity[field];
-			if (typeof value !== "string" || value.trim() === "") {
-				(activity as any)[field] = ACTIVITY_GIP_PLACEHOLDER;
-			}
-		}
 	}
 
 	private resolveParentActionTypeFromEntities(

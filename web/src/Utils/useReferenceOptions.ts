@@ -11,6 +11,17 @@ export interface ReferenceOption {
 const optionsCache = new Map<string, ReferenceOption[]>();
 const inflightRequests = new Map<string, Promise<ReferenceOption[]>>();
 
+/** Clears cached reference-data options after National configuration edits. */
+export function clearReferenceOptionsCache(listKey?: string): void {
+  if (listKey) {
+    optionsCache.delete(listKey);
+    inflightRequests.delete(listKey);
+  } else {
+    optionsCache.clear();
+    inflightRequests.clear();
+  }
+}
+
 async function loadReferenceOptions(
   listKey: string,
   get: (path: string) => Promise<unknown>

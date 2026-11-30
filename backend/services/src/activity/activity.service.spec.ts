@@ -370,45 +370,6 @@ describe('ActivityService', () => {
 			expect(helperServiceMock.refreshMaterializedViews).toBeCalledTimes(1);
 		});
 
-		it('should default empty GIP codes to TBD000 on create', async () => {
-			const user = new User();
-			user.id = 2;
-
-			const activityDto = new ActivityDto();
-			activityDto.title = "test";
-			activityDto.description = "test description";
-			activityDto.status = ActivityStatus.PLANNED;
-			activityDto.measure = Measure.WITHOUT_MEASURES;
-			activityDto.gipActivityCode = "";
-			activityDto.gipProjectCode = "";
-			activityDto.gipNppCode = "";
-			activityDto.additionalFundingProposalNo = "";
-			activityDto.projectLocation = ProjectLocation.National;
-			activityDto.expectedUseImpactsResults = "Results";
-
-			let savedActivity: ActivityEntity;
-			jest.spyOn(counterServiceMock, 'incrementCount').mockResolvedValueOnce('001');
-			jest.spyOn(helperServiceMock, 'formatReqMessagesString').mockResolvedValueOnce("activity.createActivitySuccess");
-			jest.spyOn(helperServiceMock, "doesUserHaveSectorPermission").mockReturnValue(true);
-
-			entityManagerMock.transaction = jest.fn().mockImplementation(async (callback: any) => {
-				const emMock = {
-					save: jest.fn().mockImplementation(async (entity: ActivityEntity) => {
-						if (entity?.title === "test") {
-							savedActivity = entity;
-						}
-						return entity;
-					}),
-				};
-				return callback(emMock);
-			});
-
-			await service.createActivity(activityDto, user);
-
-			expect(savedActivity!.gipActivityCode).toBe(ACTIVITY_GIP_PLACEHOLDER);
-			expect(savedActivity!.gipProjectCode).toBe(ACTIVITY_GIP_PLACEHOLDER);
-		});
-
 		it('should require GGA fields when parent action is Adaptation', async () => {
 			const user = new User();
 			user.id = 2;

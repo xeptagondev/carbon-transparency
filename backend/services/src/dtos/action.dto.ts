@@ -82,12 +82,14 @@ export class ActionDto {
 	@ApiProperty({ nullable: true, description: "null means Information not available" })
 	startYear: number | null;
 
+	// null means "Information not available"
+	@ValidateIf((o) => o.targetYear !== null)
 	@IsNotEmpty()
 	@IsNumber()
 	@Min(2013)
 	@Max(2049)
-	@ApiProperty()
-	targetYear: number;
+	@ApiProperty({ nullable: true, description: "null means Information not available" })
+	targetYear: number | null;
 
 	@IsNotEmpty()
 	@IsString()
@@ -103,6 +105,9 @@ export class ActionDto {
 	@ApiProperty()
 	institutionResponsible: string;
 
+	@OtherSpecify("institutionResponsible")
+	institutionResponsibleOther?: string;
+
 	@IsOptional()
 	@IsString()
 	@MaxLength(500)
@@ -114,11 +119,15 @@ export class ActionDto {
 	@ArrayMinSize(1)
 	@MaxLength(500, { each: true })
 	@IsNotEmpty({ each: true })
+	@IsExclusiveInformationNotAvailable()
 	@IsReferenceValue(ReferenceDataList.POLICY_REFERENCE, { each: true })
 	@ApiProperty({
 		type: [String],
 	})
 	policyReference: string[];
+
+	@OtherSpecify("policyReference")
+	policyReferenceOther?: string;
 
 	@IsNotEmpty()
 	@IsString()
@@ -127,6 +136,7 @@ export class ActionDto {
 
 	@IsArray()
 	@ArrayMinSize(1)
+	@IsExclusiveInformationNotAvailable()
 	@IsEnum(ConSDGs, {
 		each: true,
 		message: "Invalid contribution to SDGs:" + Object.values(ConSDGs),

@@ -21,7 +21,7 @@ const WhyThisPlatform = () => {
               toward climate goals. Due to the volume and complexity of national information
               required under the ETF, digital systems such as this are essential to help countries
               consolidate and report information efficiently and effectively. <br />
-              The open-source National Climate Transparency Platform currently supports longitudinal
+              The Vanuatu M&E and Climate Finance Tracking System currently supports longitudinal
               data collection and automated reporting of common tabular formats for Annex III
               (Decision 5/CMA.3), with potential to expand to Annex II formats in future releases.
             </p>

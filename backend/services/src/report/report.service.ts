@@ -24,6 +24,15 @@ import { ActionType } from "../enums/action.enum";
 import { AnnexTwoViewEntity } from "../entities/annexTwo.view.entity";
 import { DataExportAnnexTwoReportSevenDto } from "src/dtos/data.export.annexTwo.reportSeven.dto";
 import { yearOrNotAvailable } from "../util/informationNotAvailable";
+import {
+  annexTwoProjectionHeaders,
+  annexTwoProjectionRow,
+  exportAmount,
+  ProjectionYears,
+  resolveProjectionYears,
+} from "../util/reportExport.util";
+import { ConfigurationSettingsService } from "../util/configurationSettings.service";
+import { ConfigurationSettingsType } from "../enums/configuration.settings.type.enum";
 
 export class ReportService {
   constructor(
@@ -34,8 +43,22 @@ export class ReportService {
     @InjectRepository(AnnexThreeViewEntity)
     private annexThreeViewRepo: Repository<AnnexThreeViewEntity>,
     private helperService: HelperService,
-    private dataExportService: DataExportService
+    private dataExportService: DataExportService,
+    private configSettingsService: ConfigurationSettingsService
   ) {}
+
+  /** The years of the Annex II projection tables, as set in the national configuration. */
+  private async getProjectionYears(): Promise<ProjectionYears> {
+    try {
+      const setting = await this.configSettingsService.getSetting(
+        ConfigurationSettingsType.SECTOR_YEAR_CONFIGURATION
+      );
+      return resolveProjectionYears(setting);
+    } catch {
+      // No setting saved yet: use the calendar years
+      return resolveProjectionYears(null);
+    }
+  }
 
   async getTableData(annex: Annexes, id: Reports, query: QueryDto) {
     const queryBuilder = this.getReportQueryBuilder(annex, id);
@@ -220,6 +243,14 @@ export class ReportService {
       let prepData;
       let localFileName;
       let localTableNameKey;
+      let projectionYears: ProjectionYears | undefined;
+
+      if (
+        annexNumber === Annexes.TWO &&
+        [Reports.SEVEN, Reports.EIGHT, Reports.NINE].includes(tableNumber)
+      ) {
+        projectionYears = await this.getProjectionYears();
+      }
 
       if (annexNumber === Annexes.TWO) {
         // For Annex II reports, we need to handle them differently
@@ -234,21 +265,24 @@ export class ReportService {
 
           case Reports.SEVEN:
             prepData = this.prepareAnnexTwoReportSevenDataForExport(
-              resp as AnnexTwoViewEntity[]
+              resp as AnnexTwoViewEntity[],
+              projectionYears
             );
             localFileName = "annexTwoExport.";
             localTableNameKey = "annexTwoExport.reportSevenName";
             break;
           case Reports.EIGHT:
             prepData = this.prepareAnnexTwoReportEightDataForExport(
-              resp as AnnexTwoViewEntity[]
+              resp as AnnexTwoViewEntity[],
+              projectionYears
             );
             localFileName = "annexTwoExport.";
             localTableNameKey = "annexTwoExport.reportEightName";
             break;
           case Reports.NINE:
             prepData = this.prepareAnnexTwoReportNineDataForExport(
-              resp as AnnexTwoViewEntity[]
+              resp as AnnexTwoViewEntity[],
+              projectionYears
             );
             localFileName = "annexTwoExport.";
             localTableNameKey = "annexTwoExport.reportNineName";
@@ -350,6 +384,21 @@ export class ReportService {
         );
       }
 
+      // Annex II projection tables: show which years the columns hold, as the on-screen tables do
+      if (projectionYears) {
+        const titles = annexTwoProjectionHeaders(
+          {
+            thisYear: this.helperService.formatReqMessagesString(localFileName + "thisYear", []),
+            projection1: this.helperService.formatReqMessagesString(localFileName + "projection1", []),
+            projection2: this.helperService.formatReqMessagesString(localFileName + "projection2", []),
+            projection3: this.helperService.formatReqMessagesString(localFileName + "projection3", []),
+          },
+          projectionYears
+        );
+        const yearTitles: Record<string, string> = titles;
+        headers = titleKeys.map((key, index) => yearTitles[key] ?? headers[index]);
+      }
+
       const path = await this.dataExportService.generateCsvOrExcel(
         prepData,
         headers,
@@ -401,8 +450,8 @@ export class ReportService {
         subSectors: report.subSector,
         titleOfActivity: report.title,
         description: report.description,
-        requiredAmountDomestic: report.requiredAmountDomestic,
-        requiredAmount: report.requiredAmount,
+        requiredAmountDomestic: exportAmount(report.requiredAmountDomestic),
+        requiredAmount: exportAmount(report.requiredAmount),
         startYear: yearOrNotAvailable(report.startYear),
         endYear: yearOrNotAvailable(report.endYear),
         financialInstrument: report.internationalFinancialInstrument,
@@ -442,8 +491,8 @@ export class ReportService {
         nationalImplementingEntities: report.nationalImplementingEntity,
         internationalImplementingEntities:
           report.internationalImplementingEntity,
-        receivedAmountDomestic: report.receivedAmountDomestic,
-        receivedAmount: report.receivedAmount,
+        receivedAmountDomestic: exportAmount(report.receivedAmountDomestic),
+        receivedAmount: exportAmount(report.receivedAmount),
         startYear: yearOrNotAvailable(report.startYear),
         endYear: yearOrNotAvailable(report.endYear),
         financialInstrument: report.internationalFinancialInstrument,
@@ -597,8 +646,8 @@ export class ReportService {
         endYear: yearOrNotAvailable(report.endYear),
         recipientEntities: report.recipientEntities,
         supportChannel: report.internationalSupportChannel,
-        requiredAmountDomestic: report.requiredAmountDomestic,
-        requiredAmount: report.requiredAmount,
+        requiredAmountDomestic: exportAmount(report.requiredAmountDomestic),
+        requiredAmount: exportAmount(report.requiredAmount),
         activityStatus: report.status,
         achievedGHGReduction:
           report.achievedGHGReductionAlternate ||
@@ -625,8 +674,8 @@ export class ReportService {
         endYear: yearOrNotAvailable(report.endYear),
         recipientEntities: report.recipientEntities,
         supportChannel: report.internationalSupportChannel,
-        receivedAmountDomestic: report.receivedAmountDomestic,
-        receivedAmount: report.receivedAmount,
+        receivedAmountDomestic: exportAmount(report.receivedAmountDomestic),
+        receivedAmount: exportAmount(report.receivedAmount),
         activityStatus: report.status,
         additionalInfo: report.etfDescription,
       };
@@ -636,59 +685,33 @@ export class ReportService {
     return exportData;
   }
 
-  private prepareAnnexTwoReportSevenDataForExport(data: AnnexTwoViewEntity[]) {
-    const exportData: DataExportAnnexTwoReportSevenDto[] = [];
-    const thisYear = new Date().getFullYear();
-
-    for (const report of data) {
-      const dto: DataExportAnnexTwoReportSevenDto = {
-        category: report.category,
-        thisYear: report.withM[thisYear - 2000],
-        projection1: report.withM[thisYear + 5 - (thisYear % 5) - 2000] || 0,
-        projection2: report.withM[thisYear + 10 - (thisYear % 5) - 2000] || 0,
-        projection3: report.withM[thisYear + 15 - (thisYear % 5) - 2000] || 0,
-      };
-      exportData.push(dto);
-    }
-
-    return exportData;
+  private prepareAnnexTwoReportSevenDataForExport(
+    data: AnnexTwoViewEntity[],
+    years?: ProjectionYears
+  ) {
+    return data.map(
+      (report): DataExportAnnexTwoReportSevenDto =>
+        annexTwoProjectionRow(report.category, report.withM, years)
+    );
   }
 
-  private prepareAnnexTwoReportEightDataForExport(data: AnnexTwoViewEntity[]) {
-    const exportData: DataExportAnnexTwoReportSevenDto[] = [];
-    const thisYear = new Date().getFullYear();
-
-    for (const report of data) {
-      const dto: DataExportAnnexTwoReportSevenDto = {
-        category: report.category,
-        thisYear: report.withAM[thisYear - 2000],
-        projection1: report.withAM[thisYear + 5 - (thisYear % 5) - 2000] || 0,
-        projection2: report.withAM[thisYear + 10 - (thisYear % 5) - 2000] || 0,
-        projection3: report.withAM[thisYear + 15 - (thisYear % 5) - 2000] || 0,
-      };
-      exportData.push(dto);
-    }
-
-    return exportData;
+  private prepareAnnexTwoReportEightDataForExport(
+    data: AnnexTwoViewEntity[],
+    years?: ProjectionYears
+  ) {
+    return data.map(
+      (report): DataExportAnnexTwoReportSevenDto =>
+        annexTwoProjectionRow(report.category, report.withAM, years)
+    );
   }
 
-  private prepareAnnexTwoReportNineDataForExport(data: AnnexTwoViewEntity[]) {
-    const exportData: DataExportAnnexTwoReportSevenDto[] = [];
-    const thisYear = new Date().getFullYear();
-
-    for (const report of data) {
-      const dto: DataExportAnnexTwoReportSevenDto = {
-        category: report.category,
-        thisYear: report.withoutM[thisYear - 2000],
-        projection1: report.withoutM[thisYear + 5 - (thisYear % 5) - 2000] || 0,
-        projection2:
-          report.withoutM[thisYear + 10 - (thisYear % 5) - 2000] || 0,
-        projection3:
-          report.withoutM[thisYear + 15 - (thisYear % 5) - 2000] || 0,
-      };
-      exportData.push(dto);
-    }
-
-    return exportData;
+  private prepareAnnexTwoReportNineDataForExport(
+    data: AnnexTwoViewEntity[],
+    years?: ProjectionYears
+  ) {
+    return data.map(
+      (report): DataExportAnnexTwoReportSevenDto =>
+        annexTwoProjectionRow(report.category, report.withoutM, years)
+    );
   }
 }

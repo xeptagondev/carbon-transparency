@@ -18,5 +18,8 @@
   "systemError": "දෝෂය සිදු විය. නැවත උත්සහ කරන්න.",
   "maxSizeVal": "උපරිම උඩුගත ගොනු ප්‍රමාණය 5MB ය.",
   "approve": "අනුමත කරන්න",
-  "reject": "ප්‍රතික්ෂේප කරන්න"
+  "reject": "ප්‍රතික්ෂේප කරන්න",
+  "otherSpecify": "Other – please specify",
+  "otherSpecifyRequired": "Please specify the value for Other",
+  "informationNotAvailable": "Information not available"
 }

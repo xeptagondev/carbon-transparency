@@ -71,5 +71,6 @@
     "activityStatus": "ක්‍රියාකාරකම පිළිබඳ තත්ත්වය",
     "expectedTimeFrame": "අපේක්ෂිත කාල සීමාව",
     "timeFrame": "කාල සීමාව",
-    "additionalInfo": "අමතර තොරතුරු"
+    "additionalInfo": "අමතර තොරතුරු",
+    "noData": "No data"
 }

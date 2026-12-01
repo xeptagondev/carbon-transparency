@@ -974,7 +974,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                   <Form.Item
                     label={
                       <label className="form-item-header">
-                        {t('formHeader:natImplementerHeader')}
+                        {t('actionForm:natImplementerActionHeader')}
                       </label>
                     }
                     name="natImplementor"
@@ -998,7 +998,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                   <Form.Item
                     label={
                       <label className="form-item-header">
-                        {t('formHeader:intImplementerHeader')}
+                        {t('actionForm:intImplementerActionHeader')}
                       </label>
                     }
                     name="intImplementor"
@@ -1264,7 +1264,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
               <div
                 style={{ color: '#3A3541', opacity: 0.8, marginTop: '10px', marginBottom: '10px' }}
               >
-                {t('formHeader:documentsHeader')}
+                {t('actionForm:documentsActionHeader')}
               </div>
               <UploadFileGrid
                 isSingleColumn={false}
@@ -1437,10 +1437,10 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     index={createdKPI.index}
                     inherited={false}
                     headerNames={[
-                      t('formHeader:kpiName'),
-                      t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('actionForm:kpiNameActionHeader'),
+                      t('actionForm:kpiUnitActionHeader'),
+                      t('actionForm:achievedActionHeader'),
+                      t('actionForm:expectedActionHeader'),
                     ]}
                     kpi={createdKPI}
                     callingEntityId={entId}
@@ -1456,10 +1456,10 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     rules={[validation.required]}
                     isFromActivity={false}
                     headerNames={[
-                      t('formHeader:kpiName'),
-                      t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('actionForm:kpiNameActionHeader'),
+                      t('actionForm:kpiUnitActionHeader'),
+                      t('actionForm:achievedActionHeader'),
+                      t('actionForm:expectedActionHeader'),
                     ]}
                     kpi={createdKPI}
                     updateKPI={updateKPI}
@@ -1473,10 +1473,10 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                   rules={[validation.required]}
                   index={newKPI.index}
                   headerNames={[
-                    t('formHeader:kpiName'),
-                    t('formHeader:kpiUnit'),
-                    t('formHeader:achieved'),
-                    t('formHeader:expected'),
+                    t('actionForm:kpiNameActionHeader'),
+                    t('actionForm:kpiUnitActionHeader'),
+                    t('actionForm:achievedActionHeader'),
+                    t('actionForm:expectedActionHeader'),
                   ]}
                   updateKPI={updateKPI}
                   removeKPI={removeKPI}

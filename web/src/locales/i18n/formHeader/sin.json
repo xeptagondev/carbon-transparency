@@ -45,11 +45,11 @@
     "projectResultsInfoTitle": "ප්‍රෝජේක්ට් ප්‍රතිඵල සාරාංශය",
     "activityResultsInfoTitle": "ක්‍රියාකාරකම් ප්‍රතිඵල සාරාංශය",
     "ndcReferenceTitle": "NDC reference",
-    "institutionResponsibleTitle": "Institution responsible",
-    "subSectorTitle": "Sub-sector",
-    "targetYearTitle": "Target year",
+    "institutionResponsibleTitle": "Institution responsible (Department, Ministry)",
+    "subSectorTitle": "Subsector",
+    "targetYearTitle": "Target Year",
     "policyReferenceTitle": "Policy reference",
-    "nsdpReferenceTitle": "NSDP reference",
+    "nsdpReferenceTitle": "NSDP Reference",
     "contributionToSdgsTitle": "Contribution to SDGs",
-    "targetYearBeforeStartYear": "Target year cannot be earlier than start year"
+    "targetYearBeforeStartYear": "Target Year cannot be earlier than Start Year"
 }

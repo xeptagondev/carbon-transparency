@@ -1514,7 +1514,34 @@ export class ActivityService {
 			);
 		}
 
-		const currentMitigationTimeline = activity.mitigationTimeline;
+		let currentMitigationTimeline = activity.mitigationTimeline;
+
+		// An activity can have no stored timeline yet, for example when it was saved with the years
+		// "Information not available" and the years were set afterwards. The timeline is then created
+		// from the activity (start year and GHG unit) instead of failing on the missing one.
+		if (!currentMitigationTimeline || Object.keys(currentMitigationTimeline).length === 0) {
+			if (isYearNotAvailable(activity.startYear) || isYearNotAvailable(activity.endYear)) {
+				throw new HttpException(
+					this.helperService.formatReqMessagesString("activity.mitigationTimelineNeedsYears", []),
+					HttpStatus.BAD_REQUEST
+				);
+			}
+
+			let newTimelineUnit: GHGS = GHGS.CO;
+			switch (activity.ghgsAffected) {
+				case GHGS.NO:
+					newTimelineUnit = GHGS.NO;
+					break;
+				case GHGS.CH:
+					newTimelineUnit = GHGS.CH;
+					break;
+			}
+
+			currentMitigationTimeline = {
+				startYear: activity.startYear,
+				unit: newTimelineUnit,
+			} as ActivityEntity['mitigationTimeline'];
+		}
 
 		const gwpSetting = await this.getGwpSetting()
 

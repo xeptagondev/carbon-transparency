@@ -107,9 +107,14 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
   }: {
     getFieldValue: (name: string) => unknown;
   }) => ({
-    validator(_: unknown, value: number | undefined) {
+    validator(_: unknown, value: number | string | undefined) {
       const startYear = getFieldValue('startYear');
-      if (!value || isYearNotAvailable(startYear) || value >= Number(startYear)) {
+      if (
+        !value ||
+        isYearNotAvailable(value) ||
+        isYearNotAvailable(startYear) ||
+        value >= Number(startYear)
+      ) {
         return Promise.resolve();
       }
       return Promise.reject(new Error(String(t('formHeader:targetYearBeforeStartYear'))));
@@ -212,6 +217,10 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
 
       if ('startYear' in payload) {
         payload.startYear = yearToPayload(payload.startYear);
+      }
+
+      if ('targetYear' in payload) {
+        payload.targetYear = yearToPayload(payload.targetYear);
       }
 
       if (uploadedFiles.length > 0) {
@@ -511,9 +520,11 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
             natAnchorOther: entityData.natAnchorOther ?? undefined,
             ndcReference: entityData.ndcReference,
             institutionResponsible: entityData.institutionResponsible,
+            institutionResponsibleOther: entityData.institutionResponsibleOther ?? undefined,
             subSector: entityData.subSector ?? undefined,
-            targetYear: entityData.targetYear,
+            targetYear: yearToFormValue(entityData.targetYear),
             policyReference: entityData.policyReference,
+            policyReferenceOther: entityData.policyReferenceOther ?? undefined,
             nsdpReference: entityData.nsdpReference,
             contributionToSdgs: entityData.contributionToSdgs,
           });
@@ -951,10 +962,19 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
               </Row>
               <Row gutter={gutterSize}>
                 <Col {...halfColumnBps}>
+                  <OtherSpecify
+                    valueName="institutionResponsible"
+                    textName="institutionResponsibleOther"
+                    isView={isView}
+                  />
+                </Col>
+              </Row>
+              <Row gutter={gutterSize}>
+                <Col {...halfColumnBps}>
                   <Form.Item
                     label={
                       <label className="form-item-header">
-                        {t('formHeader:natImplementerHeader')}
+                        {t('actionForm:natImplementerActionHeader')}
                       </label>
                     }
                     name="natImplementor"
@@ -978,7 +998,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                   <Form.Item
                     label={
                       <label className="form-item-header">
-                        {t('formHeader:intImplementerHeader')}
+                        {t('actionForm:intImplementerActionHeader')}
                       </label>
                     }
                     name="intImplementor"
@@ -1090,6 +1110,9 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       disabled={isView}
                       showSearch
                     >
+                      <Option key={INFORMATION_NOT_AVAILABLE} value={INFORMATION_NOT_AVAILABLE}>
+                        {t('common:informationNotAvailable')}
+                      </Option>
                       {yearsList.map((year) => (
                         <Option key={year} value={year}>
                           {year}
@@ -1156,6 +1179,12 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     }
                     name="policyReference"
                     rules={[validation.required]}
+                    getValueFromEvent={(values) =>
+                      keepInformationNotAvailableExclusive(
+                        values,
+                        form.getFieldValue('policyReference')
+                      )
+                    }
                   >
                     <Select
                       optionFilterProp="label"
@@ -1183,6 +1212,12 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     }
                     name="contributionToSdgs"
                     rules={[validation.required]}
+                    getValueFromEvent={(values) =>
+                      keepInformationNotAvailableExclusive(
+                        values,
+                        form.getFieldValue('contributionToSdgs')
+                      )
+                    }
                   >
                     <Select
                       size="large"
@@ -1204,6 +1239,15 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
               </Row>
               <Row gutter={gutterSize}>
                 <Col {...halfColumnBps}>
+                  <OtherSpecify
+                    valueName="policyReference"
+                    textName="policyReferenceOther"
+                    isView={isView}
+                  />
+                </Col>
+              </Row>
+              <Row gutter={gutterSize}>
+                <Col {...halfColumnBps}>
                   <Form.Item
                     label={
                       <label className="form-item-header">
@@ -1220,7 +1264,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
               <div
                 style={{ color: '#3A3541', opacity: 0.8, marginTop: '10px', marginBottom: '10px' }}
               >
-                {t('formHeader:documentsHeader')}
+                {t('actionForm:documentsActionHeader')}
               </div>
               <UploadFileGrid
                 isSingleColumn={false}
@@ -1393,10 +1437,10 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     index={createdKPI.index}
                     inherited={false}
                     headerNames={[
-                      t('formHeader:kpiName'),
-                      t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('actionForm:kpiNameActionHeader'),
+                      t('actionForm:kpiUnitActionHeader'),
+                      t('actionForm:achievedActionHeader'),
+                      t('actionForm:expectedActionHeader'),
                     ]}
                     kpi={createdKPI}
                     callingEntityId={entId}
@@ -1412,10 +1456,10 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     rules={[validation.required]}
                     isFromActivity={false}
                     headerNames={[
-                      t('formHeader:kpiName'),
-                      t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('actionForm:kpiNameActionHeader'),
+                      t('actionForm:kpiUnitActionHeader'),
+                      t('actionForm:achievedActionHeader'),
+                      t('actionForm:expectedActionHeader'),
                     ]}
                     kpi={createdKPI}
                     updateKPI={updateKPI}
@@ -1429,10 +1473,10 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                   rules={[validation.required]}
                   index={newKPI.index}
                   headerNames={[
-                    t('formHeader:kpiName'),
-                    t('formHeader:kpiUnit'),
-                    t('formHeader:achieved'),
-                    t('formHeader:expected'),
+                    t('actionForm:kpiNameActionHeader'),
+                    t('actionForm:kpiUnitActionHeader'),
+                    t('actionForm:achievedActionHeader'),
+                    t('actionForm:expectedActionHeader'),
                   ]}
                   updateKPI={updateKPI}
                   removeKPI={removeKPI}

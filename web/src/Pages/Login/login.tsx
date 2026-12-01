@@ -35,7 +35,7 @@ const Login: FC<LoginPageProps> = (props: LoginPageProps) => {
   const screens = useBreakpoint();
   const ability = useContext(AbilityContext);
   const { state } = useLocation();
-  const { i18n, t } = useTranslation(['common', 'login']);
+  const { i18n, t } = useTranslation(['common', 'login', 'homepage']);
   const { post, updateTokens } = useConnection();
   const { IsAuthenticated, setUserInfo, isTokenExpired, setIsTokenExpired } = useUserContext();
 
@@ -157,8 +157,7 @@ const Login: FC<LoginPageProps> = (props: LoginPageProps) => {
                 <div className="gradient-overlay"></div>
                 <div className="text-ctn">
                   <span>
-                    {t('login:nationalNdc')} <br /> {t('login:creditMrv')} <br />
-                    {t('login:management')}
+                    {t('homepage:headingTitle')} <br /> {t('homepage:headingSub')}
                   </span>
                 </div>
               </div>

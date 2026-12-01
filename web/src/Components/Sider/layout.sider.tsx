@@ -8,6 +8,7 @@ import {
   AppstoreOutlined,
   CloudDownloadOutlined,
   DashboardOutlined,
+  SettingOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { ClipboardMinus, Coin, GraphUpArrow, Headset, Layers } from 'react-bootstrap-icons';
@@ -39,7 +40,7 @@ const LayoutSider = (props: LayoutSiderProps) => {
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const { userInfoState } = useUserContext();
-  const { t } = useTranslation(['nav']);
+  const { t } = useTranslation(['nav', 'homepage']);
 
   const canManageNationalConfigurations =
     userInfoState?.userRole === Role.Root || userInfoState?.userRole === Role.Admin;
@@ -56,14 +57,12 @@ const LayoutSider = (props: LayoutSiderProps) => {
       getItem(t('nav:projections'), 'projections'),
       getItem(t('nav:combinedExpected'), 'combinedExpected'),
       getItem(t('nav:combinedAchieved'), 'combinedAchieved'),
-      getItem(t('nav:configurations'), 'configurationsMenu', undefined, [
-        getItem(t('nav:cmaConfigurations'), 'configurations'),
-        ...(canManageNationalConfigurations
-          ? [getItem(t('nav:nationalConfigurations'), 'nationalConfigurations')]
-          : []),
-      ]),
+      getItem(t('nav:configurations'), 'configurations'),
     ]),
     getItem(t('nav:reporting'), 'reportings', <ClipboardMinus />),
+    ...(canManageNationalConfigurations
+      ? [getItem(t('nav:nationalConfigurations'), 'nationalConfigurations', <SettingOutlined />)]
+      : []),
     getItem(t('nav:faq'), 'faqs', <Headset />),
   ];
 
@@ -95,13 +94,12 @@ const LayoutSider = (props: LayoutSiderProps) => {
             <div>
               <div className="sider-logo-system-name">
                 <Row>
-                  <div className="title">{collapsed ? '' : 'NATIONAL CLIMATE TRANSPARENCY'}</div>
+                  <div className="title">{collapsed ? '' : t('homepage:headingTitle')}</div>
                 </Row>
                 <Row>
-                  <div className="title-sub">{collapsed ? '' : 'PLATFORM'}</div>
+                  <div className="title-sub">{collapsed ? '' : t('homepage:headingSub')}</div>
                 </Row>
               </div>
-              <div className="country-name">{process.env.REACT_APP_COUNTRY_NAME || 'CountryX'}</div>
             </div>
           )}
         </div>

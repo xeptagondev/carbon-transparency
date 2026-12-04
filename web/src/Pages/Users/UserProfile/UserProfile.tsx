@@ -143,6 +143,14 @@ const UserProfile = () => {
                   <Skeleton loading={isLoading} active>
                     <Row className="field">
                       <Col span={12} className="field-key">
+                        {t('userProfile:userIdTitle')}
+                      </Col>
+                      <Col span={12} className="field-value">
+                        {userDetails.id ?? '-'}
+                      </Col>
+                    </Row>
+                    <Row className="field">
+                      <Col span={12} className="field-key">
                         {t('userProfile:name')}
                       </Col>
                       <Col span={12} className="field-value">

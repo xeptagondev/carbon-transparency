@@ -11,6 +11,7 @@
     "programmeTitleHeader": "Title of Programme",
     "projectStatusHeader": "Project Status",
     "programmeCommentsTitle": "Comments on the Project",
+    "parentProgrammeCommentsTitle": "Comments on the Programme",
     "financeInfoTitle": "Project Finance",
     "neededUSDHeader": "Estimated Amount Needed (USD)",
     "neededLCLHeader": "Estimated Amount Needed (Domestic)",

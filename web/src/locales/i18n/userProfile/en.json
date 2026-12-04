@@ -4,6 +4,7 @@
     "userDetailsHeading": "User Details",
     "organisationDetailsHeading": "Organisation Details",
     "name": "Name",
+    "userIdTitle": "User ID",
     "email": "Email",
     "role": "User Role",
     "subRole": "Sub Role",

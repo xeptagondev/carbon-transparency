@@ -4,6 +4,7 @@
   "editUserSub": "Modifier les informations de l'utilisateur",
   "addUserSub": "Ajouter de nouveaux utilisateurs au registre carbone de votre organisation",
   "name": "Nom",
+  "userIdTitle": "Identifiant utilisateur",
   "email": "Email",
   "role": "Rôle",
   "admin": "Admin",

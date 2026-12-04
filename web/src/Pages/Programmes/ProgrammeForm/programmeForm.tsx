@@ -1018,7 +1018,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     </Select>
                   </Form.Item>
                 </Col>
-                <Col {...quarterColumnBps}>
+                <Col {...halfColumnBps}>
                   <Form.Item
                     label={
                       <label className="form-item-header">
@@ -1035,7 +1035,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     ></Select>
                   </Form.Item>
                 </Col>
-                <Col {...halfColumnBps}>
+                <Col {...quarterColumnBps}>
                   <Form.Item
                     label={
                       <label className="form-item-header">
@@ -1286,8 +1286,8 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     headerNames={[
                       t('formHeader:kpiName'),
                       t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('formHeader:kpiAchievedHeader'),
+                      t('formHeader:kpiExpectedHeader'),
                     ]}
                     kpi={createdKPI}
                     callingEntityId={entId}
@@ -1303,8 +1303,8 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     headerNames={[
                       t('formHeader:kpiName'),
                       t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('formHeader:kpiAchievedHeader'),
+                      t('formHeader:kpiExpectedHeader'),
                     ]}
                     kpi={createdKPI}
                     callingEntityId={entId}
@@ -1322,8 +1322,8 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     headerNames={[
                       t('formHeader:kpiName'),
                       t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('formHeader:kpiAchievedHeader'),
+                      t('formHeader:kpiExpectedHeader'),
                     ]}
                     kpi={createdKPI}
                     updateKPI={updateKPI}
@@ -1339,8 +1339,8 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                   headerNames={[
                     t('formHeader:kpiName'),
                     t('formHeader:kpiUnit'),
-                    t('formHeader:achieved'),
-                    t('formHeader:expected'),
+                    t('formHeader:kpiAchievedHeader'),
+                    t('formHeader:kpiExpectedHeader'),
                   ]}
                   updateKPI={updateKPI}
                   removeKPI={removeKPI}

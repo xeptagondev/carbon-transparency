@@ -15,6 +15,7 @@
     "kpiNameActionHeader": "KPI නම",
     "kpiUnitActionHeader": "KPI ඒකකය",
     "expectedActionHeader": "Expected (Target value)",
+    "typeActionHeader": "සහාය වර්ගය",
     "achievedActionHeader": "Achieved (value)",
     "documentsActionHeader": "ලේඛන",
     "actionStatusTitle": "ක්‍රියාකාරකම් තත්වය",

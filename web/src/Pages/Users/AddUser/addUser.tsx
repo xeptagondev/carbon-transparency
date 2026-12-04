@@ -359,6 +359,11 @@ const AddUser = () => {
           <Row className="row" gutter={[16, 16]}>
             <Col xl={12} md={24}>
               <div className="details-part-one">
+                {isUpdate && (
+                  <Form.Item label={t('addUser:userIdTitle')}>
+                    <Input size="large" value={state?.record?.id} disabled />
+                  </Form.Item>
+                )}
                 <Form.Item
                   label={t('addUser:name')}
                   initialValue={state?.record?.name}

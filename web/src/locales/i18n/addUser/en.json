@@ -4,6 +4,7 @@
     "editUserSub": "Edit the user information",
     "addUserSub": "Add new users to the Carbon Registry for your organisation",
     "name": "Name",
+    "userIdTitle": "User ID",
     "email": "Email",
     "subRole": "Sub Role",
     "department": "Department",

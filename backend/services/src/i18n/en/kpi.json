@@ -19,5 +19,9 @@
   "baselineCanHaveOnlyTwoDecimals": "KPI baseline value must be a number with at most two decimal points",
   "baselineOutOfRange": "KPI baseline value must be between 0 and 99,999,999.99",
   "targetDescriptionInvalid": "KPI target description must be text",
-  "targetDescriptionTooLong": "KPI target description cannot be longer than 500 characters"
+  "targetDescriptionTooLong": "KPI target description cannot be longer than 500 characters",
+  "achievedOutOfRange": "KPI achieved value must be between 0 and 99,999,999.99",
+  "additionalInfoInvalid": "KPI additional information must be text",
+  "additionalInfoTooLong": "KPI additional information cannot be longer than 500 characters",
+  "kpiNotOwnedByActivity": "KPI {} does not belong to activity {}"
 }

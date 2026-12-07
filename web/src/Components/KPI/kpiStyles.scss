@@ -10,6 +10,17 @@
   margin-bottom: 16px;
 }
 
+.kpi-info-row {
+  .form-item-header {
+    color: #3a3541;
+    opacity: 0.8;
+  }
+
+  textarea.ant-input {
+    font-size: 13px;
+  }
+}
+
 .kpi-grid {
   height: 90px;
 

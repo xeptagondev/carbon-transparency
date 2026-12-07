@@ -27,7 +27,7 @@ export const parseKpiInput = (property: string, value: any) => {
   if (property === 'expected') {
     return parseFloat(value);
   }
-  if (property === 'baseline') {
+  if (property === 'baseline' || property === 'achieved') {
     return isBlank(value) ? undefined : parseFloat(value);
   }
   return value;
@@ -46,4 +46,61 @@ export const isValidKpiBaseline = (value: any): boolean => {
     number >= 0 &&
     number <= KPI_VALUE_MAX
   );
+};
+
+/** The achieved value and additional information an activity gave for a KPI (TRAN-275). */
+export const achievementFromApi = (
+  kpi: any,
+  activityId: string | undefined
+): { achieved?: number; additionalInfo?: string } => {
+  const achievement = (kpi?.achievements ?? []).find((a: any) => a.activityId === activityId);
+  return {
+    achieved: isBlank(achievement?.achieved) ? undefined : parseFloat(achievement.achieved),
+    additionalInfo: isBlank(achievement?.additionalInfo) ? undefined : achievement.additionalInfo,
+  };
+};
+
+const hasNumber = (value: unknown): value is number =>
+  typeof value === 'number' && !Number.isNaN(value);
+
+const infoOrNull = (value?: string) => (isBlank(value?.trim()) ? null : (value as string).trim());
+
+/** An activity's own KPI for the activity payload, with its achieved value (empty: not reported). */
+export const activityKpiPayload = (kpi: {
+  id?: number;
+  name: string;
+  unit: string;
+  expected: number;
+  achieved?: number;
+  additionalInfo?: string;
+  kpiAction?: string;
+  kpiType?: KpiType;
+  baseline?: number;
+  targetDescription?: string;
+}) => ({
+  ...(kpi.id ? { kpiId: kpi.id, kpiAction: kpi.kpiAction } : {}),
+  name: kpi.name,
+  kpiUnit: kpi.unit,
+  creatorType: 'activity',
+  expected: kpi.expected,
+  ...kpiDetailsPayload(kpi),
+  achieved: hasNumber(kpi.achieved) ? kpi.achieved : null,
+  additionalInfo: infoOrNull(kpi.additionalInfo),
+});
+
+/** Achieved value posted for a parent KPI: sent when a value (0 included) or information is given. */
+export const parentAchievementPayload = (
+  kpi: { id: number; achieved?: number; additionalInfo?: string },
+  activityId: string
+) => {
+  const additionalInfo = infoOrNull(kpi.additionalInfo);
+  if (!hasNumber(kpi.achieved) && additionalInfo === null) {
+    return undefined;
+  }
+  return {
+    kpiId: kpi.id,
+    activityId,
+    achieved: hasNumber(kpi.achieved) ? kpi.achieved : 0,
+    additionalInfo,
+  };
 };

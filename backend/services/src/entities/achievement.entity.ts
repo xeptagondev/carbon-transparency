@@ -7,6 +7,7 @@ import {
 } from "typeorm";
 import { KpiEntity } from "./kpi.entity";
 import { ActivityEntity } from "./activity.entity";
+import { ACHIEVEMENT_INFO_MAX_LENGTH } from "../enums/kpi.enum";
 
 @Entity("achievement")
 export class AchievementEntity {
@@ -32,5 +33,8 @@ export class AchievementEntity {
 
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   achieved: number;
+
+  @Column({ type: 'varchar', length: ACHIEVEMENT_INFO_MAX_LENGTH, nullable: true })
+  additionalInfo?: string;
 
 }

@@ -1,5 +1,6 @@
 import { ApiProperty, getSchemaPath } from "@nestjs/swagger";
-import { ArrayMinSize, IsNotEmpty, IsNumber, IsString } from "class-validator";
+import { ArrayMinSize, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength } from "class-validator";
+import { ACHIEVEMENT_INFO_MAX_LENGTH } from "../enums/kpi.enum";
 import { IsTwoDecimalPoints } from "../util/twoDecimalPointNumber.decorator";
 
 export class AchievementDto {
@@ -19,6 +20,12 @@ export class AchievementDto {
 	@IsNumber()
 	@ApiProperty()
 	achieved: number;
+
+	@IsOptional()
+	@IsString()
+	@MaxLength(ACHIEVEMENT_INFO_MAX_LENGTH)
+	@ApiProperty({ required: false })
+	additionalInfo?: string;
 }
 
 export class AchievementDtoList {

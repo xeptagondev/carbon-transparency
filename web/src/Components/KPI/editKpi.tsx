@@ -2,6 +2,7 @@ import { Form, Input, Row, Col, Card, Select } from 'antd';
 import { useMemo } from 'react';
 import './kpiStyles.scss';
 import { KpiDetailsRow } from './kpiDetailsRow';
+import { KpiAdditionalInfoRow } from './kpiAdditionalInfoRow';
 import { CreatedKpiData } from '../../Definitions/kpiDefinitions';
 import { DeleteOutlined } from '@ant-design/icons';
 import { useReferenceOptions } from '../../Utils/useReferenceOptions';
@@ -16,6 +17,8 @@ interface Props {
   kpi: CreatedKpiData;
   headerNames: string[];
   isFromActivity: boolean;
+  // a KPI the activity owns: definition and achieved value both editable (TRAN-275)
+  activityOwned?: boolean;
   updateKPI?: (index: number, property: any, value: string, inWhich: 'created' | 'new') => void;
   removeKPI?: (kpiId: number, inWhich: 'created' | 'new') => void;
 }
@@ -28,6 +31,7 @@ export const EditKpi: React.FC<Props> = ({
   updateKPI,
   removeKPI,
   isFromActivity,
+  activityOwned = false,
 }) => {
   const kpiNameOptions = useReferenceOptions(isFromActivity ? '' : ReferenceDataList.KPI_NAME);
 
@@ -116,7 +120,7 @@ export const EditKpi: React.FC<Props> = ({
                       updateKPI(index, 'achieved', e.target.value, 'created');
                     }
                   }}
-                  disabled={!isFromActivity}
+                  disabled={!isFromActivity && !activityOwned}
                 />
               </Form.Item>
             </Col>
@@ -165,6 +169,14 @@ export const EditKpi: React.FC<Props> = ({
         required={!isFromActivity}
         onChange={(property, value) => updateKPI?.(index, property, value, 'created')}
       />
+      {(isFromActivity || activityOwned) && (
+        <KpiAdditionalInfoRow
+          index={index}
+          additionalInfo={kpi?.additionalInfo}
+          readOnly={false}
+          onChange={(value) => updateKPI?.(index, 'additionalInfo', value, 'created')}
+        />
+      )}
     </div>
   );
 };

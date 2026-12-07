@@ -49,8 +49,16 @@ import { ActivityEntity } from '../../../Entities/activity';
 import { useAbilityContext } from '../../../Casl/Can';
 import { getSupportTableColumns } from '../../../Definitions/columns/supportColumns';
 import UpdatesTimeline from '../../../Components/UpdateTimeline/updates';
-import { CreatedKpiData } from '../../../Definitions/kpiDefinitions';
-import { kpiDetailsFromApi } from '../../../Utils/kpiDetails';
+import { CreatedKpiData, NewKpiData } from '../../../Definitions/kpiDefinitions';
+import {
+  achievementFromApi,
+  activityKpiPayload,
+  kpiDetailsFromApi,
+  parentAchievementPayload,
+  parseKpiInput,
+} from '../../../Utils/kpiDetails';
+import { NewKpi } from '../../../Components/KPI/newKpi';
+import InfoKpi from '../../../Components/KPI/InfoKpi';
 import { ViewKpi } from '../../../Components/KPI/viewKpi';
 import { EditKpi } from '../../../Components/KPI/editKpi';
 import { processOptionalFields } from '../../../Utils/optionalValueHandler';
@@ -66,7 +74,7 @@ import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import { StoredData, UploadData } from '../../../Definitions/uploadDefinitions';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
 import ConfirmPopup from '../../../Components/Popups/Confirmation/confirmPopup';
-import { DeleteOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusCircleOutlined } from '@ant-design/icons';
 import { CheckboxChangeEvent } from 'antd/lib/checkbox';
 import { IpccSubSector } from '../../../Enums/ipcc.subsector.enum';
 import { useReferenceOptions } from '../../../Utils/useReferenceOptions';
@@ -182,6 +190,10 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
 
   const [kpiCounter, setKpiCounter] = useState<number>(0);
   const [inheritedKpiList, setInheritedKpiList] = useState<CreatedKpiData[]>([]);
+  // KPIs owned by the activity (TRAN-275); sent with the activity only once loaded
+  const [createdKpiList, setCreatedKpiList] = useState<CreatedKpiData[]>([]);
+  const [newKpiList, setNewKpiList] = useState<NewKpiData[]>([]);
+  const [ownKpisLoaded, setOwnKpisLoaded] = useState<boolean>(false);
   const [shouldFetchParentKpi, setShouldFetchParentKpi] = useState<boolean>(false);
 
   // MTG Timeline State
@@ -272,16 +284,9 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
 
   const resolveKPIAchievements = async (activityId: string | undefined) => {
     if (inheritedKpiList.length > 0 && activityId) {
-      const achievements: { kpiId: number; activityId: string; achieved: number }[] = [];
-      inheritedKpiList.forEach(async (inheritedKpi) => {
-        if (inheritedKpi.achieved > 0) {
-          achievements.push({
-            kpiId: inheritedKpi.id,
-            activityId: activityId,
-            achieved: inheritedKpi.achieved,
-          });
-        }
-      });
+      const achievements = inheritedKpiList
+        .map((inheritedKpi) => parentAchievementPayload(inheritedKpi, activityId))
+        .filter((achievement) => achievement !== undefined);
 
       if (achievements.length > 0) {
         try {
@@ -376,19 +381,71 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
     index: number,
     property: keyof CreatedKpiData,
     value: any,
-    // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-unused-vars
     inWhich: 'created' | 'new'
   ): void => {
-    setInheritedKpiList((prevKpiList) => {
-      const updatedKpiList = prevKpiList.map((kpi) => {
-        if (kpi.index === index) {
-          return { ...kpi, [property]: parseFloat(value) };
-        }
-        return kpi;
-      });
-      return updatedKpiList;
+    const parsed = parseKpiInput(property, value);
+    if (inWhich === 'new') {
+      setNewKpiList((prevKpiList) =>
+        prevKpiList.map((kpi) => (kpi.index === index ? { ...kpi, [property]: parsed } : kpi))
+      );
+      return;
+    }
+    // indexes are unique across the parent and own lists
+    const isReport = property === 'achieved' || property === 'additionalInfo';
+    setCreatedKpiList((prevKpiList) =>
+      prevKpiList.map((kpi) =>
+        kpi.index === index
+          ? {
+              ...kpi,
+              [property]: parsed,
+              kpiAction: isReport ? kpi.kpiAction : KPIAction.UPDATED,
+            }
+          : kpi
+      )
+    );
+    setInheritedKpiList((prevKpiList) =>
+      prevKpiList.map((kpi) => (kpi.index === index ? { ...kpi, [property]: parsed } : kpi))
+    );
+  };
+
+  const createKPI = () => {
+    const newItem: NewKpiData = {
+      index: kpiCounter,
+      name: '',
+      unit: '',
+      achieved: undefined,
+      expected: 0,
+    };
+    setKpiCounter((prevCount) => prevCount + 1);
+    setNewKpiList((prevList) => [...prevList, newItem]);
+    setIsSaveButtonDisabled(false);
+  };
+
+  const removeKPI = (kpiIndex: number, inWhich: 'created' | 'new') => {
+    if (inWhich === 'new') {
+      setNewKpiList((prevList) => prevList.filter((kpi) => kpi.index !== kpiIndex));
+    } else {
+      setCreatedKpiList((prevList) => prevList.filter((kpi) => kpi.index !== kpiIndex));
+    }
+    setIsSaveButtonDisabled(false);
+    form.setFieldsValue({
+      [`kpi_name_${kpiIndex}`]: undefined,
+      [`kpi_unit_${kpiIndex}`]: undefined,
+      [`kpi_exp_${kpiIndex}`]: undefined,
+      [`kpi_ach_${kpiIndex}`]: undefined,
+      [`kpi_type_${kpiIndex}`]: undefined,
+      [`kpi_base_${kpiIndex}`]: undefined,
+      [`kpi_desc_${kpiIndex}`]: undefined,
+      [`kpi_info_${kpiIndex}`]: undefined,
     });
   };
+
+  const kpiHeaderNames = [
+    t('formHeader:kpiName'),
+    t('formHeader:kpiUnit'),
+    t('formHeader:kpiAchievedHeader'),
+    t('formHeader:kpiExpectedHeader'),
+  ];
 
   // Column Definition
   const supportTableColumns = getSupportTableColumns();
@@ -679,9 +736,15 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
       setWaitingForBE(true);
 
       for (const key in payload) {
-        if (key.startsWith('kpi_exp') || key.startsWith('kpi_unit')) {
+        if (key.startsWith('kpi_')) {
           delete payload[key];
         }
+      }
+
+      if (method === 'create') {
+        payload.kpis = newKpiList.map(activityKpiPayload);
+      } else if (method === 'update' && ownKpisLoaded) {
+        payload.kpis = [...newKpiList, ...createdKpiList].map(activityKpiPayload);
       }
 
       if (uploadedFiles.length > 0) {
@@ -943,7 +1006,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
           setInheritedKpiList(tempInheritedKpiList);
         }
       } catch (error: any) {
-        console.log(error, t('kpiSearchFailed'));
+        console.log(error, t('formHeader:kpiSearchFailed'));
       }
     }
   };
@@ -1169,30 +1232,35 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
         const response: any = await get(`national/kpis/entities/activity/${entId}`);
         if (response.status === 200 || response.status === 201) {
           const tempInheritedKpiList: CreatedKpiData[] = [];
+          const tempOwnKpiList: CreatedKpiData[] = [];
           let tempKpiCounter = kpiCounter;
           response.data.forEach((kpi: any) => {
-            tempInheritedKpiList.push({
+            const isOwn = kpi.creatorType === 'activity' && kpi.creatorId === entId;
+            const report = achievementFromApi(kpi, entId);
+            const item: CreatedKpiData = {
               index: tempKpiCounter,
               creator: kpi.creatorId,
               id: kpi.kpiId,
               name: kpi.name,
               unit: kpi.kpiUnit,
               ...kpiDetailsFromApi(kpi),
-              achieved: parseFloat(
-                kpi.achievements?.find((achEntity: any) => achEntity.activityId === entId)
-                  ?.achieved ?? 0
-              ),
+              // parent KPIs show 0 until a value is reported; own KPIs stay empty (optional)
+              achieved: (isOwn ? report.achieved : report.achieved ?? 0) as number,
+              additionalInfo: report.additionalInfo,
               expected: parseFloat(kpi.expected ?? 0),
               kpiAction: KPIAction.NONE,
-            });
+            };
+            (isOwn ? tempOwnKpiList : tempInheritedKpiList).push(item);
 
             tempKpiCounter = tempKpiCounter + 1;
           });
           setKpiCounter(tempKpiCounter);
           setInheritedKpiList(tempInheritedKpiList);
+          setCreatedKpiList(tempOwnKpiList);
+          setOwnKpisLoaded(true);
         }
       } catch (error: any) {
-        console.log(error, t('kpiSearchFailed'));
+        console.log(error, t('formHeader:kpiSearchFailed'));
       }
     }
   };
@@ -2217,24 +2285,26 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                   </Row>
                 </>
               )}
-              {inheritedKpiList.length > 0 && (
+              {(inheritedKpiList.length > 0 ||
+                createdKpiList.length > 0 ||
+                newKpiList.length > 0 ||
+                !isView) && (
                 <div className="form-section-sub-header">{t('formHeader:kpiInfoTitle')}</div>
               )}
+              {inheritedKpiList.length > 0 && (
+                <div className="kpi-group-header">{t('formHeader:kpiFromParentTitle')}</div>
+              )}
               {method === 'view'
-                ? inheritedKpiList.map((inheritedKPI: CreatedKpiData, index: number) => (
+                ? inheritedKpiList.map((inheritedKPI: CreatedKpiData) => (
                     <ViewKpi
-                      key={index}
-                      index={index}
+                      key={inheritedKPI.index}
+                      index={inheritedKPI.index}
                       inherited={true}
-                      headerNames={[
-                        t('formHeader:kpiName'),
-                        t('formHeader:kpiUnit'),
-                        t('formHeader:kpiAchievedHeader'),
-                        t('formHeader:kpiExpectedHeader'),
-                      ]}
+                      headerNames={kpiHeaderNames}
                       kpi={inheritedKPI}
                       callingEntityId={entId}
                       ownerEntityId={inheritedKPI.creator}
+                      showAdditionalInfo={true}
                     ></ViewKpi>
                   ))
                 : inheritedKpiList.map((inheritedKPI: CreatedKpiData) => (
@@ -2244,16 +2314,69 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                       form={form}
                       rules={[validation.required]}
                       isFromActivity={true}
-                      headerNames={[
-                        t('formHeader:kpiName'),
-                        t('formHeader:kpiUnit'),
-                        t('formHeader:kpiAchievedHeader'),
-                        t('formHeader:kpiExpectedHeader'),
-                      ]}
+                      headerNames={kpiHeaderNames}
                       kpi={inheritedKPI}
                       updateKPI={updateKPI}
                     ></EditKpi>
                   ))}
+              {(createdKpiList.length > 0 || newKpiList.length > 0 || !isView) && (
+                <div className="kpi-group-header">{t('formHeader:kpiActivityOwnTitle')}</div>
+              )}
+              {method === 'view'
+                ? createdKpiList.map((ownKPI: CreatedKpiData) => (
+                    <ViewKpi
+                      key={ownKPI.index}
+                      index={ownKPI.index}
+                      inherited={false}
+                      headerNames={kpiHeaderNames}
+                      kpi={ownKPI}
+                      callingEntityId={entId}
+                      ownerEntityId={entId}
+                      showAdditionalInfo={true}
+                    ></ViewKpi>
+                  ))
+                : createdKpiList.map((ownKPI: CreatedKpiData) => (
+                    <EditKpi
+                      key={ownKPI.index}
+                      index={ownKPI.index}
+                      form={form}
+                      rules={[validation.required]}
+                      isFromActivity={false}
+                      activityOwned={true}
+                      headerNames={kpiHeaderNames}
+                      kpi={ownKPI}
+                      updateKPI={updateKPI}
+                      removeKPI={removeKPI}
+                    ></EditKpi>
+                  ))}
+              {newKpiList.map((newKPI: NewKpiData) => (
+                <NewKpi
+                  key={newKPI.index}
+                  form={form}
+                  rules={[validation.required]}
+                  index={newKPI.index}
+                  activityOwned={true}
+                  headerNames={kpiHeaderNames}
+                  updateKPI={updateKPI}
+                  removeKPI={removeKPI}
+                ></NewKpi>
+              ))}
+              {!isView && (
+                <Row justify={'space-between'}>
+                  <Col span={2}>
+                    <Button
+                      icon={<PlusCircleOutlined style={{ color: '#3A3541' }} />}
+                      className="create-kpi-button"
+                      onClick={createKPI}
+                    >
+                      <span className="kpi-add-text">{t('entityAction:addKPI')}</span>
+                    </Button>
+                  </Col>
+                  <Col span={20}>
+                    <InfoKpi />
+                  </Col>
+                </Row>
+              )}
             </div>
             {method !== 'create' && (
               <div className="form-section-card">

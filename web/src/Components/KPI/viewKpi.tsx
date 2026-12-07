@@ -1,6 +1,7 @@
 import { Form, Input, Row, Col, Tooltip } from 'antd';
 import './kpiStyles.scss';
 import { KpiDetailsRow } from './kpiDetailsRow';
+import { KpiAdditionalInfoRow } from './kpiAdditionalInfoRow';
 import { CreatedKpiData } from '../../Definitions/kpiDefinitions';
 import { UserOutlined, UserSwitchOutlined } from '@ant-design/icons';
 
@@ -11,6 +12,8 @@ interface Props {
   kpi: CreatedKpiData;
   callingEntityId: string | undefined;
   ownerEntityId: string | undefined;
+  // on the activity form: show the activity's additional information (TRAN-275)
+  showAdditionalInfo?: boolean;
 }
 
 export const ViewKpi: React.FC<Props> = ({
@@ -20,6 +23,7 @@ export const ViewKpi: React.FC<Props> = ({
   kpi,
   callingEntityId,
   ownerEntityId,
+  showAdditionalInfo = false,
 }) => {
   return (
     <div className="kpi-item">
@@ -85,6 +89,9 @@ export const ViewKpi: React.FC<Props> = ({
         </Col>
       </Row>
       <KpiDetailsRow index={index} kpi={kpi} readOnly={true} required={false} />
+      {showAdditionalInfo && (
+        <KpiAdditionalInfoRow index={index} additionalInfo={kpi?.additionalInfo} readOnly={true} />
+      )}
     </div>
   );
 };

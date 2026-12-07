@@ -54,6 +54,10 @@ export class KpiService {
 				);
 			}
 
+			this.payloadValidator.validateAchievementDetails(achievementDto.achieved, achievementDto.additionalInfo);
+			const additionalInfo = achievementDto.additionalInfo?.trim();
+			achievement.additionalInfo = additionalInfo ? additionalInfo : null;
+
 			if (!this.payloadValidator.validateKpiValues(achievement.achieved)) {
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
@@ -258,11 +262,15 @@ export class KpiService {
 			);
 		}
 
-		if (entityType == EntityType.ACTIVITY && !entity.parentId) {
-			return [];
-		}
-
 		const queryBuilder = this.kpiRepo.createQueryBuilder('kpi');
+
+		// An activity's own KPIs, with or without a parent (TRAN-275)
+		if (entityType == EntityType.ACTIVITY) {
+			queryBuilder.orWhere('kpi.creatorType = :ownCreatorType AND kpi.creatorId = :ownCreatorId', {
+				ownCreatorType: EntityType.ACTIVITY,
+				ownCreatorId: entityId
+			});
+		}
 
 		if (entityType == EntityType.ACTION) {
 			queryBuilder.orWhere('kpi.creatorType = :creatorType AND kpi.creatorId = :creatorId', {
@@ -364,6 +372,22 @@ export class KpiService {
 					HttpStatus.BAD_REQUEST
 				);;
 		}
+	}
+
+	// Achieved values an activity holds for KPIs that are not its own and are not owned by
+	// an entity on the given path. On a move these are the KPIs it no longer inherits; with
+	// the path of an unlinked activity ('_._._') these are all its parents' KPIs.
+	async findAchievementsNotInherited(activityId: string, path: string): Promise<AchievementEntity[]> {
+		const chain = (path ?? '').split('.').filter((part) => part && part !== '_');
+		const query = this.achievementRepo
+			.createQueryBuilder('achievement')
+			.innerJoin(KpiEntity, 'kpi', 'kpi.kpiId = achievement.kpiId')
+			.where('achievement.activityId = :activityId', { activityId })
+			.andWhere('NOT (kpi.creatorType = :activityType AND kpi.creatorId = :activityId)', { activityType: EntityType.ACTIVITY });
+		if (chain.length > 0) {
+			query.andWhere('kpi.creatorId NOT IN (:...chain)', { chain });
+		}
+		return await query.getMany();
 	}
 
 	async findAchievementsByActivityId(activityId: string) {

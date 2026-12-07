@@ -4,8 +4,9 @@ export type NewKpiData = KpiDetails & {
   index: number;
   name: string;
   unit: string;
-  achieved: undefined;
+  achieved: number | undefined;
   expected: number;
+  additionalInfo?: string;
 };
 
 export type CreatedKpiData = KpiDetails & {
@@ -17,4 +18,5 @@ export type CreatedKpiData = KpiDetails & {
   achieved: number;
   expected: number;
   kpiAction: string;
+  additionalInfo?: string;
 };

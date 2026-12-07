@@ -1,5 +1,8 @@
 import { KpiType } from '../Enums/kpi.enum';
 import {
+  achievementFromApi,
+  activityKpiPayload,
+  parentAchievementPayload,
   isValidKpiBaseline,
   kpiDetailsFromApi,
   kpiDetailsPayload,
@@ -52,5 +55,63 @@ describe('kpiDetails', () => {
     ['-1', '1.234', '100000000', 'abc'].forEach((value) =>
       expect(isValidKpiBaseline(value)).toBe(false)
     );
+  });
+
+  describe('activity KPIs (TRAN-275)', () => {
+    const apiKpi = {
+      achievements: [
+        { activityId: 'T00002', achieved: '5.00', additionalInfo: null },
+        { activityId: 'T00010', achieved: '12.50', additionalInfo: 'From the survey' },
+      ],
+    };
+
+    it("reads this activity's achieved value and additional information", () => {
+      expect(achievementFromApi(apiKpi, 'T00010')).toEqual({
+        achieved: 12.5,
+        additionalInfo: 'From the survey',
+      });
+      expect(achievementFromApi(apiKpi, 'T00099')).toEqual({
+        achieved: undefined,
+        additionalInfo: undefined,
+      });
+    });
+
+    it('sends an own KPI with an empty achieved value as null and only existing KPIs with an id', () => {
+      const base = { name: 'AS1', unit: 'ha', expected: 40, kpiType: KpiType.OUTPUT };
+      expect(activityKpiPayload({ ...base, achieved: undefined, additionalInfo: '  ' })).toEqual({
+        name: 'AS1',
+        kpiUnit: 'ha',
+        creatorType: 'activity',
+        expected: 40,
+        kpiType: KpiType.OUTPUT,
+        baseline: null,
+        targetDescription: null,
+        achieved: null,
+        additionalInfo: null,
+      });
+      expect(
+        activityKpiPayload({
+          ...base,
+          id: 7,
+          kpiAction: 'Updated',
+          achieved: 0,
+          additionalInfo: ' x ',
+        })
+      ).toMatchObject({ kpiId: 7, kpiAction: 'Updated', achieved: 0, additionalInfo: 'x' });
+    });
+
+    it('posts a parent KPI value of 0, or information alone, but not an empty one', () => {
+      expect(parentAchievementPayload({ id: 3, achieved: 0 }, 'T1')).toEqual({
+        kpiId: 3,
+        activityId: 'T1',
+        achieved: 0,
+        additionalInfo: null,
+      });
+      expect(parentAchievementPayload({ id: 3, additionalInfo: 'Delayed' }, 'T1')).toMatchObject({
+        achieved: 0,
+        additionalInfo: 'Delayed',
+      });
+      expect(parentAchievementPayload({ id: 3, achieved: undefined }, 'T1')).toBeUndefined();
+    });
   });
 });

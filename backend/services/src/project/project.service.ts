@@ -450,7 +450,7 @@ export class ProjectService {
 			for (const currentKpi of currentKpis) {
 				const kpiToUpdate = projectUpdateDto.kpis.find(kpi => currentKpi.kpiId == kpi.kpiId);
 				if (kpiToUpdate) {
-					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.PROJECT);
+					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.PROJECT, currentKpi);
 					const kpi = new KpiEntity();
 					kpi.kpiId = kpiToUpdate.kpiId;
 					kpi.creatorId = kpiToUpdate.creatorId;

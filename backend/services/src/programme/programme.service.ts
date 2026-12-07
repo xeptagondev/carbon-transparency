@@ -406,7 +406,7 @@ export class ProgrammeService {
 			for (const currentKpi of currentKpis) {
 				const kpiToUpdate = programmeUpdateDto.kpis.find(kpi => currentKpi.kpiId == kpi.kpiId);
 				if (kpiToUpdate) {
-					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.PROGRAMME);
+					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.PROGRAMME, currentKpi);
 					const kpi = new KpiEntity();
 					kpi.kpiId = kpiToUpdate.kpiId;
 					kpi.creatorId = kpiToUpdate.creatorId;

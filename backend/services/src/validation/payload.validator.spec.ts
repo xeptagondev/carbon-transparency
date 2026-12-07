@@ -4,6 +4,7 @@ import { KpiDto } from "../dtos/kpi.dto";
 import { EntityType, KPIAction } from "../enums/shared.enum";
 import { KpiType } from "../enums/kpi.enum";
 import { KpiUpdateDto } from "../dtos/kpi.update.dto";
+import { KpiEntity } from "../entities/kpi.entity";
 import { HelperService } from "../util/helpers.service";
 
 describe("PayloadValidator", () => {
@@ -88,18 +89,54 @@ describe("PayloadValidator", () => {
 			expectMessage(kpi, "kpi.kpiTypeCannotBeNull");
 		});
 
-		it("should reject a KPI added or changed on update without a type", () => {
-			for (const action of [KPIAction.CREATED, KPIAction.UPDATED]) {
+		// the saved KPI: created before Type of KPI existed, so without a type
+		const savedWithoutType = (): KpiEntity =>
+			Object.assign(new KpiEntity(), { kpiId: 5, name: validKpi().name, kpiUnit: "percent", expected: "10.00", kpiType: null, baseline: null, targetDescription: null });
+		const typeCheck = (kpi: KpiDto | KpiUpdateDto, stored?: KpiEntity) => () => validator.validateKpiPayload(kpi, EntityType.ACTION, stored);
+
+		it("should accept an existing KPI without a type when it is sent back with its saved values", () => {
+			const kpi = updateKpi(KPIAction.NONE);
+			delete kpi.kpiType;
+			expect(typeCheck(kpi, savedWithoutType())).not.toThrow();
+			kpi.kpiType = null;
+			kpi.baseline = null;
+			kpi.targetDescription = "  ";
+			expect(typeCheck(kpi, savedWithoutType())).not.toThrow();
+		});
+
+		it("should reject a KPI without a type when there is no saved KPI, whatever kpiAction says", () => {
+			for (const action of [KPIAction.NONE, KPIAction.CREATED, KPIAction.UPDATED]) {
 				const kpi = updateKpi(action);
 				kpi.kpiType = null;
-				expectMessage(kpi, "kpi.kpiTypeCannotBeNull");
+				expect(typeCheck(kpi)).toThrow(HttpException);
+			}
+			expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith("kpi.kpiTypeCannotBeNull", []);
+		});
+
+		it("should reject a change to an existing KPI without a type, even with kpiAction None", () => {
+			for (const change of [{ expected: 11 }, { name: "Other KPI" }, { kpiUnit: "ha" }, { baseline: 3 }, { targetDescription: "New text" }]) {
+				const kpi = Object.assign(updateKpi(KPIAction.NONE), { kpiType: null }, change);
+				expect(typeCheck(kpi, savedWithoutType())).toThrow(HttpException);
 			}
 		});
 
-		it("should accept an unchanged existing KPI without a type", () => {
-			const kpi = updateKpi(KPIAction.NONE);
-			delete kpi.kpiType;
-			expect(() => validator.validateKpiPayload(kpi, EntityType.ACTION)).not.toThrow();
+		it("should not let a saved type be removed", () => {
+			const stored = Object.assign(savedWithoutType(), { kpiType: KpiType.OUTPUT });
+			const kpi = Object.assign(updateKpi(KPIAction.NONE), { kpiType: null });
+			expect(typeCheck(kpi, stored)).toThrow(HttpException);
+			expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith("kpi.kpiTypeCannotBeNull", []);
+		});
+
+		it("should reject values with more than two decimals written in exponent form", () => {
+			const baseline = validKpi();
+			baseline.baseline = 0.0000001; // "1e-7"
+			expectMessage(baseline, "kpi.baselineCanHaveOnlyTwoDecimals");
+			const expected = validKpi();
+			expected.expected = 1e-7;
+			expectMessage(expected, "kpi.expectCanHaveOnlyTwoDecimals");
+			expect(validator.validateKpiValues(99999999.99)).toBe(true);
+			expect(validator.validateKpiValues(0.29)).toBe(true);
+			expect(validator.validateKpiValues(Infinity)).toBe(false);
 		});
 
 		it("should reject a type outside the list", () => {

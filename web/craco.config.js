@@ -3,6 +3,16 @@ const path = require('path');
 const fs = require('fs-extra');
 
 module.exports = {
+  devServer: (devServerConfig) => {
+    const existing = Array.isArray(devServerConfig.static)
+      ? devServerConfig.static
+      : [devServerConfig.static].filter(Boolean);
+    devServerConfig.static = [
+      { directory: path.resolve(__dirname, 'src/locales'), publicPath: '/locales', watch: true },
+      ...existing,
+    ];
+    return devServerConfig;
+  },
   babel: {
     loaderOptions: {
       // this option lets us display the map-pin marker layer - without this it does not work: https://github.com/visgl/react-map-gl/issues/1266

@@ -25,7 +25,6 @@ import ProgrammeList from './Pages/Programmes/ProgrammeList/programmeList';
 import ProjectList from './Pages/Projects/ProjectList/projectList';
 import ActivityList from './Pages/Activities/ActivityList/activityList';
 import SupportList from './Pages/Support/SupportList/supportList';
-import ReportList from './Pages/Reporting/reportList';
 import Faq from './Pages/Faq/faq';
 import UserProfile from './Pages/Users/UserProfile/UserProfile';
 import InfoLayout from './Components/Layout/infoLayout';
@@ -51,6 +50,8 @@ const PrivacyPolicy = lazy(() => import('./Pages/InformationPages/PrivacyPolicy/
 const CodeOfConduct = lazy(() => import('./Pages/InformationPages/CodeofConduct/codeofConduct'));
 const CookiePolicy = lazy(() => import('./Pages/InformationPages/CookiePolicy/cookiePolicy'));
 const TermsOfUse = lazy(() => import('./Pages/InformationPages/TermsofUse/termsofUse'));
+const ReportingCtf = lazy(() => import('./Pages/Reporting/Ctf/reportList'));
+const ReportingGeneral = lazy(() => import('./Pages/Reporting/General/generalReportList'));
 
 const App = () => {
   const ability = defineAbility();
@@ -163,7 +164,13 @@ const App = () => {
                   <Route index element={<NationalConfigurations />} />
                 </Route>
                 <Route path="/reportings" element={<CustomLayout selectedKey="reportings" />}>
-                  <Route index element={<ReportList />} />
+                  <Route index element={<ReportingCtf />} />
+                </Route>
+                <Route
+                  path="/reportings/general"
+                  element={<CustomLayout selectedKey="reportings/general" />}
+                >
+                  <Route index element={<ReportingGeneral />} />
                 </Route>
                 <Route path="/faqs" element={<CustomLayout selectedKey="faqs" />}>
                   <Route index element={<Faq />} />

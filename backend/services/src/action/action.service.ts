@@ -472,7 +472,7 @@ export class ActionService {
 			for (const currentKpi of currentKpis) {
 				const kpiToUpdate = actionUpdateDto.kpis.find(kpi => currentKpi.kpiId == kpi.kpiId);
 				if (kpiToUpdate) {
-					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.ACTION);
+					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.ACTION, currentKpi);
 					const kpi = new KpiEntity();
 					kpi.kpiId = kpiToUpdate.kpiId;
 					kpi.creatorId = kpiToUpdate.creatorId;

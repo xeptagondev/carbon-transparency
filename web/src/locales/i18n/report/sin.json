@@ -72,5 +72,8 @@
     "expectedTimeFrame": "අපේක්ෂිත කාල සීමාව",
     "timeFrame": "කාල සීමාව",
     "additionalInfo": "අමතර තොරතුරු",
-    "noData": "No data"
+    "noData": "No data",
+
+    "generalTitle": "General",
+    "reportsAreComing": "Reports are coming"
 }

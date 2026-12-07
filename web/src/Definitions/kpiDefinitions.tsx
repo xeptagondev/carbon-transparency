@@ -1,4 +1,6 @@
-export type NewKpiData = {
+import { KpiDetails } from '../Utils/kpiDetails';
+
+export type NewKpiData = KpiDetails & {
   index: number;
   name: string;
   unit: string;
@@ -6,7 +8,7 @@ export type NewKpiData = {
   expected: number;
 };
 
-export type CreatedKpiData = {
+export type CreatedKpiData = KpiDetails & {
   index: number;
   creator: string;
   id: number;

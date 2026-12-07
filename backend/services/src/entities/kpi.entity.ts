@@ -1,4 +1,5 @@
 import { EntityType } from '../enums/shared.enum';
+import { KPI_DESCRIPTION_MAX_LENGTH, KpiType } from '../enums/kpi.enum';
 import { Entity, Column, PrimaryGeneratedColumn, OneToMany, AfterLoad, CreateDateColumn, UpdateDateColumn } from 'typeorm';
 import { AchievementEntity } from './achievement.entity';
 
@@ -21,6 +22,15 @@ export class KpiEntity {
 
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   expected: number;
+
+  @Column({ type: 'enum', enum: KpiType, nullable: true })
+  kpiType?: KpiType;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
+  baseline?: number;
+
+  @Column({ type: 'varchar', length: KPI_DESCRIPTION_MAX_LENGTH, nullable: true })
+  targetDescription?: string;
 
   @OneToMany(() => AchievementEntity, (achievementEntity) => achievementEntity.kpi)
   achievements?: AchievementEntity[];

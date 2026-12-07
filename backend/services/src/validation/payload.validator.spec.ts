@@ -1,7 +1,9 @@
 import { HttpException } from "@nestjs/common";
 import { PayloadValidator } from "./payload.validator";
 import { KpiDto } from "../dtos/kpi.dto";
-import { EntityType } from "../enums/shared.enum";
+import { EntityType, KPIAction } from "../enums/shared.enum";
+import { KpiType } from "../enums/kpi.enum";
+import { KpiUpdateDto } from "../dtos/kpi.update.dto";
 import { HelperService } from "../util/helpers.service";
 
 describe("PayloadValidator", () => {
@@ -14,6 +16,7 @@ describe("PayloadValidator", () => {
 		kpi.kpiUnit = "percent";
 		kpi.creatorType = EntityType.ACTION;
 		kpi.expected = 10;
+		kpi.kpiType = KpiType.OUTPUT;
 		return kpi;
 	};
 
@@ -55,6 +58,92 @@ describe("PayloadValidator", () => {
 				"kpi.expectCanHaveOnlyTwoDecimals",
 				[]
 			);
+		});
+	});
+
+	describe("validateKpiPayload: type, baseline and target description (TRAN-274)", () => {
+		const expectMessage = (kpi: KpiDto | KpiUpdateDto, message: string) => {
+			expect(() => validator.validateKpiPayload(kpi, EntityType.ACTION)).toThrow(HttpException);
+			expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith(message, []);
+		};
+
+		const updateKpi = (kpiAction: KPIAction): KpiUpdateDto => {
+			const kpi = Object.assign(new KpiUpdateDto(), validKpi());
+			kpi.kpiId = 5;
+			kpi.kpiAction = kpiAction;
+			return kpi;
+		};
+
+		it("should accept a KPI with all three fields", () => {
+			const kpi = validKpi();
+			kpi.kpiType = KpiType.IMPACT;
+			kpi.baseline = 12.5;
+			kpi.targetDescription = "Close to 100% renewable electricity";
+			expect(() => validator.validateKpiPayload(kpi, EntityType.ACTION)).not.toThrow();
+		});
+
+		it("should reject a new KPI without a type", () => {
+			const kpi = validKpi();
+			delete kpi.kpiType;
+			expectMessage(kpi, "kpi.kpiTypeCannotBeNull");
+		});
+
+		it("should reject a KPI added or changed on update without a type", () => {
+			for (const action of [KPIAction.CREATED, KPIAction.UPDATED]) {
+				const kpi = updateKpi(action);
+				kpi.kpiType = null;
+				expectMessage(kpi, "kpi.kpiTypeCannotBeNull");
+			}
+		});
+
+		it("should accept an unchanged existing KPI without a type", () => {
+			const kpi = updateKpi(KPIAction.NONE);
+			delete kpi.kpiType;
+			expect(() => validator.validateKpiPayload(kpi, EntityType.ACTION)).not.toThrow();
+		});
+
+		it("should reject a type outside the list", () => {
+			const kpi = validKpi();
+			(kpi as any).kpiType = "Output indicator";
+			expectMessage(kpi, "kpi.kpiTypeInvalid");
+		});
+
+		it("should accept a baseline of 0 and of the column maximum", () => {
+			for (const baseline of [0, 99999999.99]) {
+				const kpi = validKpi();
+				kpi.baseline = baseline;
+				expect(() => validator.validateKpiPayload(kpi, EntityType.ACTION)).not.toThrow();
+			}
+		});
+
+		it("should reject a baseline with more than two decimals or that is not a number", () => {
+			for (const baseline of [1.234, "12" as any]) {
+				const kpi = validKpi();
+				kpi.baseline = baseline;
+				expectMessage(kpi, "kpi.baselineCanHaveOnlyTwoDecimals");
+			}
+		});
+
+		it("should reject a negative or too large baseline", () => {
+			for (const baseline of [-1, 100000000]) {
+				const kpi = validKpi();
+				kpi.baseline = baseline;
+				expectMessage(kpi, "kpi.baselineOutOfRange");
+			}
+		});
+
+		it("should accept a target description of 500 characters and reject 501", () => {
+			const kpi = validKpi();
+			kpi.targetDescription = "a".repeat(500);
+			expect(() => validator.validateKpiPayload(kpi, EntityType.ACTION)).not.toThrow();
+			kpi.targetDescription = "a".repeat(501);
+			expectMessage(kpi, "kpi.targetDescriptionTooLong");
+		});
+
+		it("should reject a target description that is not text", () => {
+			const kpi = validKpi();
+			(kpi as any).targetDescription = 12;
+			expectMessage(kpi, "kpi.targetDescriptionInvalid");
 		});
 	});
 });

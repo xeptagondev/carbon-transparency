@@ -1,7 +1,9 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { KpiDto } from "../dtos/kpi.dto";
+import { KpiUpdateDto } from "../dtos/kpi.update.dto";
 import { HelperService } from "../util/helpers.service";
-import { EntityType, Method } from "../enums/shared.enum";
+import { EntityType, KPIAction, Method } from "../enums/shared.enum";
+import { KPI_DESCRIPTION_MAX_LENGTH, KPI_VALUE_MAX, KpiType } from "../enums/kpi.enum";
 import { mitigationTimelineDto } from "../dtos/mitigationTimeline.dto";
 import { expectedMitigationTimelineProperties, actualMitigationTimelineProperties } from "../enums/mitigationTimeline.enum";
 import { ActivityDto } from "../dtos/activity.dto";
@@ -13,7 +15,7 @@ export class PayloadValidator {
 		private helperService: HelperService
 	) { }
 
-	validateKpiPayload = (kpi: KpiDto, parentType: EntityType) => {
+	validateKpiPayload = (kpi: KpiDto | KpiUpdateDto, parentType: EntityType) => {
 		let msg;
 		if (!kpi.creatorType) msg = "kpi.creatorTypeCannotBeNull";
 		else if (!kpi.kpiUnit) msg = "kpi.kpiUnitCannotBeNull";
@@ -21,6 +23,7 @@ export class PayloadValidator {
 		else if (!kpi.name) msg = "kpi.kpiNameCannotBeNull";
 		else if (kpi.creatorType != parentType) msg = "kpi.kpiCreatorTypeMismatch";
 		else if (!this.validateKpiValues(kpi.expected)) msg = "kpi.expectCanHaveOnlyTwoDecimals"
+		else msg = this.validateKpiDetails(kpi);
 
 		if (msg) {
 			throw new HttpException(
@@ -126,6 +129,28 @@ export class PayloadValidator {
 				throw new HttpException(`Element ${index + 1} in the ${name} array is incorrect according to the GWP value.`, HttpStatus.BAD_REQUEST);
 			}
 		}
+	}
+
+	// Type of KPI is required on new and changed KPIs; a KPI sent unchanged
+	// (kpiAction None) may still have none, as KPIs created before the field existed.
+	private validateKpiDetails(kpi: KpiDto | KpiUpdateDto): string | undefined {
+		const unchanged = 'kpiAction' in kpi && kpi.kpiAction === KPIAction.NONE;
+		const hasType = kpi.kpiType !== undefined && kpi.kpiType !== null;
+
+		if (!hasType && !unchanged) return "kpi.kpiTypeCannotBeNull";
+		if (hasType && !Object.values(KpiType).includes(kpi.kpiType)) return "kpi.kpiTypeInvalid";
+
+		if (kpi.baseline !== undefined && kpi.baseline !== null) {
+			if (!this.validateKpiValues(kpi.baseline)) return "kpi.baselineCanHaveOnlyTwoDecimals";
+			if (kpi.baseline < 0 || kpi.baseline > KPI_VALUE_MAX) return "kpi.baselineOutOfRange";
+		}
+
+		if (kpi.targetDescription !== undefined && kpi.targetDescription !== null) {
+			if (typeof kpi.targetDescription !== 'string') return "kpi.targetDescriptionInvalid";
+			if (kpi.targetDescription.length > KPI_DESCRIPTION_MAX_LENGTH) return "kpi.targetDescriptionTooLong";
+		}
+
+		return undefined;
 	}
 
 	private isKpiExpectedMissing(expected: number | null | undefined): boolean {

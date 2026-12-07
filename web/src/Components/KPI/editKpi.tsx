@@ -1,6 +1,7 @@
 import { Form, Input, Row, Col, Card, Select } from 'antd';
 import { useMemo } from 'react';
 import './kpiStyles.scss';
+import { KpiDetailsRow } from './kpiDetailsRow';
 import { CreatedKpiData } from '../../Definitions/kpiDefinitions';
 import { DeleteOutlined } from '@ant-design/icons';
 import { useReferenceOptions } from '../../Utils/useReferenceOptions';
@@ -42,119 +43,128 @@ export const EditKpi: React.FC<Props> = ({
   }, [kpiNameOptions, kpi?.name]);
 
   return (
-    <Row key={index} gutter={30} className="kpi-grid">
-      <Col span={12}>
-        <Row gutter={30}>
-          <Col span={12}>
-            <Form.Item
-              label={<label className="form-item-header">{headerNames[0]}</label>}
-              name={`kpi_name_${index}`}
-              rules={isFromActivity ? [] : rules}
-              initialValue={kpi?.name}
-            >
-              {isFromActivity ? (
-                <Input className="form-input-box" disabled={true} />
-              ) : (
-                <Select
-                  showSearch
-                  optionFilterProp="children"
-                  size="large"
-                  allowClear
-                  onChange={(value: string) => {
-                    if (updateKPI) {
-                      updateKPI(index, 'name', value, 'created');
-                    }
-                  }}
-                >
-                  {nameSelectOptions.map((option) => (
-                    <Option key={option.value} value={option.value}>
-                      {option.label}
-                    </Option>
-                  ))}
-                </Select>
-              )}
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item
-              label={<label className="form-item-header">{headerNames[1]}</label>}
-              name={`kpi_unit_${index}`}
-              rules={isFromActivity ? [] : rules}
-              initialValue={kpi?.unit}
-            >
-              <Input
-                className="form-input-box"
-                onChange={(e) => {
-                  if (updateKPI) {
-                    updateKPI(index, 'unit', e.target.value, 'created');
-                  }
-                }}
-                disabled={isFromActivity}
-              />
-            </Form.Item>
-          </Col>
-        </Row>
-      </Col>
-      <Col span={12}>
-        <Row gutter={15}>
-          <Col span={isFromActivity ? 12 : 11}>
-            <Form.Item
-              label={<label className="form-item-header">{headerNames[2]}</label>}
-              name={`kpi_ach_${index}`}
-              initialValue={kpi?.achieved}
-              rules={isFromActivity ? rules : []}
-            >
-              <Input
-                type="number"
-                min={0}
-                step={0.01}
-                className="form-input-box"
-                onChange={(e) => {
-                  if (updateKPI) {
-                    updateKPI(index, 'achieved', e.target.value, 'created');
-                  }
-                }}
-                disabled={!isFromActivity}
-              />
-            </Form.Item>
-          </Col>
-          <Col span={isFromActivity ? 12 : 11}>
-            <Form.Item
-              label={<label className="form-item-header">{headerNames[3]}</label>}
-              name={`kpi_exp_${index}`}
-              rules={isFromActivity ? [] : rules}
-              initialValue={kpi?.expected}
-            >
-              <Input
-                type="number"
-                min={0}
-                step={0.01}
-                className="form-input-box"
-                onChange={(e) => {
-                  if (updateKPI) {
-                    updateKPI(index, 'expected', e.target.value, 'created');
-                  }
-                }}
-                disabled={isFromActivity}
-              />
-            </Form.Item>
-          </Col>
-          {!isFromActivity && (
-            <Col span={2}>
-              <Card className="delete-card">
-                <DeleteOutlined
-                  style={{ cursor: 'pointer', color: '#3A3541', opacity: 0.8 }}
-                  onClick={() => {
-                    if (removeKPI) {
-                      removeKPI(index, 'created');
-                    }
-                  }}
-                />
-              </Card>
+    <div className="kpi-item">
+      <Row key={index} gutter={30} className="kpi-grid">
+        <Col span={12}>
+          <Row gutter={30}>
+            <Col span={12}>
+              <Form.Item
+                label={<label className="form-item-header">{headerNames[0]}</label>}
+                name={`kpi_name_${index}`}
+                rules={isFromActivity ? [] : rules}
+                initialValue={kpi?.name}
+              >
+                {isFromActivity ? (
+                  <Input className="form-input-box" disabled={true} />
+                ) : (
+                  <Select
+                    showSearch
+                    optionFilterProp="children"
+                    size="large"
+                    allowClear
+                    onChange={(value: string) => {
+                      if (updateKPI) {
+                        updateKPI(index, 'name', value, 'created');
+                      }
+                    }}
+                  >
+                    {nameSelectOptions.map((option) => (
+                      <Option key={option.value} value={option.value}>
+                        {option.label}
+                      </Option>
+                    ))}
+                  </Select>
+                )}
+              </Form.Item>
             </Col>
-          )}
-        </Row>
-      </Col>
-    </Row>
+            <Col span={12}>
+              <Form.Item
+                label={<label className="form-item-header">{headerNames[1]}</label>}
+                name={`kpi_unit_${index}`}
+                rules={isFromActivity ? [] : rules}
+                initialValue={kpi?.unit}
+              >
+                <Input
+                  className="form-input-box"
+                  onChange={(e) => {
+                    if (updateKPI) {
+                      updateKPI(index, 'unit', e.target.value, 'created');
+                    }
+                  }}
+                  disabled={isFromActivity}
+                />
+              </Form.Item>
+            </Col>
+          </Row>
+        </Col>
+        <Col span={12}>
+          <Row gutter={15}>
+            <Col span={isFromActivity ? 12 : 11}>
+              <Form.Item
+                label={<label className="form-item-header">{headerNames[2]}</label>}
+                name={`kpi_ach_${index}`}
+                initialValue={kpi?.achieved}
+                rules={isFromActivity ? rules : []}
+              >
+                <Input
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  className="form-input-box"
+                  onChange={(e) => {
+                    if (updateKPI) {
+                      updateKPI(index, 'achieved', e.target.value, 'created');
+                    }
+                  }}
+                  disabled={!isFromActivity}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={isFromActivity ? 12 : 11}>
+              <Form.Item
+                label={<label className="form-item-header">{headerNames[3]}</label>}
+                name={`kpi_exp_${index}`}
+                rules={isFromActivity ? [] : rules}
+                initialValue={kpi?.expected}
+              >
+                <Input
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  className="form-input-box"
+                  onChange={(e) => {
+                    if (updateKPI) {
+                      updateKPI(index, 'expected', e.target.value, 'created');
+                    }
+                  }}
+                  disabled={isFromActivity}
+                />
+              </Form.Item>
+            </Col>
+            {!isFromActivity && (
+              <Col span={2}>
+                <Card className="delete-card">
+                  <DeleteOutlined
+                    style={{ cursor: 'pointer', color: '#3A3541', opacity: 0.8 }}
+                    onClick={() => {
+                      if (removeKPI) {
+                        removeKPI(index, 'created');
+                      }
+                    }}
+                  />
+                </Card>
+              </Col>
+            )}
+          </Row>
+        </Col>
+      </Row>
+      <KpiDetailsRow
+        index={index}
+        kpi={kpi}
+        readOnly={isFromActivity}
+        required={!isFromActivity}
+        onChange={(property, value) => updateKPI?.(index, property, value, 'created')}
+      />
+    </div>
   );
 };

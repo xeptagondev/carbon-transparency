@@ -807,7 +807,9 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
               <Row gutter={gutterSize}>
                 <Col {...halfColumnBps}>
                   <Form.Item
-                    label={<label className="form-item-header">{t('formHeader:typeHeader')}</label>}
+                    label={
+                      <label className="form-item-header">{t('actionForm:typeActionHeader')}</label>
+                    }
                     name="type"
                     rules={method === 'create' ? [validation.required] : undefined}
                   >

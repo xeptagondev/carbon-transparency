@@ -2229,8 +2229,8 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                       headerNames={[
                         t('formHeader:kpiName'),
                         t('formHeader:kpiUnit'),
-                        t('formHeader:achieved'),
-                        t('formHeader:expected'),
+                        t('formHeader:kpiAchievedHeader'),
+                        t('formHeader:kpiExpectedHeader'),
                       ]}
                       kpi={inheritedKPI}
                       callingEntityId={entId}
@@ -2247,8 +2247,8 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                       headerNames={[
                         t('formHeader:kpiName'),
                         t('formHeader:kpiUnit'),
-                        t('formHeader:achieved'),
-                        t('formHeader:expected'),
+                        t('formHeader:kpiAchievedHeader'),
+                        t('formHeader:kpiExpectedHeader'),
                       ]}
                       kpi={inheritedKPI}
                       updateKPI={updateKPI}

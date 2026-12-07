@@ -15,6 +15,7 @@
     "kpiNameActionHeader": "Nom du KPI",
     "kpiUnitActionHeader": "Unité de KPI",
     "expectedActionHeader": "Expected (Target value)",
+    "typeActionHeader": "Type de support",
     "achievedActionHeader": "Achieved (value)",
     "documentsActionHeader": "Document",
     "actionStatusTitle": "Statut de l'action",

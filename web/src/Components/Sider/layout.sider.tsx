@@ -61,7 +61,7 @@ const LayoutSider = (props: LayoutSiderProps) => {
     ]),
     getItem(t('nav:reporting'), 'reporting', <ClipboardMinus />, [
       getItem(t('nav:ctf'), 'reportings'),
-      getItem(t('nav:general'), 'general'),
+      getItem(t('nav:general'), 'reportings/general'),
     ]),
     ...(canManageNationalConfigurations
       ? [getItem(t('nav:nationalConfigurations'), 'nationalConfigurations', <SettingOutlined />)]
@@ -110,6 +110,9 @@ const LayoutSider = (props: LayoutSiderProps) => {
           <Menu
             theme="light"
             selectedKeys={[selectedKey ? selectedKey : 'dashboard']}
+            defaultOpenKeys={
+              ['reportings', 'reportings/general'].includes(selectedKey ?? '') ? ['reporting'] : []
+            }
             mode="inline"
             onClick={onClick}
             items={items}

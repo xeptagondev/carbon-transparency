@@ -25,7 +25,6 @@ import ProgrammeList from './Pages/Programmes/ProgrammeList/programmeList';
 import ProjectList from './Pages/Projects/ProjectList/projectList';
 import ActivityList from './Pages/Activities/ActivityList/activityList';
 import SupportList from './Pages/Support/SupportList/supportList';
-import ReportList from './Pages/Reporting/Ctf/reportList';
 import Faq from './Pages/Faq/faq';
 import UserProfile from './Pages/Users/UserProfile/UserProfile';
 import InfoLayout from './Components/Layout/infoLayout';
@@ -167,7 +166,10 @@ const App = () => {
                 <Route path="/reportings" element={<CustomLayout selectedKey="reportings" />}>
                   <Route index element={<ReportingCtf />} />
                 </Route>
-                <Route path="/general" element={<CustomLayout selectedKey="general" />}>
+                <Route
+                  path="/reportings/general"
+                  element={<CustomLayout selectedKey="reportings/general" />}
+                >
                   <Route index element={<ReportingGeneral />} />
                 </Route>
                 <Route path="/faqs" element={<CustomLayout selectedKey="faqs" />}>

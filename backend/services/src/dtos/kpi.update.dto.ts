@@ -1,5 +1,6 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
+import { KPI_DESCRIPTION_MAX_LENGTH, KpiType } from "../enums/kpi.enum";
 import { EntityType } from "../enums/shared.enum";
 import { KPIAction } from "../enums/shared.enum";
 import { IsReferenceValueWhen } from "../util/referenceValue.decorator";
@@ -39,6 +40,22 @@ export class KpiUpdateDto {
     @IsNumber()
     @ApiProperty()
     expected: number;
+
+    @IsOptional()
+    @IsEnum(KpiType)
+    @ApiPropertyOptional({ enum: KpiType })
+    kpiType?: KpiType;
+
+    @IsOptional()
+    @IsNumber()
+    @ApiPropertyOptional()
+    baseline?: number;
+
+    @IsOptional()
+    @IsString()
+    @MaxLength(KPI_DESCRIPTION_MAX_LENGTH)
+    @ApiPropertyOptional()
+    targetDescription?: string;
 
 		@IsNotEmpty()
     @ApiProperty({ enum: KPIAction })

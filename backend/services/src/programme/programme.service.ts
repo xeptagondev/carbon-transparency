@@ -14,6 +14,7 @@ import { DocumentEntityDto } from "../dtos/document.entity.dto";
 import { EntityType, IntImplementor, KPIAction, LogEventType, Recipient } from "../enums/shared.enum";
 import { LogEntity } from "../entities/log.entity";
 import { KpiEntity } from "../entities/kpi.entity";
+import { applyKpiDetails } from "../util/kpiDetails.util";
 import { PayloadValidator } from "../validation/payload.validator";
 import { DataResponseMessageDto } from "../dtos/data.response.message";
 import { ActionService } from "../action/action.service";
@@ -85,6 +86,7 @@ export class ProgrammeService {
 				kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
 				kpi.creatorId = programme.programmeId;
 				kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
+				applyKpiDetails(kpi, kpiItem);
 				kpiList.push(kpi);
 			}
 			// Add event log entry after the loop completes
@@ -396,6 +398,7 @@ export class ProgrammeService {
 					kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
 					kpi.creatorId = programmeUpdateDto.programmeId;
 					kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
+					applyKpiDetails(kpi, kpiItem);
 					kpiList.push(kpi);
 				}
 			}
@@ -403,7 +406,7 @@ export class ProgrammeService {
 			for (const currentKpi of currentKpis) {
 				const kpiToUpdate = programmeUpdateDto.kpis.find(kpi => currentKpi.kpiId == kpi.kpiId);
 				if (kpiToUpdate) {
-					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.PROGRAMME);
+					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.PROGRAMME, currentKpi);
 					const kpi = new KpiEntity();
 					kpi.kpiId = kpiToUpdate.kpiId;
 					kpi.creatorId = kpiToUpdate.creatorId;
@@ -411,6 +414,7 @@ export class ProgrammeService {
 					kpi.name = kpiToUpdate.name;
 					kpi.expected = parseFloat(kpiToUpdate.expected.toFixed(2));
 					kpi.kpiUnit = kpiToUpdate.kpiUnit;
+					applyKpiDetails(kpi, kpiToUpdate);
 					kpiList.push(kpi);
 				} else {
 					kpisToRemove.push(currentKpi);

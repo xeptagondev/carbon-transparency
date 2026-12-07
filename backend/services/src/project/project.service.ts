@@ -5,6 +5,7 @@ import { DataResponseMessageDto } from "../dtos/data.response.message";
 import { DocumentEntityDto } from "../dtos/document.entity.dto";
 import { ProjectDto } from "../dtos/project.dto";
 import { KpiEntity } from "../entities/kpi.entity";
+import { applyKpiDetails } from "../util/kpiDetails.util";
 import { LogEntity } from "../entities/log.entity";
 import { ProjectEntity } from "../entities/project.entity";
 import { User } from "../entities/user.entity";
@@ -126,6 +127,7 @@ export class ProjectService {
 				kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
 				kpi.creatorId = project.projectId;
 				kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
+				applyKpiDetails(kpi, kpiItem);
 				kpiList.push(kpi);
 			}
 			// Add event log entry after the loop completes
@@ -440,6 +442,7 @@ export class ProjectService {
 					kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
 					kpi.creatorId = projectUpdateDto.projectId;
 					kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
+					applyKpiDetails(kpi, kpiItem);
 					kpiList.push(kpi);
 				}
 			}
@@ -447,7 +450,7 @@ export class ProjectService {
 			for (const currentKpi of currentKpis) {
 				const kpiToUpdate = projectUpdateDto.kpis.find(kpi => currentKpi.kpiId == kpi.kpiId);
 				if (kpiToUpdate) {
-					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.PROJECT);
+					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.PROJECT, currentKpi);
 					const kpi = new KpiEntity();
 					kpi.kpiId = kpiToUpdate.kpiId;
 					kpi.creatorId = kpiToUpdate.creatorId;
@@ -455,6 +458,7 @@ export class ProjectService {
 					kpi.name = kpiToUpdate.name;
 					kpi.expected = parseFloat(kpiToUpdate.expected.toFixed(2));
 					kpi.kpiUnit = kpiToUpdate.kpiUnit;
+					applyKpiDetails(kpi, kpiToUpdate);
 					kpiList.push(kpi);
 				} else {
 					kpisToRemove.push(currentKpi);

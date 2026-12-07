@@ -16,6 +16,7 @@ import { useConnection } from '../../../Context/ConnectionContext/connectionCont
 import UploadFileGrid from '../../../Components/Upload/uploadFiles';
 import EntityIdCard from '../../../Components/EntityIdCard/entityIdCard';
 import { CreatedKpiData, NewKpiData } from '../../../Definitions/kpiDefinitions';
+import { kpiDetailsFromApi, kpiDetailsPayload, parseKpiInput } from '../../../Utils/kpiDetails';
 import { ProgrammeData } from '../../../Definitions/programmeDefinitions';
 import { FormLoadProps } from '../../../Definitions/InterfacesAndType/formInterface';
 import {
@@ -254,6 +255,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
             kpiUnit: kpi.unit,
             creatorType: 'action',
             expected: kpi.expected,
+            ...kpiDetailsPayload(kpi),
           });
         });
       } else if (method === 'update' && handleKPI) {
@@ -264,6 +266,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
             kpiUnit: kpi.unit,
             creatorType: 'action',
             expected: kpi.expected,
+            ...kpiDetailsPayload(kpi),
             kpiAction: KPIAction.CREATED,
           });
         });
@@ -274,6 +277,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
             name: kpi.name,
             creatorType: 'action',
             expected: kpi.expected,
+            ...kpiDetailsPayload(kpi),
             kpiAction: kpi.kpiAction,
           });
         });
@@ -433,6 +437,9 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
       [`kpi_name_${kpiIndex}`]: undefined,
       [`kpi_unit_${kpiIndex}`]: undefined,
       [`kpi_exp_${kpiIndex}`]: undefined,
+      [`kpi_type_${kpiIndex}`]: undefined,
+      [`kpi_base_${kpiIndex}`]: undefined,
+      [`kpi_desc_${kpiIndex}`]: undefined,
     };
     form.setFieldsValue(updatedValues);
   };
@@ -447,7 +454,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
       setNewKpiList((prevKpiList) => {
         const updatedKpiList = prevKpiList.map((kpi) => {
           if (kpi.index === index) {
-            return { ...kpi, [property]: property === 'expected' ? parseFloat(value) : value };
+            return { ...kpi, [property]: parseKpiInput(property, value) };
           }
           return kpi;
         });
@@ -460,7 +467,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
             kpi.kpiAction = KPIAction.UPDATED;
             return {
               ...kpi,
-              [property]: property === 'expected' ? parseFloat(value) : value,
+              [property]: parseKpiInput(property, value),
             };
           }
           return kpi;
@@ -581,6 +588,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
               id: kpi.kpiId,
               name: kpi.name,
               unit: kpi.kpiUnit,
+              ...kpiDetailsFromApi(kpi),
               achieved: parseFloat(kpi.achieved ?? 0),
               expected: parseFloat(kpi.expected ?? 0),
               kpiAction: KPIAction.NONE,

@@ -50,6 +50,7 @@ import { useAbilityContext } from '../../../Casl/Can';
 import { getSupportTableColumns } from '../../../Definitions/columns/supportColumns';
 import UpdatesTimeline from '../../../Components/UpdateTimeline/updates';
 import { CreatedKpiData } from '../../../Definitions/kpiDefinitions';
+import { kpiDetailsFromApi } from '../../../Utils/kpiDetails';
 import { ViewKpi } from '../../../Components/KPI/viewKpi';
 import { EditKpi } from '../../../Components/KPI/editKpi';
 import { processOptionalFields } from '../../../Utils/optionalValueHandler';
@@ -930,6 +931,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
               id: kpi.kpiId,
               name: kpi.name,
               unit: kpi.kpiUnit,
+              ...kpiDetailsFromApi(kpi),
               achieved: 0,
               expected: parseFloat(kpi.expected ?? 0),
               kpiAction: KPIAction.NONE,
@@ -1175,6 +1177,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
               id: kpi.kpiId,
               name: kpi.name,
               unit: kpi.kpiUnit,
+              ...kpiDetailsFromApi(kpi),
               achieved: parseFloat(
                 kpi.achievements?.find((achEntity: any) => achEntity.activityId === entId)
                   ?.achieved ?? 0

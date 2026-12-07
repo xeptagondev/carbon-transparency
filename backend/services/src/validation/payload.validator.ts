@@ -1,7 +1,10 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { KpiDto } from "../dtos/kpi.dto";
+import { KpiUpdateDto } from "../dtos/kpi.update.dto";
 import { HelperService } from "../util/helpers.service";
 import { EntityType, Method } from "../enums/shared.enum";
+import { KpiEntity } from "../entities/kpi.entity";
+import { KPI_DESCRIPTION_MAX_LENGTH, KPI_VALUE_MAX, KpiType } from "../enums/kpi.enum";
 import { mitigationTimelineDto } from "../dtos/mitigationTimeline.dto";
 import { expectedMitigationTimelineProperties, actualMitigationTimelineProperties } from "../enums/mitigationTimeline.enum";
 import { ActivityDto } from "../dtos/activity.dto";
@@ -13,7 +16,8 @@ export class PayloadValidator {
 		private helperService: HelperService
 	) { }
 
-	validateKpiPayload = (kpi: KpiDto, parentType: EntityType) => {
+	// stored: the saved KPI when an existing KPI is updated; left out for a new KPI
+	validateKpiPayload = (kpi: KpiDto | KpiUpdateDto, parentType: EntityType, stored?: KpiEntity) => {
 		let msg;
 		if (!kpi.creatorType) msg = "kpi.creatorTypeCannotBeNull";
 		else if (!kpi.kpiUnit) msg = "kpi.kpiUnitCannotBeNull";
@@ -21,6 +25,7 @@ export class PayloadValidator {
 		else if (!kpi.name) msg = "kpi.kpiNameCannotBeNull";
 		else if (kpi.creatorType != parentType) msg = "kpi.kpiCreatorTypeMismatch";
 		else if (!this.validateKpiValues(kpi.expected)) msg = "kpi.expectCanHaveOnlyTwoDecimals"
+		else msg = this.validateKpiDetails(kpi, stored);
 
 		if (msg) {
 			throw new HttpException(
@@ -128,16 +133,53 @@ export class PayloadValidator {
 		}
 	}
 
+	// Type of KPI is required on new and changed KPIs, and a type once saved cannot be removed.
+	// Only a KPI created before the field existed (saved without a type) and sent back with its
+	// saved values may still have none. Decided from the saved KPI, not from what the client says.
+	private validateKpiDetails(kpi: KpiDto | KpiUpdateDto, stored?: KpiEntity): string | undefined {
+		const hasType = kpi.kpiType !== undefined && kpi.kpiType !== null;
+
+		if (!hasType && !this.isUnchangedKpiWithoutType(kpi, stored)) return "kpi.kpiTypeCannotBeNull";
+		if (hasType && !Object.values(KpiType).includes(kpi.kpiType)) return "kpi.kpiTypeInvalid";
+
+		if (kpi.baseline !== undefined && kpi.baseline !== null) {
+			if (!this.validateKpiValues(kpi.baseline)) return "kpi.baselineCanHaveOnlyTwoDecimals";
+			if (kpi.baseline < 0 || kpi.baseline > KPI_VALUE_MAX) return "kpi.baselineOutOfRange";
+		}
+
+		if (kpi.targetDescription !== undefined && kpi.targetDescription !== null) {
+			if (typeof kpi.targetDescription !== 'string') return "kpi.targetDescriptionInvalid";
+			if (kpi.targetDescription.length > KPI_DESCRIPTION_MAX_LENGTH) return "kpi.targetDescriptionTooLong";
+		}
+
+		return undefined;
+	}
+
+	private isUnchangedKpiWithoutType(kpi: KpiDto | KpiUpdateDto, stored?: KpiEntity): boolean {
+		if (!stored || stored.kpiType) return false;
+		const blank = (value: any) => value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+		// a field left out of the payload is not changed (see applyKpiDetails)
+		const sameNumber = (sent: any, saved: any) =>
+			sent === undefined || (blank(sent) ? blank(saved) : !blank(saved) && Number(sent) === Number(saved));
+		const sameText = (sent: any, saved: any) =>
+			sent === undefined || (blank(sent) ? blank(saved) : String(sent).trim() === saved);
+		return kpi.name === stored.name
+			&& kpi.kpiUnit === stored.kpiUnit
+			&& Number(kpi.expected) === Number(stored.expected)
+			&& sameNumber(kpi.baseline, stored.baseline)
+			&& sameText(kpi.targetDescription, stored.targetDescription);
+	}
+
 	private isKpiExpectedMissing(expected: number | null | undefined): boolean {
 		return expected === null || expected === undefined || Number.isNaN(expected);
 	}
 
 	public validateKpiValues(value: any) {
-		// Check if the value is a number and has no more than two decimal points
-		if (typeof value !== 'number') {
+		// A number with at most two decimals. Compared numerically, so that values JavaScript
+		// writes in exponent form (0.0000001 is "1e-7") are checked too.
+		if (typeof value !== 'number' || !Number.isFinite(value)) {
 			return false;
 		}
-		const decimalPart = value.toString().split('.')[1];
-		return !decimalPart || decimalPart.length <= 2;
+		return Number(value.toFixed(2)) === value;
 	}
 }

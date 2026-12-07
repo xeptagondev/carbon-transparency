@@ -59,7 +59,10 @@ const LayoutSider = (props: LayoutSiderProps) => {
       getItem(t('nav:combinedAchieved'), 'combinedAchieved'),
       getItem(t('nav:configurations'), 'configurations'),
     ]),
-    getItem(t('nav:reporting'), 'reportings', <ClipboardMinus />),
+    getItem(t('nav:reporting'), 'reporting', <ClipboardMinus />, [
+      getItem(t('nav:ctf'), 'reportings'),
+      getItem(t('nav:general'), 'general'),
+    ]),
     ...(canManageNationalConfigurations
       ? [getItem(t('nav:nationalConfigurations'), 'nationalConfigurations', <SettingOutlined />)]
       : []),

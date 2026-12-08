@@ -62,7 +62,7 @@ describe("KpiService.getActivityKpiProgress (TRAN-280)", () => {
 			kpiType: KpiType | null,
 			expected: string,
 			achieved: string | null
-		) => ({ activityId, creatorType, kpiType, expected, achieved });
+		) => ({ activityId, creatorType, kpiType, expected, achieved, parentTotal: null });
 		kpiRepo.query.mockResolvedValue([
 			row("A2", EntityType.ACTION, KpiType.OUTPUT, "10.00", "10.00"),
 			row("A2", EntityType.ACTIVITY, KpiType.OUTCOME, "5.50", null),
@@ -84,5 +84,13 @@ describe("KpiService.getActivityKpiProgress (TRAN-280)", () => {
 		expect(a2.own.overall).toBe(KpiProgressStatus.NO_PROGRESS);
 
 		expect(a3.all.overall).toBe(KpiProgressStatus.NO_KPIS);
+	});
+
+	it("totals each parent KPI over the parent's validated activities, for the parent KPI rule", async () => {
+		kpiRepo.query.mockResolvedValue([]);
+		await service.getActivityKpiProgress(["A1"]);
+		const [sql] = kpiRepo.query.mock.calls[0];
+		expect(sql).toContain('SUM(pa."achieved") AS "parentTotal"');
+		expect(sql).toContain('pact.validated = true');
 	});
 });

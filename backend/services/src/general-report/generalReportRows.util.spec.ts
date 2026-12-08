@@ -14,17 +14,11 @@ import {
 	buildActivityRows,
 	instrumentColumn,
 	pathParts,
-	round2,
+	actionInvestmentNeeds,
 	supportAmounts,
 	supportKind,
 } from "./generalReportRows.util";
 
-describe("round2", () => {
-	it("rounds half-cents up like the support amounts", () => {
-		expect(round2(1.005)).toBe(1.01);
-		expect(round2(2.344)).toBe(2.34);
-	});
-});
 
 const USD = { currency: ReportCurrency.USD } as GeneralReportFilter;
 const VUV = { currency: ReportCurrency.VUV } as GeneralReportFilter;
@@ -298,6 +292,34 @@ describe("buildActionRows", () => {
 			supportCount: 0,
 			supportTotals: { received: 0, committed: 0, needed: 0 },
 		});
+	});
+
+	it("investment needs in the chosen currency; not entered stays null, 0 stays 0", () => {
+		const entered = action("A9", {
+			exchangeRate: 119,
+			estimatedInvestmentNeedsUsd: 1000,
+			estimatedInvestmentNeedsVuv: 119000,
+			conditionality: 0,
+			supportNeededUsd: 0,
+			supportNeededVuv: 0,
+			internationalSource: "GCF",
+		} as Partial<ActionEntity>);
+		expect(actionInvestmentNeeds(entered, ReportCurrency.USD)).toEqual({
+			estimatedInvestmentNeeds: 1000,
+			conditionality: 0,
+			supportNeeded: 0,
+			exchangeRate: 119,
+			internationalSource: "GCF",
+		});
+		expect(actionInvestmentNeeds(entered, ReportCurrency.VUV).estimatedInvestmentNeeds).toBe(119000);
+		expect(actionInvestmentNeeds(action("A8"), ReportCurrency.USD)).toEqual({
+			estimatedInvestmentNeeds: null,
+			conditionality: null,
+			supportNeeded: null,
+			exchangeRate: null,
+			internationalSource: null,
+		});
+		expect(buildActionRows(data(), USD, null)[0].investmentNeeds.supportNeeded).toBeNull();
 	});
 
 	it("totals in VUV", () => {

@@ -10,7 +10,9 @@ import {
 	ReportCurrency,
 } from "../enums/generalReport.enum";
 import { FinanceNature, FinancingStatus, SupportDirection } from "../enums/support.enum";
+import { round2 } from "../support/support.finance";
 import {
+	ActionInvestmentNeeds,
 	ActionReportRow,
 	ActivityReportRow,
 	GeneralReportFilter,
@@ -31,11 +33,25 @@ export interface GeneralReportData {
 	activities: ActivityEntity[];
 }
 
-const toNumber = (value: unknown): number | null =>
+export const toNumber = (value: unknown): number | null =>
 	value === null || value === undefined || value === "" ? null : Number(value);
 
-// Same rounding as support.finance.ts (EPSILON so that 1.005 rounds to 1.01).
-export const round2 = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
+/** The action's investment needs in the chosen currency (stored USD or VUV values). */
+export const actionInvestmentNeeds = (
+	action: ActionEntity,
+	currency: ReportCurrency
+): ActionInvestmentNeeds => {
+	const usd = currency !== ReportCurrency.VUV;
+	return {
+		estimatedInvestmentNeeds: toNumber(
+			usd ? action.estimatedInvestmentNeedsUsd : action.estimatedInvestmentNeedsVuv
+		),
+		conditionality: toNumber(action.conditionality),
+		supportNeeded: toNumber(usd ? action.supportNeededUsd : action.supportNeededVuv),
+		exchangeRate: toNumber(action.exchangeRate),
+		internationalSource: action.internationalSource ?? null,
+	};
+};
 
 /** The parents in an activity's path (action.programme.project, "_" where there is none). */
 export const pathParts = (path: string | null | undefined) => {
@@ -246,6 +262,7 @@ export const buildActionRows = (
 				policyReferenceOther: action.policyReferenceOther ?? null,
 				nsdpReference: action.nsdpReference ?? null,
 				contributionToSdgs: action.contributionToSdgs ?? [],
+				investmentNeeds: actionInvestmentNeeds(action, filter.currency),
 				programmeCount: data.programmes.filter((p) => p.validated && p.path === action.actionId)
 					.length,
 				projectCount: data.projects.filter((p) => p.validated && below(p.path)).length,

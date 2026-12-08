@@ -14,6 +14,7 @@ export enum ActionType {
   ADAPTION = 'Adaptation',
   CROSSCUT = 'Cross-cutting',
   TRANSPARENCY = 'Transparency',
+  LOSS_AND_DAMAGE = 'Loss and Damage',
   OTHER = 'Other',
 }
 

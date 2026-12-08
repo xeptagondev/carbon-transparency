@@ -114,6 +114,7 @@ export class ReportService {
       let mitigationType: ActionType[];
       let meansOfImplementation: ImpleMeans[];
       // ML - removed ActionType.TRANSPARENCY in SIX and SEVEN and Add it to TWELVE and THIRTEEN
+      // ActionType.LOSS_AND_DAMAGE is left out of every CTF table on purpose (TRAN-272)
       switch (reportNumber) {
         case Reports.SIX:
           direction = SupportDirection.NEEDED;

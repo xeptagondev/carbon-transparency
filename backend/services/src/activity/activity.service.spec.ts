@@ -492,6 +492,32 @@ describe('ActivityService', () => {
 			await expect(service.createActivity(activityDto, user)).rejects.toBeInstanceOf(HttpException);
 		});
 
+		it('should require GGA when parent action is Loss and Damage', async () => {
+			const user = new User();
+			user.id = 2;
+
+			const action = new ActionEntity();
+			action.actionId = "A001";
+			action.sector = Sector.Energy;
+			action.type = ActionType.LOSS_AND_DAMAGE;
+
+			const activityDto = new ActivityDto();
+			activityDto.title = "test";
+			activityDto.description = "test description";
+			activityDto.status = ActivityStatus.PLANNED;
+			activityDto.measure = Measure.WITHOUT_MEASURES;
+			activityDto.parentType = EntityType.ACTION;
+			activityDto.parentId = "A001";
+			fillActivityFormRequiredFields(activityDto);
+
+			jest.spyOn(counterServiceMock, 'incrementCount').mockResolvedValueOnce('001');
+			jest.spyOn(service, 'isActionValid').mockResolvedValue(action);
+			jest.spyOn(helperServiceMock, 'formatReqMessagesString').mockReturnValue("activity.ggaRequiredForAdaptationParent");
+			jest.spyOn(helperServiceMock, "doesUserHaveSectorPermission").mockReturnValue(true);
+
+			await expect(service.createActivity(activityDto, user)).rejects.toBeInstanceOf(HttpException);
+		});
+
 		it('should require GGA when parent is programme under Adaptation action', async () => {
 			const user = new User();
 			user.id = 2;

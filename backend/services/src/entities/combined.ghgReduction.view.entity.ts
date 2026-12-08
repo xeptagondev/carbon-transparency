@@ -1,7 +1,16 @@
 import { GHGS, IpccSubSector } from "../enums/shared.enum";
+import { ActionType } from "../enums/action.enum";
 import { Index, ViewColumn, ViewEntity } from "typeorm";
 
-export const combinedGhgReductionViewSQL = `
+/**
+ * Loss and Damage activities stay out of the CTF tables (TRAN-272), including Annex II, which reads
+ * this view. An activity moved under a Loss and Damage action keeps its timeline and IPCC subsector,
+ * so it is excluded here by its action's type. The type is compared as text, so the view can be
+ * created in the same transaction that added the enum value.
+ */
+const excludeLossAndDamage = `WHERE action."type"::text IS DISTINCT FROM '${ActionType.LOSS_AND_DAMAGE}'`;
+
+const buildCombinedGhgReductionViewSQL = (actionFilter: string) => `
 SELECT
 	"ipccSubSector",
 	("extendedMitigationTimeline" ->> 'unit') AS unit,
@@ -36,10 +45,16 @@ FROM
     ) atv
     LEFT JOIN action
     ON atv.action = action."actionId"
-    GROUP BY 
+    ${actionFilter}
+    GROUP BY
       "ipccSubSector"
   )
 ;`;
+
+export const combinedGhgReductionViewSQL = buildCombinedGhgReductionViewSQL(excludeLossAndDamage);
+
+/** The view as it was before TRAN-272; used only to revert that migration. */
+export const combinedGhgReductionViewSQLBeforeLossAndDamage = buildCombinedGhgReductionViewSQL("");
 
 @ViewEntity({
   name: "combined_ghg_reduction_view_entity",

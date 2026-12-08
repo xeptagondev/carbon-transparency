@@ -17,3 +17,5 @@ web/public/locales/*
 .gitignore
 *.csv
 *.xlsx
+web/.yarn/install-state.gz
+backend/services/.yarn/install-state.gz

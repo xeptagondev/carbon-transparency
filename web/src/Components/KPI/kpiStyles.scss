@@ -11,6 +11,9 @@
 }
 
 .kpi-info-row {
+  // ends where the Target description ends (the last column of each row is kept for the icons)
+  width: calc(100% * 23 / 24);
+
   .form-item-header {
     color: #3a3541;
     opacity: 0.8;
@@ -35,6 +38,11 @@
   .form-input-box {
     font-size: 13px;
     height: 40px;
+  }
+
+  // dropdowns (KPI name, Type of KPI) show their text at the size of the other fields
+  .ant-select-lg {
+    font-size: 13px;
   }
 
   .form-unit-select {

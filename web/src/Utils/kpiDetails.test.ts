@@ -100,18 +100,22 @@ describe('kpiDetails', () => {
       ).toMatchObject({ kpiId: 7, kpiAction: 'Updated', achieved: 0, additionalInfo: 'x' });
     });
 
-    it('posts a parent KPI value of 0, or information alone, but not an empty one', () => {
-      expect(parentAchievementPayload({ id: 3, achieved: 0 }, 'T1')).toEqual({
+    it('does not post a parent KPI that was never reported and is still 0', () => {
+      expect(parentAchievementPayload({ id: 3, achieved: 0 }, 'T1')).toBeUndefined();
+      expect(parentAchievementPayload({ id: 3, achieved: undefined }, 'T1')).toBeUndefined();
+    });
+
+    it('posts 0 once reported or changed, a value above 0, and information alone (empty value)', () => {
+      const zero = { kpiId: 3, activityId: 'T1', achieved: 0, additionalInfo: null };
+      expect(parentAchievementPayload({ id: 3, achieved: 0, reported: true }, 'T1')).toEqual(zero);
+      expect(parentAchievementPayload({ id: 3, achieved: 0, touched: true }, 'T1')).toEqual(zero);
+      expect(parentAchievementPayload({ id: 3, achieved: 4 }, 'T1')).toMatchObject({ achieved: 4 });
+      expect(parentAchievementPayload({ id: 3, additionalInfo: ' Delayed ' }, 'T1')).toEqual({
         kpiId: 3,
         activityId: 'T1',
-        achieved: 0,
-        additionalInfo: null,
-      });
-      expect(parentAchievementPayload({ id: 3, additionalInfo: 'Delayed' }, 'T1')).toMatchObject({
-        achieved: 0,
+        achieved: null,
         additionalInfo: 'Delayed',
       });
-      expect(parentAchievementPayload({ id: 3, achieved: undefined }, 'T1')).toBeUndefined();
     });
   });
 });

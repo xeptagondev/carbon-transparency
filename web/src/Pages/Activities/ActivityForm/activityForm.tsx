@@ -404,7 +404,9 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
       )
     );
     setInheritedKpiList((prevKpiList) =>
-      prevKpiList.map((kpi) => (kpi.index === index ? { ...kpi, [property]: parsed } : kpi))
+      prevKpiList.map((kpi) =>
+        kpi.index === index ? { ...kpi, [property]: parsed, touched: true } : kpi
+      )
     );
   };
 
@@ -1247,6 +1249,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
               // parent KPIs show 0 until a value is reported; own KPIs stay empty (optional)
               achieved: (isOwn ? report.achieved : report.achieved ?? 0) as number,
               additionalInfo: report.additionalInfo,
+              reported: report.achieved !== undefined || report.additionalInfo !== undefined,
               expected: parseFloat(kpi.expected ?? 0),
               kpiAction: KPIAction.NONE,
             };

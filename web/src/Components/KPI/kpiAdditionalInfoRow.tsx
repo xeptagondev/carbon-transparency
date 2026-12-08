@@ -1,4 +1,4 @@
-import { Form, Input, Row, Col } from 'antd';
+import { Form, Input } from 'antd';
 import { useTranslation } from 'react-i18next';
 import './kpiStyles.scss';
 import { ACHIEVEMENT_INFO_MAX_LENGTH } from '../../Enums/kpi.enum';
@@ -22,23 +22,21 @@ export const KpiAdditionalInfoRow: React.FC<Props> = ({
   const { t } = useTranslation(['formHeader']);
 
   return (
-    <Row gutter={30} className="kpi-info-row">
-      <Col span={24}>
-        <Form.Item
-          label={
-            <label className="form-item-header">{t('formHeader:kpiAdditionalInfoHeader')}</label>
-          }
-          name={`kpi_info_${index}`}
-          initialValue={additionalInfo}
-        >
-          <TextArea
-            autoSize={{ minRows: 1, maxRows: 4 }}
-            maxLength={ACHIEVEMENT_INFO_MAX_LENGTH}
-            disabled={readOnly}
-            onChange={(e) => onChange?.(e.target.value)}
-          />
-        </Form.Item>
-      </Col>
-    </Row>
+    <div className="kpi-info-row">
+      <Form.Item
+        label={
+          <label className="form-item-header">{t('formHeader:kpiAdditionalInfoHeader')}</label>
+        }
+        name={`kpi_info_${index}`}
+        initialValue={additionalInfo}
+      >
+        <TextArea
+          autoSize={{ minRows: 1, maxRows: 4 }}
+          maxLength={ACHIEVEMENT_INFO_MAX_LENGTH}
+          disabled={readOnly}
+          onChange={(e) => onChange?.(e.target.value)}
+        />
+      </Form.Item>
+    </div>
   );
 };

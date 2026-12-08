@@ -15,11 +15,12 @@ export class AchievementDto {
 	@ApiProperty()
 	activityId: string;
 
+	// left out or null when only additional information is given (TRAN-275)
+	@IsOptional()
 	@IsTwoDecimalPoints()
-	@IsNotEmpty()
 	@IsNumber()
-	@ApiProperty()
-	achieved: number;
+	@ApiProperty({ required: false })
+	achieved?: number | null;
 
 	@IsOptional()
 	@IsString()

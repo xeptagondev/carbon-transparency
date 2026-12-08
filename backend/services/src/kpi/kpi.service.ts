@@ -58,12 +58,10 @@ export class KpiService {
 			const additionalInfo = achievementDto.additionalInfo?.trim();
 			achievement.additionalInfo = additionalInfo ? additionalInfo : null;
 
-			if (!this.payloadValidator.validateKpiValues(achievement.achieved)) {
+			const hasAchieved = achievementDto.achieved !== undefined && achievementDto.achieved !== null;
+			if (!hasAchieved && !additionalInfo) {
 				throw new HttpException(
-					this.helperService.formatReqMessagesString(
-						"kpi.achievedCanHaveOnlyTwoDecimals",
-						[]
-					),
+					this.helperService.formatReqMessagesString("kpi.achievementEmpty", []),
 					HttpStatus.BAD_REQUEST
 				);
 			}
@@ -81,7 +79,7 @@ export class KpiService {
 	
 			achievement.kpi = kpi;
 			achievement.activity = activity;
-			achievement.achieved = parseFloat(achievementDto.achieved.toFixed(2));
+			achievement.achieved = hasAchieved ? parseFloat(achievementDto.achieved.toFixed(2)) : null;
 	
 			const activityKpis = await this.getKpisForEntity(activity.activityId, EntityType.ACTIVITY);
 	

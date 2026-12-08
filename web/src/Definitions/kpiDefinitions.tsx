@@ -19,4 +19,7 @@ export type CreatedKpiData = KpiDetails & {
   expected: number;
   kpiAction: string;
   additionalInfo?: string;
+  // on the activity form: a value or information was saved before / was changed on the form
+  reported?: boolean;
+  touched?: boolean;
 };

@@ -31,8 +31,9 @@ export class AchievementEntity {
   @JoinColumn([{ name: "activityId", referencedColumnName: "activityId" }])
   activity: ActivityEntity;
 
-  @Column({ type: 'decimal', precision: 10, scale: 2 })
-  achieved: number;
+  // empty when only additional information was given (TRAN-275)
+  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
+  achieved: number | null;
 
   @Column({ type: 'varchar', length: ACHIEVEMENT_INFO_MAX_LENGTH, nullable: true })
   additionalInfo?: string;

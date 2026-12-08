@@ -23,5 +23,7 @@
   "achievedOutOfRange": "KPI achieved value must be between 0 and 99,999,999.99",
   "additionalInfoInvalid": "KPI additional information must be text",
   "additionalInfoTooLong": "KPI additional information cannot be longer than 500 characters",
-  "kpiNotOwnedByActivity": "KPI {} does not belong to activity {}"
+  "kpiNotOwnedByActivity": "KPI {} does not belong to activity {}",
+  "kpiNameNotInList": "KPI name \"{}\" is not in the KPI list",
+  "achievementEmpty": "Enter an achieved value or additional information"
 }

@@ -88,19 +88,30 @@ export const activityKpiPayload = (kpi: {
   additionalInfo: infoOrNull(kpi.additionalInfo),
 });
 
-/** Achieved value posted for a parent KPI: sent when a value (0 included) or information is given. */
+/**
+ * Achieved value posted for a parent KPI. A KPI that was never reported and not changed on the
+ * form is not sent while its value is 0 (the form shows 0 by default), so "not reported" does not
+ * become "reported 0". Once reported or changed, it is sent, so a value can go back to 0 and
+ * information can be cleared. Information without a value is sent with an empty value.
+ */
 export const parentAchievementPayload = (
-  kpi: { id: number; achieved?: number; additionalInfo?: string },
+  kpi: {
+    id: number;
+    achieved?: number;
+    additionalInfo?: string;
+    reported?: boolean;
+    touched?: boolean;
+  },
   activityId: string
 ) => {
   const additionalInfo = infoOrNull(kpi.additionalInfo);
-  if (!hasNumber(kpi.achieved) && additionalInfo === null) {
+  const achieved = hasNumber(kpi.achieved) ? kpi.achieved : null;
+  if (achieved === null && additionalInfo === null) {
     return undefined;
   }
-  return {
-    kpiId: kpi.id,
-    activityId,
-    achieved: hasNumber(kpi.achieved) ? kpi.achieved : 0,
-    additionalInfo,
-  };
+  const entered = (achieved !== null && achieved > 0) || additionalInfo !== null;
+  if (!entered && !kpi.reported && !kpi.touched) {
+    return undefined;
+  }
+  return { kpiId: kpi.id, activityId, achieved, additionalInfo };
 };

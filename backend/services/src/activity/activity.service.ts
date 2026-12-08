@@ -37,6 +37,8 @@ import { DeleteDto } from "../dtos/delete.dto";
 import { Role } from "../casl/role.enum";
 import { AchievementEntity } from "../entities/achievement.entity";
 import { KpiEntity } from "../entities/kpi.entity";
+import { ReferenceDataEntity } from "../entities/reference.data.entity";
+import { ReferenceDataList } from "../enums/reference.data.enum";
 import { ActivityKpiDto } from "../dtos/activityKpi.dto";
 import { applyKpiDetails } from "../util/kpiDetails.util";
 import { SupportEntity } from "../entities/support.entity";
@@ -1489,9 +1491,15 @@ export class ActivityService {
 			this.payloadValidator.validateKpiPayload(item, EntityType.ACTIVITY);
 			this.payloadValidator.validateAchievementDetails(item.achieved, item.additionalInfo);
 
+			const stored = item.kpiId ? currentKpis.find((current) => current.kpiId == item.kpiId) : undefined;
+			// the KPI name comes from the KPI list, as on Actions; a name kept unchanged on an existing KPI is accepted
+			if (!stored || stored.name !== item.name) {
+				await this.assertKpiNameInList(item.name);
+			}
+
 			const kpi = new KpiEntity();
 			if (item.kpiId) {
-				if (!currentKpis.some((current) => current.kpiId == item.kpiId)) {
+				if (!stored) {
 					throw new HttpException(
 						this.helperService.formatReqMessagesString("kpi.kpiNotOwnedByActivity", [item.kpiId, activityId]),
 						HttpStatus.BAD_REQUEST
@@ -1519,7 +1527,7 @@ export class ActivityService {
 				// linked to the KPI object: a new KPI gets its id only when saved (see saveActivityKpis)
 				achievement.kpi = kpi;
 				achievement.kpiId = kpi.kpiId;
-				achievement.achieved = hasAchieved ? parseFloat(item.achieved.toFixed(2)) : 0;
+				achievement.achieved = hasAchieved ? parseFloat(item.achieved.toFixed(2)) : null;
 				achievement.additionalInfo = additionalInfo ? additionalInfo : null;
 				changes.achievementsToSave.push(achievement);
 			} else {
@@ -1534,9 +1542,24 @@ export class ActivityService {
 			this.addEventLogEntry(eventLog, LogEventType.KPI_ADDED, EntityType.ACTIVITY, activityId, userId, added);
 		}
 		if (changed || changes.kpisToRemove.length > 0) {
-			this.addEventLogEntry(eventLog, LogEventType.KPI_UPDATED, EntityType.ACTIVITY, activityId, userId, changes.kpisToSave);
+			this.addEventLogEntry(eventLog, LogEventType.KPI_UPDATED, EntityType.ACTIVITY, activityId, userId, {
+				kpis: changes.kpisToSave,
+				removed: changes.kpisToRemove,
+			});
 		}
 		return changes;
+	}
+
+	private async assertKpiNameInList(name: string) {
+		const found = typeof name === 'string' && name.length > 0
+			? await this.entityManager.count(ReferenceDataEntity, { where: { listKey: ReferenceDataList.KPI_NAME, code: name } })
+			: 0;
+		if (found === 0) {
+			throw new HttpException(
+				this.helperService.formatReqMessagesString("kpi.kpiNameNotInList", [name]),
+				HttpStatus.BAD_REQUEST
+			);
+		}
 	}
 
 	// Saves the changes from prepareActivityKpis inside the activity's transaction (after the activity).

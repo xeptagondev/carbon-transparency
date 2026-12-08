@@ -103,7 +103,7 @@ export const EditKpi: React.FC<Props> = ({
         </Col>
         <Col span={12}>
           <Row gutter={15}>
-            <Col span={isFromActivity ? 12 : 11}>
+            <Col span={11}>
               <Form.Item
                 label={<label className="form-item-header">{headerNames[2]}</label>}
                 name={`kpi_ach_${index}`}
@@ -124,7 +124,7 @@ export const EditKpi: React.FC<Props> = ({
                 />
               </Form.Item>
             </Col>
-            <Col span={isFromActivity ? 12 : 11}>
+            <Col span={11}>
               <Form.Item
                 label={<label className="form-item-header">{headerNames[3]}</label>}
                 name={`kpi_exp_${index}`}

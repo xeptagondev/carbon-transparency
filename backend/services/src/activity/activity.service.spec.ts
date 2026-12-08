@@ -83,6 +83,7 @@ describe('ActivityService', () => {
 			transaction: jest.fn(),
 			save: jest.fn(),
 			query: jest.fn(),
+			count: jest.fn().mockResolvedValue(1),
 
 		};
 		counterServiceMock = {
@@ -1859,11 +1860,11 @@ describe('ActivityService', () => {
 			expect(eventLog).toHaveLength(1);
 		});
 
-		it('saves an achieved value of 0, and additional information without an achieved value', async () => {
+		it('saves an achieved value of 0, and additional information with an empty achieved value', async () => {
 			const changes = await prepare('T00010', [ownKpi({ achieved: 0 }), ownKpi({ additionalInfo: 'Not measured yet' })]);
 			expect(changes.achievementsToSave.map((a: AchievementEntity) => [a.kpi, a.achieved, a.additionalInfo])).toEqual([
 				[changes.kpisToSave[0], 0, null],
-				[changes.kpisToSave[1], 0, 'Not measured yet'],
+				[changes.kpisToSave[1], null, 'Not measured yet'],
 			]);
 		});
 
@@ -1888,6 +1889,29 @@ describe('ActivityService', () => {
 			expect(changes.kpisToRemove).toEqual([dropped]);
 			expect(changes.achievementsToRemove).toEqual([keptAchievement]);
 			expect(eventLog).toHaveLength(1);
+		});
+
+		it('refuses a KPI name that is not in the KPI list, for new and renamed KPIs only', async () => {
+			jest.spyOn(entityManagerMock, 'count').mockResolvedValueOnce(0);
+			await expect(prepare('T00010', [ownKpi({ name: 'Made-up indicator' })])).rejects.toThrow(HttpException);
+			expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith('kpi.kpiNameNotInList', ['Made-up indicator']);
+
+			// an existing KPI keeping its saved name is not looked up again
+			const saved = Object.assign(new KpiEntity(), { kpiId: 5, name: 'Old name no longer in the list', creatorType: EntityType.ACTIVITY, creatorId: 'T00010' });
+			jest.spyOn(kpiServiceMock, 'getKpisByCreatorTypeAndCreatorId').mockResolvedValueOnce([saved]);
+			(entityManagerMock.count as jest.Mock).mockClear();
+			await prepare('T00010', [ownKpi({ kpiId: 5, name: 'Old name no longer in the list' })]);
+			expect(entityManagerMock.count).not.toHaveBeenCalled();
+		});
+
+		it('logs the removed KPIs', async () => {
+			const kept = Object.assign(new KpiEntity(), { kpiId: 5, name: 'AS1: High-risk species identified' });
+			const dropped = Object.assign(new KpiEntity(), { kpiId: 6, name: 'C2.5' });
+			jest.spyOn(kpiServiceMock, 'getKpisByCreatorTypeAndCreatorId').mockResolvedValueOnce([kept, dropped]);
+			const eventLog: any[] = [];
+			await prepare('T00010', [ownKpi({ kpiId: 5 })], eventLog);
+			expect(eventLog).toHaveLength(1);
+			expect(eventLog[0].logData.removed).toEqual([dropped]);
 		});
 
 		it('refuses a KPI id that does not belong to the activity', async () => {

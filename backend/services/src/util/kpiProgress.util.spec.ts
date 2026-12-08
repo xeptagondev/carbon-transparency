@@ -1,0 +1,113 @@
+import { KpiProgressStatus, KpiType } from "../enums/kpi.enum";
+import { ActivityKpiValue, activityKpiProgress, isKpiMet, kpiProgressStatus } from "./kpiProgress.util";
+
+const kpi = (
+	expected: number,
+	achieved: number | null,
+	own = false,
+	kpiType: KpiType | null = KpiType.OUTPUT
+): ActivityKpiValue => ({ expected, achieved, own, kpiType });
+
+describe("isKpiMet", () => {
+	it("is met when achieved is equal to or above the target", () => {
+		expect(isKpiMet(kpi(10, 10))).toBe(true);
+		expect(isKpiMet(kpi(10, 12.5))).toBe(true);
+		expect(isKpiMet(kpi(10, 9.99))).toBe(false);
+	});
+
+	it("is not met when no achieved value is entered", () => {
+		expect(isKpiMet(kpi(10, null))).toBe(false);
+		expect(isKpiMet({ expected: 10, achieved: undefined })).toBe(false);
+	});
+
+	it("a target of 0 is met by any entered value, also 0, but not by an empty one", () => {
+		expect(isKpiMet(kpi(0, 0))).toBe(true);
+		expect(isKpiMet(kpi(0, null))).toBe(false);
+	});
+});
+
+describe("kpiProgressStatus: the ticket's examples", () => {
+	it("1. two KPIs, both achieved >= target: Target met", () => {
+		expect(kpiProgressStatus([kpi(10, 10), kpi(5, 8)])).toBe(KpiProgressStatus.TARGET_MET);
+	});
+
+	it("2. two KPIs, one met and one below: Underway", () => {
+		expect(kpiProgressStatus([kpi(10, 10), kpi(5, 4)])).toBe(KpiProgressStatus.UNDERWAY);
+	});
+
+	it("3. two KPIs, both below target: No progress", () => {
+		expect(kpiProgressStatus([kpi(10, 9), kpi(5, 0)])).toBe(KpiProgressStatus.NO_PROGRESS);
+	});
+
+	it("4. one empty and one met: Underway; both empty: No progress", () => {
+		expect(kpiProgressStatus([kpi(10, null), kpi(5, 5)])).toBe(KpiProgressStatus.UNDERWAY);
+		expect(kpiProgressStatus([kpi(10, null), kpi(5, null)])).toBe(KpiProgressStatus.NO_PROGRESS);
+	});
+
+	it("6. no KPIs: No KPIs", () => {
+		expect(kpiProgressStatus([])).toBe(KpiProgressStatus.NO_KPIS);
+	});
+
+	it("the baseline plays no part: a value above the baseline but below the target is not met", () => {
+		const aboveBaseline = { ...kpi(100, 60), baseline: 50 } as ActivityKpiValue;
+		expect(kpiProgressStatus([aboveBaseline])).toBe(KpiProgressStatus.NO_PROGRESS);
+	});
+});
+
+describe("activityKpiProgress", () => {
+	it("5. a met parent KPI and an unmet own KPI: Underway for all KPIs, No progress for own KPIs", () => {
+		const progress = activityKpiProgress("A1", [kpi(10, 10, false), kpi(5, 1, true)]);
+		expect(progress.activityId).toBe("A1");
+		expect(progress.all.overall).toBe(KpiProgressStatus.UNDERWAY);
+		expect(progress.own.overall).toBe(KpiProgressStatus.NO_PROGRESS);
+	});
+
+	it("6. an activity without KPIs is No KPIs everywhere", () => {
+		const progress = activityKpiProgress("A1", []);
+		expect(progress.all.overall).toBe(KpiProgressStatus.NO_KPIS);
+		expect(progress.own.overall).toBe(KpiProgressStatus.NO_KPIS);
+		expect(Object.values(progress.all.byType)).toEqual([
+			KpiProgressStatus.NO_KPIS,
+			KpiProgressStatus.NO_KPIS,
+			KpiProgressStatus.NO_KPIS,
+		]);
+	});
+
+	it("7. met Output KPI, unmet Outcome KPI: Target met under Output, No progress under Outcome", () => {
+		const progress = activityKpiProgress("A1", [
+			kpi(10, 10, false, KpiType.OUTPUT),
+			kpi(5, 1, false, KpiType.OUTCOME),
+		]);
+		expect(progress.all.byType[KpiType.OUTPUT]).toBe(KpiProgressStatus.TARGET_MET);
+		expect(progress.all.byType[KpiType.OUTCOME]).toBe(KpiProgressStatus.NO_PROGRESS);
+		expect(progress.all.byType[KpiType.IMPACT]).toBe(KpiProgressStatus.NO_KPIS);
+		expect(progress.all.overall).toBe(KpiProgressStatus.UNDERWAY);
+	});
+
+	it("only parent KPIs: the own-KPI status (Donor report) is No KPIs", () => {
+		const progress = activityKpiProgress("A1", [kpi(10, 10, false)]);
+		expect(progress.all.overall).toBe(KpiProgressStatus.TARGET_MET);
+		expect(progress.own.overall).toBe(KpiProgressStatus.NO_KPIS);
+		expect(progress.own.byType[KpiType.OUTPUT]).toBe(KpiProgressStatus.NO_KPIS);
+	});
+
+	it("a KPI without a type counts in the overall status but in no type", () => {
+		const progress = activityKpiProgress("A1", [
+			kpi(10, 10, false, KpiType.OUTPUT),
+			kpi(5, 1, false, null),
+		]);
+		expect(progress.all.overall).toBe(KpiProgressStatus.UNDERWAY);
+		expect(progress.all.byType[KpiType.OUTPUT]).toBe(KpiProgressStatus.TARGET_MET);
+		expect(progress.all.byType[KpiType.OUTCOME]).toBe(KpiProgressStatus.NO_KPIS);
+		expect(progress.all.byType[KpiType.IMPACT]).toBe(KpiProgressStatus.NO_KPIS);
+	});
+
+	it("per type within the own KPIs only", () => {
+		const progress = activityKpiProgress("A1", [
+			kpi(10, 1, false, KpiType.IMPACT),
+			kpi(5, 5, true, KpiType.IMPACT),
+		]);
+		expect(progress.all.byType[KpiType.IMPACT]).toBe(KpiProgressStatus.UNDERWAY);
+		expect(progress.own.byType[KpiType.IMPACT]).toBe(KpiProgressStatus.TARGET_MET);
+	});
+});

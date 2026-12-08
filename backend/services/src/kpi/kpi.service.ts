@@ -14,6 +14,8 @@ import { User } from "../entities/user.entity";
 import { plainToClass } from "class-transformer";
 import { DataResponseMessageDto } from "../dtos/data.response.message";
 import { PayloadValidator } from "../validation/payload.validator";
+import { KpiType } from "../enums/kpi.enum";
+import { ActivityKpiProgress, ActivityKpiValue, activityKpiProgress } from "../util/kpiProgress.util";
 
 @Injectable()
 export class KpiService {
@@ -318,6 +320,66 @@ export class KpiService {
 
 
 		return await queryBuilder.getMany();
+	}
+
+	//MARK: KPI progress of activities
+	// Target met / Underway / No progress / No KPIs for each given activity (TRAN-280), from the
+	// KPIs of its action, programme and project (its path) and its own KPIs, with its achieved
+	// values. A parent KPI is judged on this activity's own value against the parent's full target,
+	// as the rule stands (open question to the client, TRAN-280). The caller chooses the activities
+	// (e.g. validated ones only).
+	async getActivityKpiProgress(activityIds: string[]): Promise<ActivityKpiProgress[]> {
+		const ids = [...new Set((activityIds ?? []).filter((id) => !!id))];
+		if (ids.length === 0) return [];
+
+		// One join per owner (the activity, then each level of its path), so each can use an
+		// equality join; a KPI has one creator type, so it is found once per activity.
+		const rows: {
+			activityId: string;
+			creatorType: string;
+			kpiType: KpiType | null;
+			expected: string;
+			achieved: string | null;
+		}[] = await this.kpiRepo.query(
+			`
+			WITH a AS (
+				SELECT "activityId",
+					split_part(path::text, '.', 1) AS "actionId",
+					split_part(path::text, '.', 2) AS "programmeId",
+					split_part(path::text, '.', 3) AS "projectId"
+				FROM activity
+				WHERE "activityId" = ANY($1)
+			),
+			ak AS (
+				SELECT a."activityId", k."kpiId", k."creatorType", k."kpiType", k."expected"
+				FROM a JOIN kpi k ON k."creatorType" = $2 AND k."creatorId" = a."activityId"
+				UNION ALL
+				SELECT a."activityId", k."kpiId", k."creatorType", k."kpiType", k."expected"
+				FROM a JOIN kpi k ON k."creatorType" = $3 AND k."creatorId" = a."actionId"
+				UNION ALL
+				SELECT a."activityId", k."kpiId", k."creatorType", k."kpiType", k."expected"
+				FROM a JOIN kpi k ON k."creatorType" = $4 AND k."creatorId" = a."programmeId"
+				UNION ALL
+				SELECT a."activityId", k."kpiId", k."creatorType", k."kpiType", k."expected"
+				FROM a JOIN kpi k ON k."creatorType" = $5 AND k."creatorId" = a."projectId"
+			)
+			SELECT ak."activityId", ak."creatorType", ak."kpiType", ak."expected", ach."achieved"
+			FROM ak
+			LEFT JOIN achievement ach ON ach."activityId" = ak."activityId" AND ach."kpiId" = ak."kpiId"
+			`,
+			[ids, EntityType.ACTIVITY, EntityType.ACTION, EntityType.PROGRAMME, EntityType.PROJECT]
+		);
+
+		const kpisByActivity = new Map<string, ActivityKpiValue[]>(ids.map((id) => [id, []]));
+		for (const row of rows) {
+			kpisByActivity.get(row.activityId)?.push({
+				kpiType: row.kpiType,
+				expected: Number(row.expected),
+				achieved: row.achieved === null || row.achieved === undefined ? null : Number(row.achieved),
+				own: row.creatorType === EntityType.ACTIVITY,
+			});
+		}
+		return ids.map((id) => activityKpiProgress(id, kpisByActivity.get(id)));
 	}
 
 	async findActionById(actionId: string) {

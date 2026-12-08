@@ -25,5 +25,18 @@
     "noSuchEntity": "L'action demandée n'existe pas !",
     "attachProgramme": "Joindre des programmes",
     "deletePrimaryMsg": "Êtes-vous sûr de vouloir supprimer l'action",
-    "deleteSecondaryMsg": "Vous ne pouvez pas annuler cette action"
+    "deleteSecondaryMsg": "Vous ne pouvez pas annuler cette action",
+    "ndcInvestmentNeedsHeader": "Besoins d'investissement de la CDN",
+    "exchangeRateUsdVuvTitle": "Taux de change (USD/VUV)",
+    "estInvestmentNeedsUsdTitle": "Besoins d'investissement estimés (USD)",
+    "estInvestmentNeedsVuvTitle": "Besoins d'investissement estimés (VUV)",
+    "conditionalityTitle": "Conditionnalité (%)",
+    "supportNeededUsdTitle": "Soutien nécessaire (USD)",
+    "supportNeededVuvTitle": "Soutien nécessaire (VUV)",
+    "internationalSourceTitle": "Source internationale",
+    "amountNonNegative": "Le montant ne peut pas être négatif",
+    "exchangeRatePositive": "Le taux de change doit être supérieur à 0",
+    "conditionalityRange": "La conditionnalité doit être comprise entre 0 et 100",
+    "maxTwoDecimals": "Saisissez une valeur avec au plus deux décimales",
+    "requiredFieldsEmpty": "Veuillez remplir les champs obligatoire(s) : {{fields}}"
 }

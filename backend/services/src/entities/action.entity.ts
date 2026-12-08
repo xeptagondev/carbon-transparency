@@ -68,6 +68,34 @@ export class ActionEntity {
   @Column({ type: "varchar", nullable: true })
   natAnchorOther: string;
 
+  // TRAN-273: NDC investment needs. Nullable: actions created before this have no values.
+
+  /** VUV per USD. */
+  @Column({ type: "decimal", precision: 15, scale: 2, nullable: true })
+  exchangeRate: number;
+
+  @Column({ type: "decimal", precision: 15, scale: 2, nullable: true })
+  estimatedInvestmentNeedsUsd: number;
+
+  /** Calculated: estimatedInvestmentNeedsUsd × exchangeRate. */
+  @Column({ type: "decimal", precision: 15, scale: 2, nullable: true })
+  estimatedInvestmentNeedsVuv: number;
+
+  /** Percentage (0–100) expected from international support. */
+  @Column({ type: "decimal", precision: 5, scale: 2, nullable: true })
+  conditionality: number;
+
+  /** Calculated: estimatedInvestmentNeedsUsd × conditionality ÷ 100. */
+  @Column({ type: "decimal", precision: 15, scale: 2, nullable: true })
+  supportNeededUsd: number;
+
+  /** Calculated: supportNeededUsd × exchangeRate. */
+  @Column({ type: "decimal", precision: 15, scale: 2, nullable: true })
+  supportNeededVuv: number;
+
+  @Column({ type: "varchar", nullable: true })
+  internationalSource: string;
+
   @Column({ type: 'jsonb', nullable: true })
   documents: any;
 

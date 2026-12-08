@@ -4,6 +4,7 @@ import { QueryFailedError } from "typeorm";
 import { InjectEntityManager, InjectRepository } from "@nestjs/typeorm";
 import { plainToClass } from "class-transformer";
 import { applyOtherText } from "../util/otherSpecify";
+import { applyInvestmentNeeds } from "./action.investmentNeeds";
 import { ActionDto } from "../dtos/action.dto";
 import { DataResponseMessageDto } from "../dtos/data.response.message";
 import { DocumentEntityDto } from "../dtos/document.entity.dto";
@@ -57,6 +58,7 @@ export class ActionService {
 		applyOtherText(action, "natAnchor", "natAnchorOther", "create");
 		applyOtherText(action, "institutionResponsible", "institutionResponsibleOther", "create");
 		applyOtherText(action, "policyReference", "policyReferenceOther", "create");
+		applyInvestmentNeeds(action);
 		const eventLog = [];
 
 		if (!this.helperService.doesUserHaveSectorPermission(user, action.sector)) {
@@ -360,6 +362,7 @@ export class ActionService {
 		applyOtherText(actionUpdate, "natAnchor", "natAnchorOther");
 		applyOtherText(actionUpdate, "institutionResponsible", "institutionResponsibleOther");
 		applyOtherText(actionUpdate, "policyReference", "policyReferenceOther");
+		applyInvestmentNeeds(actionUpdate);
 		const eventLog = [];
 
 		this.addEventLogEntry(eventLog, LogEventType.ACTION_UPDATED, EntityType.ACTION, actionUpdate.actionId, user.id, actionUpdateDto);
@@ -581,9 +584,10 @@ export class ActionService {
 		const duplicate = await duplicateQuery.getOne();
 
 		if (duplicate) {
+			// 409 only for this case, so the web form can recognise it whatever the language
 			throw new HttpException(
 				this.helperService.formatReqMessagesString("action.ndcReferenceAlreadyUsed", []),
-				HttpStatus.BAD_REQUEST
+				HttpStatus.CONFLICT
 			);
 		}
 	}
@@ -594,7 +598,7 @@ export class ActionService {
 			if (detail.includes("ndcReference")) {
 				throw new HttpException(
 					this.helperService.formatReqMessagesString("action.ndcReferenceAlreadyUsed", []),
-					HttpStatus.BAD_REQUEST
+					HttpStatus.CONFLICT
 				);
 			}
 		}

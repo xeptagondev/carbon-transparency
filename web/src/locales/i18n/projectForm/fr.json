@@ -11,6 +11,7 @@
   "programmeTitleHeader": "Titre du programme",
   "projectStatusHeader": "Statut du projet",
   "programmeCommentsTitle": "Commentaires sur le projet",
+  "parentProgrammeCommentsTitle": "Commentaires sur le programme",
   "financeInfoTitle": "Finance du projet",
   "neededUSDHeader": "Montant estimé nécessaire (USD)",
   "neededLCLHeader": "Montant estimé nécessaire (domestique)",

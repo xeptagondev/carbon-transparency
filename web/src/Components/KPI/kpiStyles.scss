@@ -1,8 +1,31 @@
 @import '../../Styles/variables.scss';
 
-.kpi-grid {
+// One box per KPI: its two rows (name, unit, values; type, baseline, description) read as one group.
+.kpi-item {
+  border: 1px solid #ebe9f1;
+  border-left: 3px solid rgba($primary-color, 0.45);
+  border-radius: 8px;
+  background-color: #fcfbff;
+  padding: 14px 18px 2px;
+  margin-bottom: 16px;
+}
 
-    height: 90px;
+.kpi-info-row {
+  // ends where the Target description ends (the last column of each row is kept for the icons)
+  width: calc(100% * 23 / 24);
+
+  .form-item-header {
+    color: #3a3541;
+    opacity: 0.8;
+  }
+
+  textarea.ant-input {
+    font-size: 13px;
+  }
+}
+
+.kpi-grid {
+  height: 90px;
 
   .form-item-header {
     color: #3a3541;
@@ -11,10 +34,15 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  
+
   .form-input-box {
     font-size: 13px;
     height: 40px;
+  }
+
+  // dropdowns (KPI name, Type of KPI) show their text at the size of the other fields
+  .ant-select-lg {
+    font-size: 13px;
   }
 
   .form-unit-select {
@@ -50,7 +78,6 @@
     margin-top: 44px;
     color: #615d67;
   }
-
 }
 
 .info-kpi {
@@ -60,7 +87,7 @@
   background-color: rgba($primary-color, 0.05);
   padding: 15px;
   border-radius: 8px;
-  color: #3a3541A5;
+  color: #3a3541a5;
   font-size: 14px;
   float: right;
 

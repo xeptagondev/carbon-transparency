@@ -9,13 +9,14 @@ import { DataResponseMessageDto } from "../dtos/data.response.message";
 import { DocumentEntityDto } from "../dtos/document.entity.dto";
 import { ActionEntity } from "../entities/action.entity";
 import { KpiEntity } from "../entities/kpi.entity";
+import { applyKpiDetails } from "../util/kpiDetails.util";
 import { LogEntity } from "../entities/log.entity";
 import { User } from "../entities/user.entity";
 import { CounterType } from "../enums/counter.type.enum";
 import { EntityType, LogEventType } from "../enums/shared.enum";
 import { CounterService } from "../util/counter.service";
 import { HelperService } from "../util/helpers.service";
-import { EntityManager, Repository } from "typeorm";
+import { EntityManager, In, Repository } from "typeorm";
 import { FileUploadService } from "../util/fileUpload.service";
 import { PayloadValidator } from "../validation/payload.validator";
 import { ProgrammeEntity } from "../entities/programme.entity";
@@ -111,9 +112,11 @@ export class ActionService {
 			for (const kpiItem of actionDto.kpis) {
 				this.payloadValidator.validateKpiPayload(kpiItem, EntityType.ACTION);
 				const kpi: KpiEntity = plainToClass(KpiEntity, kpiItem);
-				kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
+				// no kpiId: the database sequence assigns it on insert. A preset id made save() update
+				// any existing KPI with that id (TRAN-275).
 				kpi.creatorId = action.actionId;
 				kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
+				applyKpiDetails(kpi, kpiItem);
 				kpiList.push(kpi);
 			}
 			// Add event log entry after the loop completes
@@ -459,9 +462,11 @@ export class ActionService {
 				for (const kpiItem of addedKpis) {
 					this.payloadValidator.validateKpiPayload(kpiItem, EntityType.ACTION);
 					const kpi: KpiEntity = plainToClass(KpiEntity, kpiItem);
-					kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
+					// no kpiId: the database sequence assigns it on insert. A preset id made save() update
+					// any existing KPI with that id (TRAN-275).
 					kpi.creatorId = actionUpdateDto.actionId;
 					kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
+					applyKpiDetails(kpi, kpiItem);
 					kpiList.push(kpi);
 				}
 			}
@@ -469,7 +474,7 @@ export class ActionService {
 			for (const currentKpi of currentKpis) {
 				const kpiToUpdate = actionUpdateDto.kpis.find(kpi => currentKpi.kpiId == kpi.kpiId);
 				if (kpiToUpdate) {
-					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.ACTION);
+					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.ACTION, currentKpi);
 					const kpi = new KpiEntity();
 					kpi.kpiId = kpiToUpdate.kpiId;
 					kpi.creatorId = kpiToUpdate.creatorId;
@@ -477,6 +482,7 @@ export class ActionService {
 					kpi.name = kpiToUpdate.name;
 					kpi.expected = parseFloat(kpiToUpdate.expected.toFixed(2));
 					kpi.kpiUnit = kpiToUpdate.kpiUnit;
+					applyKpiDetails(kpi, kpiToUpdate);
 					kpiList.push(kpi);
 				} else {
 					kpisToRemove.push(currentKpi);
@@ -644,6 +650,8 @@ export class ActionService {
 				if (result.affected > 0) {
 					if (linkedActivityIds && linkedActivityIds.length > 0) {
 						await em.delete<ActivityEntity>(ActivityEntity, linkedActivityIds);
+						// the activities' own KPIs go with them: KPIs link to their owner by id only (TRAN-275)
+						await em.delete<KpiEntity>(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: In(linkedActivityIds) });
 					}
 
 					if (actionKpiIds && actionKpiIds.length > 0) {

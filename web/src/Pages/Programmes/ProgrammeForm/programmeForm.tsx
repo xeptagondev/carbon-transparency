@@ -11,6 +11,7 @@ import { ProgrammeStatus } from '../../../Enums/programme.enum';
 import './programmeForm.scss';
 import EntityIdCard from '../../../Components/EntityIdCard/entityIdCard';
 import { CreatedKpiData, NewKpiData } from '../../../Definitions/kpiDefinitions';
+import { kpiDetailsFromApi, kpiDetailsPayload, parseKpiInput } from '../../../Utils/kpiDetails';
 import { ActionSelectData } from '../../../Definitions/actionDefinitions';
 import { ProjectData } from '../../../Definitions/projectDefinitions';
 import { FormLoadProps } from '../../../Definitions/InterfacesAndType/formInterface';
@@ -202,6 +203,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
             kpiUnit: kpi.unit,
             creatorType: 'programme',
             expected: kpi.expected,
+            ...kpiDetailsPayload(kpi),
           });
         });
       } else if (method === 'update' && handleKPI) {
@@ -212,6 +214,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
             kpiUnit: kpi.unit,
             creatorType: 'programme',
             expected: kpi.expected,
+            ...kpiDetailsPayload(kpi),
             kpiAction: KPIAction.CREATED,
           });
         });
@@ -222,6 +225,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
             name: kpi.name,
             creatorType: 'programme',
             expected: kpi.expected,
+            ...kpiDetailsPayload(kpi),
             kpiAction: kpi.kpiAction,
           });
         });
@@ -394,6 +398,9 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
       [`kpi_name_${kpiIndex}`]: undefined,
       [`kpi_unit_${kpiIndex}`]: undefined,
       [`kpi_exp_${kpiIndex}`]: undefined,
+      [`kpi_type_${kpiIndex}`]: undefined,
+      [`kpi_base_${kpiIndex}`]: undefined,
+      [`kpi_desc_${kpiIndex}`]: undefined,
     };
     form.setFieldsValue(updatedValues);
   };
@@ -408,7 +415,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
       setNewKpiList((prevKpiList) => {
         const updatedKpiList = prevKpiList.map((kpi) => {
           if (kpi.index === index) {
-            return { ...kpi, [property]: property === 'expected' ? parseFloat(value) : value };
+            return { ...kpi, [property]: parseKpiInput(property, value) };
           }
           return kpi;
         });
@@ -421,7 +428,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
             kpi.kpiAction = KPIAction.UPDATED;
             return {
               ...kpi,
-              [property]: property === 'expected' ? parseFloat(value) : value,
+              [property]: parseKpiInput(property, value),
             };
           }
           return kpi;
@@ -447,6 +454,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
               id: kpi.kpiId,
               name: kpi.name,
               unit: kpi.kpiUnit,
+              ...kpiDetailsFromApi(kpi),
               achieved: parseFloat(kpi.achieved ?? 0),
               expected: parseFloat(kpi.expected ?? 0),
               kpiAction: KPIAction.NONE,
@@ -592,6 +600,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                 id: kpi.kpiId,
                 name: kpi.name,
                 unit: kpi.kpiUnit,
+                ...kpiDetailsFromApi(kpi),
                 achieved: parseFloat(kpi.achieved ?? 0),
                 expected: parseFloat(kpi.expected ?? 0),
                 kpiAction: KPIAction.NONE,
@@ -603,6 +612,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                 id: kpi.kpiId,
                 name: kpi.name,
                 unit: kpi.kpiUnit,
+                ...kpiDetailsFromApi(kpi),
                 achieved: parseFloat(kpi.achieved ?? 0),
                 expected: parseFloat(kpi.expected ?? 0),
                 kpiAction: KPIAction.NONE,
@@ -1018,7 +1028,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     </Select>
                   </Form.Item>
                 </Col>
-                <Col {...quarterColumnBps}>
+                <Col {...halfColumnBps}>
                   <Form.Item
                     label={
                       <label className="form-item-header">
@@ -1035,7 +1045,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     ></Select>
                   </Form.Item>
                 </Col>
-                <Col {...halfColumnBps}>
+                <Col {...quarterColumnBps}>
                   <Form.Item
                     label={
                       <label className="form-item-header">
@@ -1286,8 +1296,8 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     headerNames={[
                       t('formHeader:kpiName'),
                       t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('formHeader:kpiAchievedHeader'),
+                      t('formHeader:kpiExpectedHeader'),
                     ]}
                     kpi={createdKPI}
                     callingEntityId={entId}
@@ -1303,8 +1313,8 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     headerNames={[
                       t('formHeader:kpiName'),
                       t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('formHeader:kpiAchievedHeader'),
+                      t('formHeader:kpiExpectedHeader'),
                     ]}
                     kpi={createdKPI}
                     callingEntityId={entId}
@@ -1322,8 +1332,8 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     headerNames={[
                       t('formHeader:kpiName'),
                       t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('formHeader:kpiAchievedHeader'),
+                      t('formHeader:kpiExpectedHeader'),
                     ]}
                     kpi={createdKPI}
                     updateKPI={updateKPI}
@@ -1339,8 +1349,8 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                   headerNames={[
                     t('formHeader:kpiName'),
                     t('formHeader:kpiUnit'),
-                    t('formHeader:achieved'),
-                    t('formHeader:expected'),
+                    t('formHeader:kpiAchievedHeader'),
+                    t('formHeader:kpiExpectedHeader'),
                   ]}
                   updateKPI={updateKPI}
                   removeKPI={removeKPI}

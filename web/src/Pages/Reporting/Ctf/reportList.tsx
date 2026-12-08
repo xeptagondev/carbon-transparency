@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useConnection } from '../../Context/ConnectionContext/connectionContext';
+import { useConnection } from '../../../Context/ConnectionContext/connectionContext';
 import './reportList.scss';
 import { useTranslation } from 'react-i18next';
 import {
@@ -15,7 +15,7 @@ import {
   ReportTenRecord,
   ReportThirteenRecord,
   ReportTwelveRecord,
-} from '../../Definitions/reportIndividualDefinitions';
+} from '../../../Definitions/reportIndividualDefinitions';
 import {
   getReportFiveColumns,
   getReportSixColumns,
@@ -29,9 +29,9 @@ import {
   getAnnexIIReportSevenColumns,
   getAnnexIIReportEightColumns,
   getAnnexIIReportNineColumns,
-} from '../../Definitions/columns/reportColumns';
-import { displayErrorMessage } from '../../Utils/errorMessageHandler';
-import ReportCard from '../../Components/reportCard/reportCard';
+} from '../../../Definitions/columns/reportColumns';
+import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
+import ReportCard from '../../../Components/reportCard/reportCard';
 import {
   AggregateReportData,
   AggregateReportTotal,
@@ -43,14 +43,14 @@ import {
   initialAggCurrentPage,
   AggregateAnnexIIReportData,
   initialAggAnnexIIData,
-} from '../../Definitions/reportBulkDefinitions';
-import { AnnexType, ReportType } from '../../Enums/report.enum';
+} from '../../../Definitions/reportBulkDefinitions';
+import { AnnexType, ReportType } from '../../../Enums/report.enum';
 import { Col, Empty, Row, Select, SelectProps, Table, Tag } from 'antd';
-import { ImplMeans } from '../../Enums/activity.enum';
-import { ReportSector } from '../../Enums/report.sector.enum';
-import { ConfigurationSettingsType } from '../../Enums/configuration.enum';
-import { SectorYearConfigurationType } from '../../Definitions/configurationDefinitions';
-import { formatNumberWithThousandSeparators } from '../../Utils/utilServices';
+import { ImplMeans } from '../../../Enums/activity.enum';
+import { ReportSector } from '../../../Enums/report.sector.enum';
+import { ConfigurationSettingsType } from '../../../Enums/configuration.enum';
+import { SectorYearConfigurationType } from '../../../Definitions/configurationDefinitions';
+import { formatNumberWithThousandSeparators } from '../../../Utils/utilServices';
 
 const { Option } = Select;
 type TagRender = SelectProps['tagRender'];

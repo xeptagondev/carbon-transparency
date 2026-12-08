@@ -26,6 +26,8 @@ export enum ActionType {
   ADAPTION = "Adaptation",
   CROSSCUT = "Cross-cutting",
   TRANSPARENCY = "Transparency",
+  // Added before "Other" in the Postgres enum by the migration (TRAN-272).
+  LOSS_AND_DAMAGE = "Loss and Damage",
   OTHER = "Other",
 }
 

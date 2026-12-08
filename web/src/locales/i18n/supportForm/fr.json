@@ -15,7 +15,7 @@
   "neededLocalTitle": "Montant nécessaire (VUV)",
   "receivedUSDTitle": "Montant reçu (USD)",
   "receivedLocalTitle": "Montant reçu (VUV)",
-  "exchangeRateTitle": "Taux de change (VUV par USD)",
+  "exchangeRateTitle": "Taux de change (USD/monnaie nationale)",
   "supportCreationSuccess": "Soutien ajouté avec succès",
   "supportUpdateSuccess": "Soutien mis à jour avec succès",
   "supportDeleteSuccess": "Soutien supprimé avec succès",

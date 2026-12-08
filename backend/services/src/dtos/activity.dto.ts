@@ -3,6 +3,7 @@ import { ArrayMinSize, IsArray, IsBoolean, IsEnum, IsIn, IsNotEmpty, IsNumber, I
 import { ActivityStatus, ImpleMeans, Measure, SupportType } from "../enums/activity.enum";
 import { EntityType, GHGS, IpccSubSector } from "../enums/shared.enum";
 import { DocumentDto } from "./document.dto";
+import { ActivityKpiDto } from "./activityKpi.dto";
 import { IsReferenceValue } from "../util/referenceValue.decorator";
 import { OtherSpecify } from "../util/otherSpecify";
 import { ReferenceDataList } from "../enums/reference.data.enum";
@@ -308,4 +309,13 @@ export class ActivityDto {
 		},
 	})
 	mitigationTimeline: any;
+
+	@IsOptional()
+	@IsArray()
+	@ApiPropertyOptional({
+		description: "The activity's own KPIs, each with its achieved value and additional information. Left out: no change. Empty list: all own KPIs removed.",
+		type: "array",
+		items: { $ref: getSchemaPath(ActivityKpiDto) },
+	})
+	kpis?: ActivityKpiDto[];
 }

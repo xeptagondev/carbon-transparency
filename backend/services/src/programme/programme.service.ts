@@ -2,7 +2,7 @@ import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { InjectEntityManager, InjectRepository } from "@nestjs/typeorm";
 import { CounterService } from "../util/counter.service";
 import { HelperService } from "../util/helpers.service";
-import { EntityManager, Repository } from "typeorm";
+import { EntityManager, In, Repository } from "typeorm";
 import { ProgrammeDto } from "../dtos/programme.dto";
 import { User } from "../entities/user.entity";
 import { plainToClass } from "class-transformer";
@@ -14,6 +14,7 @@ import { DocumentEntityDto } from "../dtos/document.entity.dto";
 import { EntityType, IntImplementor, KPIAction, LogEventType, Recipient } from "../enums/shared.enum";
 import { LogEntity } from "../entities/log.entity";
 import { KpiEntity } from "../entities/kpi.entity";
+import { applyKpiDetails } from "../util/kpiDetails.util";
 import { PayloadValidator } from "../validation/payload.validator";
 import { DataResponseMessageDto } from "../dtos/data.response.message";
 import { ActionService } from "../action/action.service";
@@ -82,9 +83,11 @@ export class ProgrammeService {
 			for (const kpiItem of programmeDto.kpis) {
 				this.payloadValidator.validateKpiPayload(kpiItem, EntityType.PROGRAMME);
 				const kpi: KpiEntity = plainToClass(KpiEntity, kpiItem);
-				kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
+				// no kpiId: the database sequence assigns it on insert. A preset id made save() update
+				// any existing KPI with that id (TRAN-275).
 				kpi.creatorId = programme.programmeId;
 				kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
+				applyKpiDetails(kpi, kpiItem);
 				kpiList.push(kpi);
 			}
 			// Add event log entry after the loop completes
@@ -393,9 +396,11 @@ export class ProgrammeService {
 				for (const kpiItem of addedKpis) {
 					this.payloadValidator.validateKpiPayload(kpiItem, EntityType.PROGRAMME);
 					const kpi: KpiEntity = plainToClass(KpiEntity, kpiItem);
-					kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
+					// no kpiId: the database sequence assigns it on insert. A preset id made save() update
+					// any existing KPI with that id (TRAN-275).
 					kpi.creatorId = programmeUpdateDto.programmeId;
 					kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
+					applyKpiDetails(kpi, kpiItem);
 					kpiList.push(kpi);
 				}
 			}
@@ -403,7 +408,7 @@ export class ProgrammeService {
 			for (const currentKpi of currentKpis) {
 				const kpiToUpdate = programmeUpdateDto.kpis.find(kpi => currentKpi.kpiId == kpi.kpiId);
 				if (kpiToUpdate) {
-					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.PROGRAMME);
+					this.payloadValidator.validateKpiPayload(kpiToUpdate, EntityType.PROGRAMME, currentKpi);
 					const kpi = new KpiEntity();
 					kpi.kpiId = kpiToUpdate.kpiId;
 					kpi.creatorId = kpiToUpdate.creatorId;
@@ -411,6 +416,7 @@ export class ProgrammeService {
 					kpi.name = kpiToUpdate.name;
 					kpi.expected = parseFloat(kpiToUpdate.expected.toFixed(2));
 					kpi.kpiUnit = kpiToUpdate.kpiUnit;
+					applyKpiDetails(kpi, kpiToUpdate);
 					kpiList.push(kpi);
 				} else {
 					kpisToRemove.push(currentKpi);
@@ -567,6 +573,8 @@ export class ProgrammeService {
 				if (result.affected > 0) {
 					if (linkedActivityIds && linkedActivityIds.length > 0) {
 						await em.delete<ActivityEntity>(ActivityEntity, linkedActivityIds);
+						// the activities' own KPIs go with them: KPIs link to their owner by id only (TRAN-275)
+						await em.delete<KpiEntity>(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: In(linkedActivityIds) });
 					}
 
 					if (programmeKpiIds && programmeKpiIds.length > 0) {

@@ -1,0 +1,20 @@
+import { KpiEntity } from "../entities/kpi.entity";
+import { KpiDto } from "../dtos/kpi.dto";
+import { KpiUpdateDto } from "../dtos/kpi.update.dto";
+
+// Copies Type of KPI, baseline and target description from a KPI payload.
+// A field left out of the payload stays undefined, so saving does not touch it;
+// a field sent as null or empty clears it.
+export const applyKpiDetails = (kpi: KpiEntity, dto: KpiDto | KpiUpdateDto): KpiEntity => {
+	if (dto.kpiType !== undefined) {
+		kpi.kpiType = dto.kpiType ?? null;
+	}
+	if (dto.baseline !== undefined) {
+		kpi.baseline = dto.baseline === null ? null : parseFloat(dto.baseline.toFixed(2));
+	}
+	if (dto.targetDescription !== undefined) {
+		const description = dto.targetDescription?.trim();
+		kpi.targetDescription = description ? description : null;
+	}
+	return kpi;
+};

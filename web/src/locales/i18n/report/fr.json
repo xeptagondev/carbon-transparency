@@ -72,5 +72,8 @@
     "expectedTimeFrame": "Période prévue",
     "timeFrame": "Période",
     "additionalInfo": "Informations supplémentaires",
-    "noData": "Aucune donnée"
+    "noData": "Aucune donnée",
+
+    "generalTitle": "Général",
+    "reportsAreComing": "Les rapports arrivent"
 }

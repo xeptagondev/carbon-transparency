@@ -15,7 +15,7 @@
     "neededLocalTitle": "Amount Needed (VUV)",
     "receivedUSDTitle": "Amount Received (USD)",
     "receivedLocalTitle": "Amount Received (VUV)",
-    "exchangeRateTitle": "Exchange Rate (VUV per USD)",
+    "exchangeRateTitle": "Exchange Rate (USD/Domestic currency)",
     "supportCreationSuccess": "Support Added Successfully",
     "supportUpdateSuccess": "Support Updated Successfully",
     "supportValidateSuccess": "Support Validated Successfully",

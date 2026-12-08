@@ -829,7 +829,7 @@ describe('ProjectService', () => {
 					delete: jest.fn().mockResolvedValueOnce({ affected: 1 }),
 				};
 				const savedProject = await callback(emMock);
-				expect(emMock.delete).toHaveBeenCalledTimes(3);
+				expect(emMock.delete).toHaveBeenCalledTimes(4);
 				return savedProject;
 			});
 
@@ -884,7 +884,7 @@ describe('ProjectService', () => {
 					save: jest.fn().mockResolvedValueOnce(null),
 				};
 				const savedProject = await callback(emMock);
-				expect(emMock.delete).toHaveBeenCalledTimes(3);
+				expect(emMock.delete).toHaveBeenCalledTimes(4);
 				return savedProject;
 			});
 
@@ -944,7 +944,7 @@ describe('ProjectService', () => {
 					save: jest.fn().mockResolvedValueOnce(null),
 				};
 				const savedProject = await callback(emMock);
-				expect(emMock.delete).toHaveBeenCalledTimes(3);
+				expect(emMock.delete).toHaveBeenCalledTimes(4);
 				return savedProject;
 			});
 

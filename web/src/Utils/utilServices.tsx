@@ -279,7 +279,7 @@ export const isAdaptationFlowCheck = (type: ActionType | undefined): boolean => 
     return false;
   }
 
-  if ([ActionType.ADAPTION, ActionType.CROSSCUT].includes(type)) {
+  if ([ActionType.ADAPTION, ActionType.CROSSCUT, ActionType.LOSS_AND_DAMAGE].includes(type)) {
     return true;
   }
 

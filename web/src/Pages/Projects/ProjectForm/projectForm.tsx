@@ -11,6 +11,7 @@ import { ProjectStatus } from '../../../Enums/project.enum';
 import { KPIAction } from '../../../Enums/shared.enum';
 import EntityIdCard from '../../../Components/EntityIdCard/entityIdCard';
 import { CreatedKpiData, NewKpiData } from '../../../Definitions/kpiDefinitions';
+import { kpiDetailsFromApi, kpiDetailsPayload, parseKpiInput } from '../../../Utils/kpiDetails';
 import { ProgrammeSelectData } from '../../../Definitions/programmeDefinitions';
 import { ActivityData } from '../../../Definitions/activityDefinitions';
 import { SupportData } from '../../../Definitions/supportDefinitions';
@@ -46,6 +47,7 @@ import ConfirmPopup from '../../../Components/Popups/Confirmation/confirmPopup';
 import InfoKpi from '../../../Components/KPI/InfoKpi';
 import { useReferenceOptions } from '../../../Utils/useReferenceOptions';
 import { ReferenceDataList } from '../../../Enums/referenceData.enum';
+import { getContributedMeans } from '../../../Utils/contributedMeans';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -166,6 +168,10 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
         }
       }
 
+      // Shown for information only, taken from the activities and the programme
+      delete payload.implMeans;
+      delete payload.parentProgrammeComments;
+
       if (uploadedFiles.length > 0) {
         if (method === 'create') {
           payload.documents = [];
@@ -197,6 +203,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
             kpiUnit: kpi.unit,
             creatorType: 'project',
             expected: kpi.expected,
+            ...kpiDetailsPayload(kpi),
           });
         });
       } else if (method === 'update' && handleKPI) {
@@ -207,6 +214,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
             kpiUnit: kpi.unit,
             creatorType: 'project',
             expected: kpi.expected,
+            ...kpiDetailsPayload(kpi),
             kpiAction: KPIAction.CREATED,
           });
         });
@@ -217,6 +225,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
             name: kpi.name,
             creatorType: 'project',
             expected: kpi.expected,
+            ...kpiDetailsPayload(kpi),
             kpiAction: kpi.kpiAction,
           });
         });
@@ -383,6 +392,9 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
       [`kpi_name_${kpiIndex}`]: undefined,
       [`kpi_unit_${kpiIndex}`]: undefined,
       [`kpi_exp_${kpiIndex}`]: undefined,
+      [`kpi_type_${kpiIndex}`]: undefined,
+      [`kpi_base_${kpiIndex}`]: undefined,
+      [`kpi_desc_${kpiIndex}`]: undefined,
     };
     form.setFieldsValue(updatedValues);
   };
@@ -397,7 +409,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
       setNewKpiList((prevKpiList) => {
         const updatedKpiList = prevKpiList.map((kpi) => {
           if (kpi.index === index) {
-            return { ...kpi, [property]: property === 'expected' ? parseFloat(value) : value };
+            return { ...kpi, [property]: parseKpiInput(property, value) };
           }
           return kpi;
         });
@@ -410,7 +422,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
             kpi.kpiAction = KPIAction.UPDATED;
             return {
               ...kpi,
-              [property]: property === 'expected' ? parseFloat(value) : value,
+              [property]: parseKpiInput(property, value),
             };
           }
           return kpi;
@@ -436,6 +448,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
               id: kpi.kpiId,
               name: kpi.name,
               unit: kpi.kpiUnit,
+              ...kpiDetailsFromApi(kpi),
               achieved: parseFloat(kpi.achieved ?? 0),
               expected: parseFloat(kpi.expected ?? 0),
               kpiAction: KPIAction.NONE,
@@ -561,6 +574,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
               ? 'Yes'
               : 'No',
             capBuildObjectives: meansOfImplementation.includes('Capacity Building') ? 'Yes' : 'No',
+            implMeans: getContributedMeans(meansOfImplementation),
             techType: entityData.migratedData?.technologyTypes ?? [],
             neededUSD: getRounded(entityData.migratedData?.estimatedAmount ?? 0),
             neededLCL: getRounded(entityData.migratedData?.estimatedAmountDomestic ?? 0),
@@ -594,6 +608,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
                 id: kpi.kpiId,
                 name: kpi.name,
                 unit: kpi.kpiUnit,
+                ...kpiDetailsFromApi(kpi),
                 achieved: parseFloat(kpi.achieved ?? 0),
                 expected: parseFloat(kpi.expected ?? 0),
                 kpiAction: KPIAction.NONE,
@@ -605,6 +620,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
                 id: kpi.kpiId,
                 name: kpi.name,
                 unit: kpi.kpiUnit,
+                ...kpiDetailsFromApi(kpi),
                 achieved: parseFloat(kpi.achieved ?? 0),
                 expected: parseFloat(kpi.expected ?? 0),
                 kpiAction: KPIAction.NONE,
@@ -713,6 +729,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
             sector: programmeData.sector,
             subSectorsAffected: programmeData.affectedSubSector,
             nationalImplementor: programmeData.nationalImplementor,
+            parentProgrammeComments: programmeData.comments ?? undefined,
           });
           setProgrammeConnectedAction(programmeData.actionId);
         }
@@ -728,6 +745,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
         sector: undefined,
         subSectorsAffected: undefined,
         nationalImplementor: undefined,
+        parentProgrammeComments: undefined,
       });
 
       setProgrammeConnectedAction(undefined);
@@ -1136,7 +1154,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
                     <Input type="number" className="form-input-box" disabled />
                   </Form.Item>
                 </Col>
-                <Col {...quarterColumnBps}>
+                <Col {...halfColumnBps}>
                   <Form.Item
                     label={
                       <label className="form-item-header">
@@ -1154,7 +1172,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
                     ></Select>
                   </Form.Item>
                 </Col>
-                <Col {...halfColumnBps}>
+                <Col {...quarterColumnBps}>
                   <Form.Item
                     label={
                       <label className="form-item-header">{t('formHeader:techTypeHeader')}</label>
@@ -1212,6 +1230,23 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
                       mode="multiple"
                       allowClear
                       disabled={true}
+                    ></Select>
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={gutterSize}>
+                <Col span={24}>
+                  <Form.Item
+                    label={
+                      <label className="form-item-header">{t('formHeader:implMeansTitle')}</label>
+                    }
+                    name="implMeans"
+                  >
+                    <Select
+                      size="large"
+                      style={{ fontSize: inputFontSize }}
+                      mode="multiple"
+                      disabled
                     ></Select>
                   </Form.Item>
                 </Col>
@@ -1295,8 +1330,8 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
                     headerNames={[
                       t('formHeader:kpiName'),
                       t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('formHeader:kpiAchievedHeader'),
+                      t('formHeader:kpiExpectedHeader'),
                     ]}
                     kpi={createdKPI}
                     callingEntityId={entId}
@@ -1312,8 +1347,8 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
                     headerNames={[
                       t('formHeader:kpiName'),
                       t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('formHeader:kpiAchievedHeader'),
+                      t('formHeader:kpiExpectedHeader'),
                     ]}
                     kpi={createdKPI}
                     callingEntityId={entId}
@@ -1331,8 +1366,8 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
                     headerNames={[
                       t('formHeader:kpiName'),
                       t('formHeader:kpiUnit'),
-                      t('formHeader:achieved'),
-                      t('formHeader:expected'),
+                      t('formHeader:kpiAchievedHeader'),
+                      t('formHeader:kpiExpectedHeader'),
                     ]}
                     kpi={createdKPI}
                     updateKPI={updateKPI}
@@ -1348,8 +1383,8 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
                   headerNames={[
                     t('formHeader:kpiName'),
                     t('formHeader:kpiUnit'),
-                    t('formHeader:achieved'),
-                    t('formHeader:expected'),
+                    t('formHeader:kpiAchievedHeader'),
+                    t('formHeader:kpiExpectedHeader'),
                   ]}
                   updateKPI={updateKPI}
                   removeKPI={removeKPI}
@@ -1368,6 +1403,20 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
                   )}
                 </Col>
                 <Col span={20}>{!isView && <InfoKpi />}</Col>
+              </Row>
+              <Row gutter={gutterSize}>
+                <Col span={24}>
+                  <Form.Item
+                    label={
+                      <label className="form-item-header">
+                        {t('parentProgrammeCommentsTitle')}
+                      </label>
+                    }
+                    name="parentProgrammeComments"
+                  >
+                    <TextArea rows={3} disabled />
+                  </Form.Item>
+                </Col>
               </Row>
               <Row gutter={gutterSize}>
                 <Col span={24}>

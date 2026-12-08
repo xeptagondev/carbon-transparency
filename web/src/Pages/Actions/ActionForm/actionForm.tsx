@@ -340,7 +340,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
         payload.estimatedInvestmentNeedsUsd
       );
       payload.conditionality = investmentNeedsToPayload(payload.conditionality);
-      payload.internationalSource = payload.internationalSource?.trim() || undefined;
+      payload.internationalSource = payload.internationalSource?.trim() || null;
 
       if (uploadedFiles.length > 0) {
         if (method === 'create') {

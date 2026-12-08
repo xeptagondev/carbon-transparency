@@ -2003,6 +2003,9 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                   </Form.Item>
                 </Col>
               </Row>
+              {/* No preserve={false} on these fields: their values are loaded before the section
+                  mounts, and unmounting a non-preserved field clears its value. They are cleared
+                  explicitly (clearGgaFormValues) when the parent is not an adaptation-flow type. */}
               {isAdaptationFlow && (
                 <>
                   <div className="form-section-sub-header">{t('adaptationBenefitsTitle')}</div>
@@ -2014,7 +2017,6 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                         }
                         name="ggaThematicTargets"
                         rules={isAdaptationFlow ? [validation.required] : []}
-                        preserve={false}
                       >
                         <Select
                           mode="multiple"
@@ -2040,7 +2042,6 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                         }
                         name="ggaDimensionalTargets"
                         rules={isAdaptationFlow ? [validation.required] : []}
-                        preserve={false}
                       >
                         <Select
                           mode="multiple"
@@ -2064,7 +2065,6 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                         label={<label className="form-item-header">{t('ggaDomainsTitle')}</label>}
                         name="ggaDomains"
                         rules={isAdaptationFlow ? [validation.required] : []}
-                        preserve={false}
                       >
                         <Select
                           mode="multiple"
@@ -2088,7 +2088,6 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                         }
                         name="ggaPrioritySystems"
                         rules={isAdaptationFlow ? [validation.required] : []}
-                        preserve={false}
                       >
                         <Select
                           mode="multiple"

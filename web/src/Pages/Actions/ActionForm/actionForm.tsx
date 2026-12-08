@@ -72,10 +72,9 @@ import {
 const { Option } = Select;
 const { TextArea } = Input;
 
-// Backend message "action.ndcReferenceAlreadyUsed" (backend/services/src/i18n/en/action.json)
-const isNdcReferenceInUseError = (error: any): boolean =>
-  typeof error?.message === 'string' &&
-  error.message.toLowerCase().includes('ndc reference is already used');
+// The backend answers 409 (Conflict) only when the NDC reference is already used by another
+// action ("action.ndcReferenceAlreadyUsed"), so this works whatever the user's language.
+const isNdcReferenceInUseError = (error: any): boolean => error?.status === 409;
 
 const gutterSize = 30;
 const inputFontSize = '13px';
@@ -210,6 +209,17 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
         String(t('actionForm:requiredFieldsEmpty', { fields: emptyFields.join(', ') }))
       );
     }
+  };
+
+  // Amounts and percentages are stored with two decimals (numeric(15,2) / numeric(5,2))
+  const maxTwoDecimals = {
+    validator(_: unknown, value: number | string | undefined) {
+      const decimals = String(value ?? '').split('.')[1];
+      if (!decimals || decimals.length <= 2) {
+        return Promise.resolve();
+      }
+      return Promise.reject(new Error(String(t('actionForm:maxTwoDecimals'))));
+    },
   };
 
   const blockNonNumericKeys = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -1417,7 +1427,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       </label>
                     }
                     name="exchangeRate"
-                    rules={[validation.required, positiveExchangeRate]}
+                    rules={[validation.required, positiveExchangeRate, maxTwoDecimals]}
                   >
                     <Input
                       type="number"
@@ -1439,7 +1449,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       </label>
                     }
                     name="estimatedInvestmentNeedsUsd"
-                    rules={[validation.required, nonNegativeAmount]}
+                    rules={[validation.required, nonNegativeAmount, maxTwoDecimals]}
                   >
                     <Input
                       type="number"
@@ -1459,7 +1469,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       </label>
                     }
                     name="conditionality"
-                    rules={[validation.required, conditionalityRange]}
+                    rules={[validation.required, conditionalityRange, maxTwoDecimals]}
                   >
                     <Input
                       type="number"

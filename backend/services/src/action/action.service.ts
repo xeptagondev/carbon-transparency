@@ -584,9 +584,10 @@ export class ActionService {
 		const duplicate = await duplicateQuery.getOne();
 
 		if (duplicate) {
+			// 409 only for this case, so the web form can recognise it whatever the language
 			throw new HttpException(
 				this.helperService.formatReqMessagesString("action.ndcReferenceAlreadyUsed", []),
-				HttpStatus.BAD_REQUEST
+				HttpStatus.CONFLICT
 			);
 		}
 	}
@@ -597,7 +598,7 @@ export class ActionService {
 			if (detail.includes("ndcReference")) {
 				throw new HttpException(
 					this.helperService.formatReqMessagesString("action.ndcReferenceAlreadyUsed", []),
-					HttpStatus.BAD_REQUEST
+					HttpStatus.CONFLICT
 				);
 			}
 		}

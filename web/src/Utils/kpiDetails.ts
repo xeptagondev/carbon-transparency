@@ -60,6 +60,23 @@ export const achievementFromApi = (
   };
 };
 
+/**
+ * What the activity form shows for a KPI. A parent KPI the activity has not reported shows 0; once
+ * reported, the saved values are shown as they are, so information saved without a value stays
+ * empty and is not sent back as 0. An activity's own KPI always shows the saved values.
+ */
+export const achievementForForm = (
+  report: { achieved?: number; additionalInfo?: string },
+  ownKpi: boolean
+): { achieved?: number; additionalInfo?: string; reported: boolean } => {
+  const reported = report.achieved !== undefined || report.additionalInfo !== undefined;
+  return {
+    achieved: ownKpi || reported ? report.achieved : 0,
+    additionalInfo: report.additionalInfo,
+    reported,
+  };
+};
+
 const hasNumber = (value: unknown): value is number =>
   typeof value === 'number' && !Number.isNaN(value);
 

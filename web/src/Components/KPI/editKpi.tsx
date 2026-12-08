@@ -108,7 +108,7 @@ export const EditKpi: React.FC<Props> = ({
                 label={<label className="form-item-header">{headerNames[2]}</label>}
                 name={`kpi_ach_${index}`}
                 initialValue={kpi?.achieved}
-                rules={isFromActivity ? rules : []}
+                // optional: an activity may give additional information without a value (TRAN-275)
               >
                 <Input
                   type="number"

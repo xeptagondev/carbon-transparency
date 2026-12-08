@@ -51,6 +51,7 @@ import { getSupportTableColumns } from '../../../Definitions/columns/supportColu
 import UpdatesTimeline from '../../../Components/UpdateTimeline/updates';
 import { CreatedKpiData, NewKpiData } from '../../../Definitions/kpiDefinitions';
 import {
+  achievementForForm,
   achievementFromApi,
   activityKpiPayload,
   kpiDetailsFromApi,
@@ -1238,7 +1239,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
           let tempKpiCounter = kpiCounter;
           response.data.forEach((kpi: any) => {
             const isOwn = kpi.creatorType === 'activity' && kpi.creatorId === entId;
-            const report = achievementFromApi(kpi, entId);
+            const report = achievementForForm(achievementFromApi(kpi, entId), isOwn);
             const item: CreatedKpiData = {
               index: tempKpiCounter,
               creator: kpi.creatorId,
@@ -1246,10 +1247,10 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
               name: kpi.name,
               unit: kpi.kpiUnit,
               ...kpiDetailsFromApi(kpi),
-              // parent KPIs show 0 until a value is reported; own KPIs stay empty (optional)
-              achieved: (isOwn ? report.achieved : report.achieved ?? 0) as number,
+              // parent KPIs show 0 until reported; saved values (an empty one too) are kept
+              achieved: report.achieved as number,
               additionalInfo: report.additionalInfo,
-              reported: report.achieved !== undefined || report.additionalInfo !== undefined,
+              reported: report.reported,
               expected: parseFloat(kpi.expected ?? 0),
               kpiAction: KPIAction.NONE,
             };

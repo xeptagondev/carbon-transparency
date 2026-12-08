@@ -1,5 +1,6 @@
 import { KpiType } from '../Enums/kpi.enum';
 import {
+  achievementForForm,
   achievementFromApi,
   activityKpiPayload,
   parentAchievementPayload,
@@ -73,6 +74,27 @@ describe('kpiDetails', () => {
       expect(achievementFromApi(apiKpi, 'T00099')).toEqual({
         achieved: undefined,
         additionalInfo: undefined,
+      });
+    });
+
+    it('shows 0 only for an unreported parent KPI, and keeps an empty saved value empty', () => {
+      const none = { achieved: undefined, additionalInfo: undefined };
+      const infoOnly = { achieved: undefined, additionalInfo: 'Not measured yet' };
+      expect(achievementForForm(none, false)).toEqual({ ...none, achieved: 0, reported: false });
+      expect(achievementForForm(none, true)).toEqual({ ...none, reported: false });
+      expect(achievementForForm(infoOnly, false)).toEqual({ ...infoOnly, reported: true });
+      expect(achievementForForm({ achieved: 12.5 }, false)).toMatchObject({
+        achieved: 12.5,
+        reported: true,
+      });
+
+      // saving again does not turn the empty value into 0
+      const shown = achievementForForm(infoOnly, false);
+      expect(parentAchievementPayload({ id: 3, ...shown }, 'T1')).toEqual({
+        kpiId: 3,
+        activityId: 'T1',
+        achieved: null,
+        additionalInfo: 'Not measured yet',
       });
     });
 

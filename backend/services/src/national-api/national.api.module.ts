@@ -28,6 +28,7 @@ import { KpiModule } from '../kpi/kpi.module';
 import { KpiController } from './kpi.controller';
 import { ReportController } from './report.controller';
 import { ReportModule } from '../report/report.module';
+import { GeneralReportModule } from '../general-report/general-report.module';
 import { GhgEmissionModule } from '../emission/emission.module';
 import { GHGEmissionController } from './ghg.emission.controller';
 import { GhgProjectionModule } from 'src/projection/projection.module';
@@ -63,6 +64,7 @@ import { ReferenceDataController } from './reference.data.controller';
 		SupportModule,
 		KpiModule,
 		ReportModule,
+		GeneralReportModule,
     GhgEmissionModule,
     GhgProjectionModule,
     GhgCombinedReductionModule,

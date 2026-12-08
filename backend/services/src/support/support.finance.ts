@@ -24,7 +24,7 @@ export interface SupportFinanceResult {
   nationalBudgetTotal: number | null;
 }
 
-const round2 = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
+export const round2 = (value: number): number => Math.round((value + Number.EPSILON) * 100) / 100;
 
 /**
  * Works out the stored amounts of one support record.

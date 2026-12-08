@@ -61,9 +61,21 @@ import {
   yearToFormValue,
   yearToPayload,
 } from '../../../Utils/informationNotAvailable';
+import {
+  DEFAULT_ACTION_EXCHANGE_RATE,
+  calculateInvestmentNeeds,
+  formatInvestmentAmount,
+  investmentNeedsToFormValue,
+  investmentNeedsToPayload,
+} from '../../../Utils/actionInvestmentNeeds';
 
 const { Option } = Select;
 const { TextArea } = Input;
+
+// Backend message "action.ndcReferenceAlreadyUsed" (backend/services/src/i18n/en/action.json)
+const isNdcReferenceInUseError = (error: any): boolean =>
+  typeof error?.message === 'string' &&
+  error.message.toLowerCase().includes('ndc reference is already used');
 
 const gutterSize = 30;
 const inputFontSize = '13px';
@@ -122,6 +134,90 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
     },
   });
 
+  // TRAN-273: NDC investment needs validation
+
+  const nonNegativeAmount = {
+    validator(_: unknown, value: number | string | undefined) {
+      if (value === undefined || value === null || value === '' || Number(value) >= 0) {
+        return Promise.resolve();
+      }
+      return Promise.reject(new Error(String(t('actionForm:amountNonNegative'))));
+    },
+  };
+
+  const positiveExchangeRate = {
+    validator(_: unknown, value: number | string | undefined) {
+      if (value === undefined || value === null || value === '' || Number(value) > 0) {
+        return Promise.resolve();
+      }
+      return Promise.reject(new Error(String(t('actionForm:exchangeRatePositive'))));
+    },
+  };
+
+  const conditionalityRange = {
+    validator(_: unknown, value: number | string | undefined) {
+      if (
+        value === undefined ||
+        value === null ||
+        value === '' ||
+        (Number(value) >= 0 && Number(value) <= 100)
+      ) {
+        return Promise.resolve();
+      }
+      return Promise.reject(new Error(String(t('actionForm:conditionalityRange'))));
+    },
+  };
+
+  // TRAN-273: a toast naming the required fields that were submitted empty
+
+  const requiredFieldLabels: Record<string, string> = {
+    type: 'actionForm:typeActionHeader',
+    ndcReference: 'formHeader:ndcReferenceTitle',
+    title: 'actionForm:actionTitle',
+    description: 'actionForm:actionDescTitle',
+    objective: 'actionForm:actionObjectivesTitle',
+    instrumentType: 'formHeader:instrumentTypeHeader',
+    status: 'actionForm:actionStatusTitle',
+    institutionResponsible: 'formHeader:institutionResponsibleTitle',
+    sector: 'formHeader:sectorsAffectedHeader',
+    startYear: 'formHeader:startYearTitle',
+    targetYear: 'formHeader:targetYearTitle',
+    natAnchor: 'formHeader:natAnchorTitle',
+    policyReference: 'formHeader:policyReferenceTitle',
+    contributionToSdgs: 'formHeader:contributionToSdgsTitle',
+    nsdpReference: 'formHeader:nsdpReferenceTitle',
+    exchangeRate: 'actionForm:exchangeRateUsdVuvTitle',
+    estimatedInvestmentNeedsUsd: 'actionForm:estInvestmentNeedsUsdTitle',
+    conditionality: 'actionForm:conditionalityTitle',
+  };
+
+  const handleSubmitFailed = ({
+    errorFields,
+  }: {
+    errorFields: { name: (string | number)[]; errors: string[] }[];
+  }) => {
+    const emptyFields = errorFields
+      .filter((field) => field.errors.includes(validation.required.message))
+      .map((field) => {
+        const labelKey = requiredFieldLabels[String(field.name[0])];
+        return labelKey ? String(t(labelKey)) : undefined;
+      })
+      .filter((label): label is string => !!label);
+
+    if (emptyFields.length > 0) {
+      displayErrorMessage(
+        {},
+        String(t('actionForm:requiredFieldsEmpty', { fields: emptyFields.join(', ') }))
+      );
+    }
+  };
+
+  const blockNonNumericKeys = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === '-' || e.key === 'e' || e.key === '+') {
+      e.preventDefault();
+    }
+  };
+
   // Entity Validation Status
 
   const [isValidated, setIsValidated] = useState<boolean>(false);
@@ -146,6 +242,9 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
 
   const [waitingForBE, setWaitingForBE] = useState<boolean>(false);
   const [waitingForValidation, setWaitingForValidation] = useState<boolean>(false);
+
+  // Server message for an NDC reference already used by another action, shown on the field
+  const [ndcReferenceError, setNdcReferenceError] = useState<string | undefined>(undefined);
 
   // Programme state
 
@@ -207,6 +306,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
   // Form Submit
 
   const handleSubmit = async (payload: any) => {
+    let saved = false;
     try {
       setWaitingForBE(true);
 
@@ -223,6 +323,14 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
       if ('targetYear' in payload) {
         payload.targetYear = yearToPayload(payload.targetYear);
       }
+
+      // TRAN-273: the calculated values are worked out again on the server
+      payload.exchangeRate = investmentNeedsToPayload(payload.exchangeRate);
+      payload.estimatedInvestmentNeedsUsd = investmentNeedsToPayload(
+        payload.estimatedInvestmentNeedsUsd
+      );
+      payload.conditionality = investmentNeedsToPayload(payload.conditionality);
+      payload.internationalSource = payload.internationalSource?.trim() || undefined;
 
       if (uploadedFiles.length > 0) {
         if (method === 'create') {
@@ -309,17 +417,30 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
           duration: 3,
           style: { textAlign: 'right', marginRight: 15, marginTop: 10 },
         });
+        saved = true;
       }
     } catch (error: any) {
+      // Stay on the form so the entered data is kept; the user fixes it and saves again.
       displayErrorMessage(error);
-      await new Promise((resolve) => {
-        setTimeout(resolve, 500);
-      });
+      if (isNdcReferenceInUseError(error)) {
+        setNdcReferenceError(String(error.message));
+      }
     } finally {
       setWaitingForBE(false);
-      navigate('/actions');
+      if (saved) {
+        navigate('/actions');
+      }
     }
   };
+
+  // The form fields are re-mounted after the spinner, so the field error is set once they are back.
+  useEffect(() => {
+    if (!waitingForBE && ndcReferenceError) {
+      form.setFields([{ name: 'ndcReference', errors: [ndcReferenceError] }]);
+      form.scrollToField('ndcReference', { behavior: 'smooth', block: 'center' });
+      setNdcReferenceError(undefined);
+    }
+  }, [waitingForBE, ndcReferenceError]);
 
   // Entity Validate
 
@@ -534,6 +655,12 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
             policyReferenceOther: entityData.policyReferenceOther ?? undefined,
             nsdpReference: entityData.nsdpReference,
             contributionToSdgs: entityData.contributionToSdgs,
+            exchangeRate: investmentNeedsToFormValue(entityData.exchangeRate),
+            estimatedInvestmentNeedsUsd: investmentNeedsToFormValue(
+              entityData.estimatedInvestmentNeedsUsd
+            ),
+            conditionality: investmentNeedsToFormValue(entityData.conditionality),
+            internationalSource: entityData.internationalSource ?? undefined,
           });
 
           setIsValidated(entityData.validated ?? false);
@@ -562,7 +689,6 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
             ghgsAffected: entityData.migratedData?.ghgsAffected ?? [],
             natImplementor: entityData.migratedData?.natImplementors ?? [],
             intImplementor: entityData.migratedData?.intImplementors ?? [],
-            estimatedInvestment: entityData.migratedData?.financeNeeded ?? 0,
             achievedReduct: entityData.migratedData?.achievedGHGReduction,
             expectedReduct: entityData.migratedData?.expectedGHGReduction,
           });
@@ -790,8 +916,12 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
       <Form
         form={form}
         onFinish={handleSubmit}
+        onFinishFailed={handleSubmitFailed}
         layout="vertical"
         onValuesChange={handleValuesChange}
+        initialValues={
+          method === 'create' ? { exchangeRate: DEFAULT_ACTION_EXCHANGE_RATE } : undefined
+        }
       >
         {!waitingForBE && isFirstRenderDone ? (
           <div className="action-form">
@@ -1136,18 +1266,6 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                 <Col {...halfColumnBps}>
                   <Form.Item
                     label={
-                      <label className="form-item-header">
-                        {t('formHeader:investmentNeedsHeader')}
-                      </label>
-                    }
-                    name="estimatedInvestment"
-                  >
-                    <Input className="form-input-box" disabled />
-                  </Form.Item>
-                </Col>
-                <Col {...halfColumnBps}>
-                  <Form.Item
-                    label={
                       <label className="form-item-header">{t('formHeader:natAnchorTitle')}</label>
                     }
                     name="natAnchor"
@@ -1287,6 +1405,154 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                 setRemovedFiles={setFilesToRemove}
                 setIsSaveButtonDisabled={setIsSaveButtonDisabled}
               ></UploadFileGrid>
+            </div>
+            <div className="form-section-card">
+              <div className="form-section-header">{t('actionForm:ndcInvestmentNeedsHeader')}</div>
+              <Row gutter={gutterSize}>
+                <Col {...halfColumnBps}>
+                  <Form.Item
+                    label={
+                      <label className="form-item-header">
+                        {t('actionForm:exchangeRateUsdVuvTitle')}
+                      </label>
+                    }
+                    name="exchangeRate"
+                    rules={[validation.required, positiveExchangeRate]}
+                  >
+                    <Input
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      className="form-input-box"
+                      onKeyDown={blockNonNumericKeys}
+                      disabled={isView}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+              <Row gutter={gutterSize}>
+                <Col {...halfColumnBps}>
+                  <Form.Item
+                    label={
+                      <label className="form-item-header">
+                        {t('actionForm:estInvestmentNeedsUsdTitle')}
+                      </label>
+                    }
+                    name="estimatedInvestmentNeedsUsd"
+                    rules={[validation.required, nonNegativeAmount]}
+                  >
+                    <Input
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      className="form-input-box"
+                      onKeyDown={blockNonNumericKeys}
+                      disabled={isView}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col {...halfColumnBps}>
+                  <Form.Item
+                    label={
+                      <label className="form-item-header">
+                        {t('actionForm:conditionalityTitle')}
+                      </label>
+                    }
+                    name="conditionality"
+                    rules={[validation.required, conditionalityRange]}
+                  >
+                    <Input
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={0.01}
+                      className="form-input-box"
+                      onKeyDown={blockNonNumericKeys}
+                      disabled={isView}
+                    />
+                  </Form.Item>
+                </Col>
+              </Row>
+              {/* Calculated values: no `name`, so they are not sent; the server works them out again. */}
+              <Form.Item
+                noStyle
+                shouldUpdate={(prev, curr) =>
+                  prev.exchangeRate !== curr.exchangeRate ||
+                  prev.estimatedInvestmentNeedsUsd !== curr.estimatedInvestmentNeedsUsd ||
+                  prev.conditionality !== curr.conditionality
+                }
+              >
+                {({ getFieldValue }) => {
+                  const calculated = calculateInvestmentNeeds(
+                    getFieldValue('estimatedInvestmentNeedsUsd'),
+                    getFieldValue('conditionality'),
+                    getFieldValue('exchangeRate')
+                  );
+                  return (
+                    <Row gutter={gutterSize}>
+                      <Col {...halfColumnBps}>
+                        <Form.Item
+                          label={
+                            <label className="form-item-header">
+                              {t('actionForm:estInvestmentNeedsVuvTitle')}
+                            </label>
+                          }
+                        >
+                          <Input
+                            className="form-input-box"
+                            disabled
+                            value={formatInvestmentAmount(calculated.estimatedInvestmentNeedsVuv)}
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col {...quarterColumnBps}>
+                        <Form.Item
+                          label={
+                            <label className="form-item-header">
+                              {t('actionForm:supportNeededUsdTitle')}
+                            </label>
+                          }
+                        >
+                          <Input
+                            className="form-input-box"
+                            disabled
+                            value={formatInvestmentAmount(calculated.supportNeededUsd)}
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col {...quarterColumnBps}>
+                        <Form.Item
+                          label={
+                            <label className="form-item-header">
+                              {t('actionForm:supportNeededVuvTitle')}
+                            </label>
+                          }
+                        >
+                          <Input
+                            className="form-input-box"
+                            disabled
+                            value={formatInvestmentAmount(calculated.supportNeededVuv)}
+                          />
+                        </Form.Item>
+                      </Col>
+                    </Row>
+                  );
+                }}
+              </Form.Item>
+              <Row gutter={gutterSize}>
+                <Col {...halfColumnBps}>
+                  <Form.Item
+                    label={
+                      <label className="form-item-header">
+                        {t('actionForm:internationalSourceTitle')}
+                      </label>
+                    }
+                    name="internationalSource"
+                  >
+                    <Input className="form-input-box" disabled={isView} />
+                  </Form.Item>
+                </Col>
+              </Row>
             </div>
             {method !== 'create' && programData.length > 0 && (
               <div className="form-section-card">

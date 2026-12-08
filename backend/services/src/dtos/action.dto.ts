@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, getSchemaPath } from "@nestjs/swagger";
-import { IsEnum, IsNotEmpty, IsString, IsOptional, ValidateNested, ValidateIf, IsNumber, Min, Max, MaxLength, ArrayMinSize, IsArray } from "class-validator";
+import { IsEnum, IsNotEmpty, IsString, IsOptional, ValidateNested, ValidateIf, IsNumber, Min, Max, MaxLength, ArrayMinSize, IsArray, IsPositive } from "class-validator";
 import { IsExclusiveInformationNotAvailable } from "../util/informationNotAvailable";
 import { ActionStatus, ConSDGs, InstrumentType } from "../enums/action.enum";
 import { KpiDto } from "./kpi.dto";
@@ -160,6 +160,31 @@ export class ActionDto {
 
 	@OtherSpecify("natAnchor")
 	natAnchorOther?: string;
+
+	// TRAN-273: NDC investment needs. The VUV amounts and the support needed are calculated on save.
+	@IsNotEmpty({ message: "Exchange Rate (USD/VUV) is required" })
+	@IsNumber({}, { message: "Exchange Rate (USD/VUV) must be a number" })
+	@IsPositive({ message: "Exchange Rate (USD/VUV) must be greater than 0" })
+	@ApiProperty({ description: "VUV per USD" })
+	exchangeRate: number;
+
+	@IsNotEmpty({ message: "Estimated Investment Needs (USD) is required" })
+	@IsNumber({}, { message: "Estimated Investment Needs (USD) must be a number" })
+	@Min(0, { message: "Estimated Investment Needs (USD) cannot be negative" })
+	@ApiProperty()
+	estimatedInvestmentNeedsUsd: number;
+
+	@IsNotEmpty({ message: "Conditionality (%) is required" })
+	@IsNumber({}, { message: "Conditionality (%) must be a number" })
+	@Min(0, { message: "Conditionality (%) must be between 0 and 100" })
+	@Max(100, { message: "Conditionality (%) must be between 0 and 100" })
+	@ApiProperty({ minimum: 0, maximum: 100 })
+	conditionality: number;
+
+	@IsOptional()
+	@IsString()
+	@ApiPropertyOptional()
+	internationalSource?: string;
 
 	@IsOptional()
 	@ApiPropertyOptional(

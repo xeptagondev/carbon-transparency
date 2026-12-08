@@ -24,5 +24,17 @@
     "actionTitle": "ක්‍රියාකාරකම් මාතෘකාව",
     "noSuchEntity": "හැඳුනුම්පත් ක්‍රියාකාරකම් නොපවතී!",
     "deletePrimaryMsg": "ඔබට ඉවත් කිරීම අවශ්‍ය බව ඔබට විශ්වාසද",
-    "deleteSecondaryMsg": "ඔබට මෙම ක්‍රියාව අහෝසි කළ නොහැක."
+    "deleteSecondaryMsg": "ඔබට මෙම ක්‍රියාව අහෝසි කළ නොහැක.",
+    "ndcInvestmentNeedsHeader": "NDC Investment Needs",
+    "exchangeRateUsdVuvTitle": "Exchange Rate (USD/VUV)",
+    "estInvestmentNeedsUsdTitle": "Estimated Investment Needs (USD)",
+    "estInvestmentNeedsVuvTitle": "Estimated Investment Needs (VUV)",
+    "conditionalityTitle": "Conditionality (%)",
+    "supportNeededUsdTitle": "Support Needed (USD)",
+    "supportNeededVuvTitle": "Support Needed (VUV)",
+    "internationalSourceTitle": "International Source",
+    "amountNonNegative": "Amount cannot be negative",
+    "exchangeRatePositive": "Exchange rate must be greater than 0",
+    "conditionalityRange": "Conditionality must be between 0 and 100",
+    "requiredFieldsEmpty": "Please fill the required field(s): {{fields}}"
 }

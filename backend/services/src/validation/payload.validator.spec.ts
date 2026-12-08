@@ -183,4 +183,29 @@ describe("PayloadValidator", () => {
 			expectMessage(kpi, "kpi.targetDescriptionInvalid");
 		});
 	});
+
+	describe("validateAchievementDetails (TRAN-275)", () => {
+		const fails = (achieved: any, info: any, message: string) => {
+			expect(() => validator.validateAchievementDetails(achieved, info)).toThrow(HttpException);
+			expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith(message, []);
+		};
+
+		it("accepts empty values, 0, the column maximum and 500 characters", () => {
+			for (const [achieved, info] of [[undefined, undefined], [null, null], [0, ""], [99999999.99, "a".repeat(500)], [12.5, "From the survey"]]) {
+				expect(() => validator.validateAchievementDetails(achieved, info)).not.toThrow();
+			}
+		});
+
+		it("rejects more than two decimals, text, negative and too large values", () => {
+			fails(1.234, undefined, "kpi.achievedCanHaveOnlyTwoDecimals");
+			fails("5", undefined, "kpi.achievedCanHaveOnlyTwoDecimals");
+			fails(-1, undefined, "kpi.achievedOutOfRange");
+			fails(100000000, undefined, "kpi.achievedOutOfRange");
+		});
+
+		it("rejects additional information that is not text or longer than 500 characters", () => {
+			fails(1, 5, "kpi.additionalInfoInvalid");
+			fails(1, "a".repeat(501), "kpi.additionalInfoTooLong");
+		});
+	});
 });

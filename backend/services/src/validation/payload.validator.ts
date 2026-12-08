@@ -4,7 +4,7 @@ import { KpiUpdateDto } from "../dtos/kpi.update.dto";
 import { HelperService } from "../util/helpers.service";
 import { EntityType, Method } from "../enums/shared.enum";
 import { KpiEntity } from "../entities/kpi.entity";
-import { KPI_DESCRIPTION_MAX_LENGTH, KPI_VALUE_MAX, KpiType } from "../enums/kpi.enum";
+import { ACHIEVEMENT_INFO_MAX_LENGTH, KPI_DESCRIPTION_MAX_LENGTH, KPI_VALUE_MAX, KpiType } from "../enums/kpi.enum";
 import { mitigationTimelineDto } from "../dtos/mitigationTimeline.dto";
 import { expectedMitigationTimelineProperties, actualMitigationTimelineProperties } from "../enums/mitigationTimeline.enum";
 import { ActivityDto } from "../dtos/activity.dto";
@@ -153,6 +153,23 @@ export class PayloadValidator {
 		}
 
 		return undefined;
+	}
+
+	// Achieved value and additional information an activity reports for a KPI.
+	// Both optional; an achieved value is a number from 0 to the column limit with at most two decimals.
+	validateAchievementDetails = (achieved: any, additionalInfo: any) => {
+		let msg;
+		if (achieved !== undefined && achieved !== null) {
+			if (!this.validateKpiValues(achieved)) msg = "kpi.achievedCanHaveOnlyTwoDecimals";
+			else if (achieved < 0 || achieved > KPI_VALUE_MAX) msg = "kpi.achievedOutOfRange";
+		}
+		if (!msg && additionalInfo !== undefined && additionalInfo !== null) {
+			if (typeof additionalInfo !== 'string') msg = "kpi.additionalInfoInvalid";
+			else if (additionalInfo.length > ACHIEVEMENT_INFO_MAX_LENGTH) msg = "kpi.additionalInfoTooLong";
+		}
+		if (msg) {
+			throw new HttpException(this.helperService.formatReqMessagesString(msg, []), HttpStatus.BAD_REQUEST);
+		}
 	}
 
 	private isUnchangedKpiWithoutType(kpi: KpiDto | KpiUpdateDto, stored?: KpiEntity): boolean {

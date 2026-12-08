@@ -3,6 +3,7 @@ import { Form, Input, Row, Col, Card, Select } from 'antd';
 import { useMemo } from 'react';
 import './kpiStyles.scss';
 import { KpiDetailsRow } from './kpiDetailsRow';
+import { KpiAdditionalInfoRow } from './kpiAdditionalInfoRow';
 import { useReferenceOptions } from '../../Utils/useReferenceOptions';
 import { ReferenceDataList } from '../../Enums/referenceData.enum';
 
@@ -15,9 +16,18 @@ interface Props {
   headerNames: string[];
   updateKPI?: (index: number, property: any, value: string, inWhich: 'created' | 'new') => void;
   removeKPI?: (kpiId: number, inWhich: 'created' | 'new') => void;
+  // a new KPI of an activity: the achieved value can be entered too (TRAN-275)
+  activityOwned?: boolean;
 }
 
-export const NewKpi: React.FC<Props> = ({ rules, index, headerNames, updateKPI, removeKPI }) => {
+export const NewKpi: React.FC<Props> = ({
+  rules,
+  index,
+  headerNames,
+  updateKPI,
+  removeKPI,
+  activityOwned = false,
+}) => {
   const kpiNameOptions = useReferenceOptions(ReferenceDataList.KPI_NAME);
 
   const nameSelectOptions = useMemo(
@@ -80,7 +90,14 @@ export const NewKpi: React.FC<Props> = ({ rules, index, headerNames, updateKPI, 
                 label={<label className="form-item-header">{headerNames[2]}</label>}
                 name={`kpi_ach_${index}`}
               >
-                <Input type="number" className="form-input-box" disabled={true} />
+                <Input
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  className="form-input-box"
+                  disabled={!activityOwned}
+                  onChange={(e) => updateKPI?.(index, 'achieved', e.target.value, 'new')}
+                />
               </Form.Item>
             </Col>
             <Col span={11}>
@@ -123,6 +140,13 @@ export const NewKpi: React.FC<Props> = ({ rules, index, headerNames, updateKPI, 
         required={true}
         onChange={(property, value) => updateKPI?.(index, property, value, 'new')}
       />
+      {activityOwned && (
+        <KpiAdditionalInfoRow
+          index={index}
+          readOnly={false}
+          onChange={(value) => updateKPI?.(index, 'additionalInfo', value, 'new')}
+        />
+      )}
     </div>
   );
 };

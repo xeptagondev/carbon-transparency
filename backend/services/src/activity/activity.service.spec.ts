@@ -27,6 +27,10 @@ import { ActivityUpdateDto } from "../dtos/activityUpdate.dto";
 import { DocumentEntityDto } from "../dtos/document.entity.dto";
 import { PayloadValidator } from "../validation/payload.validator";
 import { KpiService } from "../kpi/kpi.service";
+import { KpiEntity } from "../entities/kpi.entity";
+import { AchievementEntity } from "../entities/achievement.entity";
+import { KpiType } from "../enums/kpi.enum";
+import { KPIAction } from "../enums/shared.enum";
 import { Role } from "../casl/role.enum";
 import { SupportEntity } from "../entities/support.entity";
 import { ValidateDto } from "../dtos/validate.dto";
@@ -79,6 +83,7 @@ describe('ActivityService', () => {
 			transaction: jest.fn(),
 			save: jest.fn(),
 			query: jest.fn(),
+			count: jest.fn().mockResolvedValue(1),
 
 		};
 		counterServiceMock = {
@@ -116,11 +121,16 @@ describe('ActivityService', () => {
 			findProjectById: jest.fn()
 		};
 		payloadValidatorServiceMock = {
-			validateMitigationTimelinePayload: jest.fn()
+			validateMitigationTimelinePayload: jest.fn(),
+			validateKpiPayload: jest.fn(),
+			validateAchievementDetails: jest.fn(),
 		};
 		kpiServiceMock = {
 			getAchievementsOfParentEntity: jest.fn(),
 			findAchievementsByActivityId: jest.fn(),
+			findAchievementsNotInherited: jest.fn().mockResolvedValue([]),
+			getKpisByCreatorTypeAndCreatorId: jest.fn().mockResolvedValue([]),
+			findAchievementsByKpiIds: jest.fn().mockResolvedValue([]),
 		};
 		configurationSettingsRepositoryMock = {
 			findOneBy: jest.fn(),
@@ -1457,6 +1467,9 @@ describe('ActivityService', () => {
 			expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith("activity.activitiesUnlinked", []);
 			expect(linkUnlinkServiceMock.unlinkActivitiesFromParent).toBeCalledTimes(1);
 			expect(helperServiceMock.refreshMaterializedViews).toBeCalledTimes(1);
+			// only the parents' KPI values are collected for removal, never the activity's own (TRAN-275)
+			expect(kpiServiceMock.findAchievementsNotInherited).toHaveBeenCalledWith('1', '_._._');
+			expect(kpiServiceMock.findAchievementsByActivityId).not.toHaveBeenCalled();
 		});
 
 	})
@@ -1673,7 +1686,8 @@ describe('ActivityService', () => {
 					save: jest.fn().mockResolvedValueOnce(null),
 				};
 				const savedAction = await callback(emMock);
-				expect(emMock.delete).toHaveBeenCalledTimes(1);
+				expect(emMock.delete).toHaveBeenCalledTimes(2);
+				expect(emMock.delete).toHaveBeenLastCalledWith(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: activity.activityId });
 				expect(emMock.save).toHaveBeenCalledTimes(2);
 				return savedAction;
 			});
@@ -1719,7 +1733,8 @@ describe('ActivityService', () => {
 					save: jest.fn().mockResolvedValueOnce(null),
 				};
 				const savedAction = await callback(emMock);
-				expect(emMock.delete).toHaveBeenCalledTimes(1);
+				expect(emMock.delete).toHaveBeenCalledTimes(2);
+				expect(emMock.delete).toHaveBeenLastCalledWith(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: activity.activityId });
 				expect(emMock.save).toHaveBeenCalledTimes(3);
 				return savedAction;
 			});
@@ -1765,7 +1780,8 @@ describe('ActivityService', () => {
 					save: jest.fn().mockResolvedValueOnce(null),
 				};
 				const savedAction = await callback(emMock);
-				expect(emMock.delete).toHaveBeenCalledTimes(1);
+				expect(emMock.delete).toHaveBeenCalledTimes(2);
+				expect(emMock.delete).toHaveBeenLastCalledWith(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: activity.activityId });
 				expect(emMock.save).toHaveBeenCalledTimes(2);
 				return savedAction;
 			});
@@ -1805,7 +1821,8 @@ describe('ActivityService', () => {
 					save: jest.fn().mockResolvedValueOnce(null),
 				};
 				const savedAction = await callback(emMock);
-				expect(emMock.delete).toHaveBeenCalledTimes(1);
+				expect(emMock.delete).toHaveBeenCalledTimes(2);
+				expect(emMock.delete).toHaveBeenLastCalledWith(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: activity.activityId });
 				expect(emMock.save).toHaveBeenCalledTimes(2);
 				return savedAction;
 			});
@@ -1839,6 +1856,140 @@ describe('ActivityService', () => {
 			await expect(service.deleteActivity(deleteDto, user))
 				.rejects.toThrow(HttpException);
 
+		});
+	});
+
+	describe('activity KPIs (TRAN-275)', () => {
+		const ownKpi = (overrides: any = {}) => ({
+			name: 'AS1: High-risk species identified',
+			kpiUnit: 'species',
+			creatorType: EntityType.ACTIVITY,
+			creatorId: undefined,
+			expected: 40,
+			kpiType: KpiType.OUTPUT,
+			...overrides,
+		});
+		const prepare = (activityId: string, kpis: any[] | undefined, eventLog: any[] = []) =>
+			(service as any).prepareActivityKpis(activityId, kpis, 7, eventLog);
+
+		it('creates new own KPIs (id from the database) with their achieved value and additional information', async () => {
+			const eventLog = [];
+			const changes = await prepare('T00010', [ownKpi({ achieved: 12.5, additionalInfo: '  From the 2026 survey  ' })], eventLog);
+
+			expect(payloadValidatorServiceMock.validateKpiPayload).toHaveBeenCalledWith(expect.objectContaining({ name: 'AS1: High-risk species identified' }), EntityType.ACTIVITY);
+			expect(counterServiceMock.incrementCount).not.toHaveBeenCalled();
+			expect(changes.kpisToSave).toHaveLength(1);
+			expect(changes.kpisToSave[0].kpiId).toBeUndefined();
+			expect(changes.kpisToSave[0]).toMatchObject({ creatorType: EntityType.ACTIVITY, creatorId: 'T00010', expected: 40, kpiType: KpiType.OUTPUT });
+			expect(changes.achievementsToSave[0]).toMatchObject({ activityId: 'T00010', achieved: 12.5, additionalInfo: 'From the 2026 survey' });
+			expect(changes.achievementsToSave[0].kpi).toBe(changes.kpisToSave[0]);
+			expect(eventLog).toHaveLength(1);
+		});
+
+		it('saves an achieved value of 0, and additional information with an empty achieved value', async () => {
+			const changes = await prepare('T00010', [ownKpi({ achieved: 0 }), ownKpi({ additionalInfo: 'Not measured yet' })]);
+			expect(changes.achievementsToSave.map((a: AchievementEntity) => [a.kpi, a.achieved, a.additionalInfo])).toEqual([
+				[changes.kpisToSave[0], 0, null],
+				[changes.kpisToSave[1], null, 'Not measured yet'],
+			]);
+		});
+
+		it('leaves the achieved value empty when neither is given (optional)', async () => {
+			const changes = await prepare('T00010', [ownKpi()]);
+			expect(changes.kpisToSave).toHaveLength(1);
+			expect(changes.achievementsToSave).toHaveLength(0);
+		});
+
+		it('updates kept KPIs, removes left-out ones and clears an emptied achieved value', async () => {
+			const kept = Object.assign(new KpiEntity(), { kpiId: 5, creatorType: EntityType.ACTIVITY, creatorId: 'T00010' });
+			const dropped = Object.assign(new KpiEntity(), { kpiId: 6, creatorType: EntityType.ACTIVITY, creatorId: 'T00010' });
+			const keptAchievement = Object.assign(new AchievementEntity(), { kpiId: 5, activityId: 'T00010', achieved: 3 });
+			jest.spyOn(kpiServiceMock, 'getKpisByCreatorTypeAndCreatorId').mockResolvedValueOnce([kept, dropped]);
+			jest.spyOn(kpiServiceMock, 'findAchievementsByKpiIds').mockResolvedValueOnce([keptAchievement]);
+			const eventLog = [];
+
+			const changes = await prepare('T00010', [ownKpi({ kpiId: 5, expected: 50, kpiAction: KPIAction.UPDATED, achieved: null })], eventLog);
+
+			expect(counterServiceMock.incrementCount).not.toHaveBeenCalled();
+			expect(changes.kpisToSave[0]).toMatchObject({ kpiId: 5, expected: 50, creatorId: 'T00010' });
+			expect(changes.kpisToRemove).toEqual([dropped]);
+			expect(changes.achievementsToRemove).toEqual([keptAchievement]);
+			expect(eventLog).toHaveLength(1);
+		});
+
+		it('refuses a KPI name that is not in the KPI list, for new and renamed KPIs only', async () => {
+			jest.spyOn(entityManagerMock, 'count').mockResolvedValueOnce(0);
+			await expect(prepare('T00010', [ownKpi({ name: 'Made-up indicator' })])).rejects.toThrow(HttpException);
+			expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith('kpi.kpiNameNotInList', ['Made-up indicator']);
+
+			// an existing KPI keeping its saved name is not looked up again
+			const saved = Object.assign(new KpiEntity(), { kpiId: 5, name: 'Old name no longer in the list', creatorType: EntityType.ACTIVITY, creatorId: 'T00010' });
+			jest.spyOn(kpiServiceMock, 'getKpisByCreatorTypeAndCreatorId').mockResolvedValueOnce([saved]);
+			(entityManagerMock.count as jest.Mock).mockClear();
+			await prepare('T00010', [ownKpi({ kpiId: 5, name: 'Old name no longer in the list' })]);
+			expect(entityManagerMock.count).not.toHaveBeenCalled();
+		});
+
+		it('logs the removed KPIs', async () => {
+			const kept = Object.assign(new KpiEntity(), { kpiId: 5, name: 'AS1: High-risk species identified' });
+			const dropped = Object.assign(new KpiEntity(), { kpiId: 6, name: 'C2.5' });
+			jest.spyOn(kpiServiceMock, 'getKpisByCreatorTypeAndCreatorId').mockResolvedValueOnce([kept, dropped]);
+			const eventLog: any[] = [];
+			await prepare('T00010', [ownKpi({ kpiId: 5 })], eventLog);
+			expect(eventLog).toHaveLength(1);
+			expect(eventLog[0].logData.removed).toEqual([dropped]);
+		});
+
+		it('refuses a KPI id that does not belong to the activity', async () => {
+			jest.spyOn(kpiServiceMock, 'getKpisByCreatorTypeAndCreatorId').mockResolvedValueOnce([]);
+			await expect(prepare('T00010', [ownKpi({ kpiId: 99 })])).rejects.toThrow(HttpException);
+			expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith('kpi.kpiNotOwnedByActivity', [99, 'T00010']);
+		});
+
+		it('changes nothing when the payload has no KPI list', async () => {
+			const changes = await prepare('T00010', undefined);
+			expect(kpiServiceMock.getKpisByCreatorTypeAndCreatorId).not.toHaveBeenCalled();
+			expect(changes).toEqual({ kpisToSave: [], kpisToRemove: [], achievementsToSave: [], achievementsToRemove: [] });
+		});
+
+		it('saves removals, then KPIs, then achieved values with the id the database gave the KPI', async () => {
+			const calls: string[] = [];
+			const newKpi = new KpiEntity();
+			const achievement = Object.assign(new AchievementEntity(), { kpi: newKpi, activityId: 'T00010', achieved: 1 });
+			const em: any = {
+				remove: jest.fn().mockImplementation(async (list: any[]) => { calls.push('remove ' + list[0].constructor.name); }),
+				save: jest.fn().mockImplementation(async (list: any[]) => {
+					calls.push('save ' + list[0].constructor.name);
+					if (list[0] instanceof KpiEntity) list[0].kpiId = 57; // as the database does on insert
+				}),
+			};
+			await (service as any).saveActivityKpis({
+				kpisToRemove: [new KpiEntity()],
+				achievementsToRemove: [new AchievementEntity()],
+				kpisToSave: [newKpi],
+				achievementsToSave: [achievement],
+			}, em);
+			expect(calls).toEqual(['remove KpiEntity', 'remove AchievementEntity', 'save KpiEntity', 'save AchievementEntity']);
+			expect(achievement.kpiId).toBe(57);
+		});
+	
+
+		it('deletes an activity without a parent, with its own KPIs', async () => {
+			const user = { role: Role.Admin } as User;
+			for (const [parentType, parentId] of [[null, null], [EntityType.ACTION, '']]) {
+				const activity = Object.assign(new ActivityEntity(), { activityId: 'T00020', parentType, parentId, path: '_._._' });
+				jest.spyOn(service, 'findActivityById').mockResolvedValue(activity);
+				const parentLookup = jest.spyOn(service, 'getParentEntity');
+				jest.spyOn(helperServiceMock, 'doesUserHaveSectorPermission').mockReturnValue(true);
+				const emMock = { delete: jest.fn().mockResolvedValue({ affected: 1 }), save: jest.fn() };
+				entityManagerMock.transaction = jest.fn().mockImplementation(async (callback: any) => callback(emMock));
+
+				await service.deleteActivity({ entityId: 'T00020' }, user);
+
+				expect(parentLookup).not.toHaveBeenCalled();
+				expect(emMock.delete).toHaveBeenLastCalledWith(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: 'T00020' });
+				parentLookup.mockRestore();
+			}
 		});
 	});
 });

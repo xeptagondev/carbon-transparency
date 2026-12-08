@@ -4,8 +4,9 @@ export type NewKpiData = KpiDetails & {
   index: number;
   name: string;
   unit: string;
-  achieved: undefined;
+  achieved: number | undefined;
   expected: number;
+  additionalInfo?: string;
 };
 
 export type CreatedKpiData = KpiDetails & {
@@ -17,4 +18,8 @@ export type CreatedKpiData = KpiDetails & {
   achieved: number;
   expected: number;
   kpiAction: string;
+  additionalInfo?: string;
+  // on the activity form: a value or information was saved before / was changed on the form
+  reported?: boolean;
+  touched?: boolean;
 };

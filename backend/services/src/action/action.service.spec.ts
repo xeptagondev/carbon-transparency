@@ -3,7 +3,7 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 import { ActionEntity } from "../entities/action.entity";
 import { CounterService } from "../util/counter.service";
 import { HelperService } from "../util/helpers.service";
-import { EntityManager, Repository, SelectQueryBuilder } from "typeorm";
+import { EntityManager, In, Repository, SelectQueryBuilder } from "typeorm";
 import { ActionService } from "./action.service";
 import { ActionDto } from "../dtos/action.dto";
 import { ActionStatus, ActionType, ConSDGs, InstrumentType, NatAnchor } from "../enums/action.enum";
@@ -31,6 +31,7 @@ import { EntityType, KPIAction } from "../enums/shared.enum";
 import { AchievementEntity } from "../entities/achievement.entity";
 import { KpiEntity } from "../entities/kpi.entity";
 import { Role } from "../casl/role.enum";
+import { CounterType } from "../enums/counter.type.enum";
 
 describe('ActionService', () => {
 	let service: ActionService;
@@ -357,7 +358,6 @@ describe('ActionService', () => {
 
 
 		jest.spyOn(counterServiceMock, 'incrementCount').mockResolvedValueOnce('001');
-		jest.spyOn(counterServiceMock, 'incrementCount').mockResolvedValueOnce("2");
 		jest.spyOn(linkUnlinkServiceMock, 'findAllProgrammeByIds').mockResolvedValue([programme1, programme2, programme3]);
 		jest.spyOn(linkUnlinkServiceMock, 'linkProgrammesToAction').mockResolvedValue();
 		jest.spyOn(helperServiceMock, 'doesUserHaveSectorPermission').mockReturnValue(true);
@@ -370,6 +370,12 @@ describe('ActionService', () => {
 			const savedAction = await callback(emMock);
 
 			expect(emMock.save).toHaveBeenCalledTimes(3);
+			// new KPIs get their id from the database sequence, not from a preset id (TRAN-275)
+			const savedKpis = emMock.save.mock.calls
+				.map((call: any[]) => call[0])
+				.find((arg: any) => Array.isArray(arg) && arg[0] instanceof KpiEntity);
+			expect(savedKpis).toHaveLength(2);
+			expect(savedKpis.every((kpi: KpiEntity) => kpi.kpiId === undefined)).toBe(true);
 			return savedAction;
 		});
 
@@ -379,6 +385,7 @@ describe('ActionService', () => {
 		expect(result.data).toEqual(expectedResponse.data);
 		expect(result.statusCode).toEqual(expectedResponse.statusCode);
 
+		expect(counterServiceMock.incrementCount).not.toHaveBeenCalledWith(CounterType.KPI, expect.anything());
 		expect(entityManagerMock.transaction).toHaveBeenCalledTimes(1);
 		expect(linkUnlinkServiceMock.findAllProgrammeByIds).toHaveBeenCalledTimes(1);
 		expect(fileUploadServiceMock.uploadDocument).toHaveBeenCalledTimes(1);
@@ -1289,7 +1296,9 @@ describe('ActionService', () => {
 					delete: jest.fn().mockResolvedValueOnce({ affected: 1 }),
 				};
 				const savedAction = await callback(emMock);
-				expect(emMock.delete).toHaveBeenCalledTimes(3);
+				expect(emMock.delete).toHaveBeenCalledTimes(4);
+				// the deleted activities' own KPIs are deleted too (TRAN-275)
+				expect(emMock.delete).toHaveBeenCalledWith(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: In(['T1']) });
 				return savedAction;
 			});
 

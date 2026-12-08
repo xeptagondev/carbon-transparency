@@ -16,7 +16,7 @@ import { CounterService } from "../util/counter.service";
 import { FileUploadService } from "../util/fileUpload.service";
 import { HelperService } from "../util/helpers.service";
 import { PayloadValidator } from "../validation/payload.validator";
-import { EntityManager, Repository } from "typeorm";
+import { EntityManager, In, Repository } from "typeorm";
 import { LinkProjectsDto } from "../dtos/link.projects.dto";
 import { UnlinkProjectsDto } from "../dtos/unlink.projects.dto";
 import { ActivityEntity } from "../entities/activity.entity";
@@ -124,7 +124,8 @@ export class ProjectService {
 			for (const kpiItem of projectDto.kpis) {
 				this.payloadValidator.validateKpiPayload(kpiItem, EntityType.PROJECT);
 				const kpi: KpiEntity = plainToClass(KpiEntity, kpiItem);
-				kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
+				// no kpiId: the database sequence assigns it on insert. A preset id made save() update
+				// any existing KPI with that id (TRAN-275).
 				kpi.creatorId = project.projectId;
 				kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
 				applyKpiDetails(kpi, kpiItem);
@@ -439,7 +440,8 @@ export class ProjectService {
 				for (const kpiItem of addedKpis) {
 					this.payloadValidator.validateKpiPayload(kpiItem, EntityType.PROJECT);
 					const kpi: KpiEntity = plainToClass(KpiEntity, kpiItem);
-					kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
+					// no kpiId: the database sequence assigns it on insert. A preset id made save() update
+					// any existing KPI with that id (TRAN-275).
 					kpi.creatorId = projectUpdateDto.projectId;
 					kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
 					applyKpiDetails(kpi, kpiItem);
@@ -604,6 +606,8 @@ export class ProjectService {
 				if (result.affected > 0) {
 					if (linkedActivityIds && linkedActivityIds.length > 0) {
 						await em.delete<ActivityEntity>(ActivityEntity, linkedActivityIds);
+						// the activities' own KPIs go with them: KPIs link to their owner by id only (TRAN-275)
+						await em.delete<KpiEntity>(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: In(linkedActivityIds) });
 					}
 
 					if (projectKpiIds && projectKpiIds.length > 0) {

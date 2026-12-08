@@ -12,7 +12,7 @@ import { ActivityEntity } from "../entities/activity.entity";
 import { LogEntity } from "../entities/log.entity";
 import { User } from "../entities/user.entity";
 import { CounterType } from "../enums/counter.type.enum";
-import { LogEventType, EntityType, Method, GHGS } from "../enums/shared.enum";
+import { LogEventType, EntityType, Method, GHGS, KPIAction } from "../enums/shared.enum";
 import { ProgrammeService } from "../programme/programme.service";
 import { ProjectService } from "../project/project.service";
 import { CounterService } from "../util/counter.service";
@@ -36,6 +36,11 @@ import { ActionEntity } from "../entities/action.entity";
 import { DeleteDto } from "../dtos/delete.dto";
 import { Role } from "../casl/role.enum";
 import { AchievementEntity } from "../entities/achievement.entity";
+import { KpiEntity } from "../entities/kpi.entity";
+import { ReferenceDataEntity } from "../entities/reference.data.entity";
+import { ReferenceDataList } from "../enums/reference.data.enum";
+import { ActivityKpiDto } from "../dtos/activityKpi.dto";
+import { applyKpiDetails } from "../util/kpiDetails.util";
 import { SupportEntity } from "../entities/support.entity";
 import { ConfigurationSettingsType } from "../enums/configuration.settings.type.enum";
 import { ConfigurationSettingsEntity } from "../entities/configuration.settings.entity";
@@ -196,10 +201,13 @@ export class ActivityService {
 		}
 		
 
+		const ownKpis = await this.prepareActivityKpis(activity.activityId, activityDto.kpis, user.id, eventLog);
+
 		const activ = await this.entityManager
 			.transaction(async (em) => {
 				const savedActivity = await em.save<ActivityEntity>(activity);
 				if (savedActivity) {
+					await this.saveActivityKpis(ownKpis, em);
 					const updatedProgrammeIds = [];
 					const updatedProjectIds = [];
 
@@ -494,18 +502,6 @@ export class ActivityService {
 				this.addEventLogEntry(eventLog, logEventType, EntityType.ACTIVITY, activityUpdate.activityId, user.id, currentActivity.parentId);
 			}
 			
-			// finding achievements created for old kpis
-			const achievementsToRemove = await this.kpiService.getAchievementsOfParentEntity(
-				currentActivity.parentId,
-				currentActivity.parentType as EntityType,
-				currentActivity.activityId,
-				EntityType.ACTIVITY
-			);
-
-			if(achievementsToRemove && achievementsToRemove.length > 0) {
-				achievements.push(...achievementsToRemove);
-			}
-
 			switch (activityUpdateDto.parentType) {
 				case EntityType.ACTION: {
 					const action = await this.isActionValid(activityUpdateDto.parentId, user);
@@ -629,6 +625,14 @@ export class ActivityService {
 			}
 		}
 
+		// Moved or unlinked: achieved values of KPIs the activity no longer inherits are removed;
+		// its own KPIs and their values stay (TRAN-275)
+		if (activityUpdate.path !== currentActivity.path) {
+			achievements.push(...await this.kpiService.findAchievementsNotInherited(currentActivity.activityId, activityUpdate.path));
+		}
+
+		const ownKpis = await this.prepareActivityKpis(currentActivity.activityId, activityUpdateDto.kpis, user.id, eventLog);
+
 		// add new documents
 		if (activityUpdateDto.newDocuments) {
 			const documents = [];
@@ -693,6 +697,7 @@ export class ActivityService {
 			.transaction(async (em) => {
 				const savedActivity = await em.save<ActivityEntity>(activityUpdate);
 				if (savedActivity) {
+					await this.saveActivityKpis(ownKpis, em);
 
 					if (currentActivity.support && currentActivity.support.length > 0) {
 						const supportsList = []
@@ -715,7 +720,7 @@ export class ActivityService {
 						em.save<ActionEntity>(actionList);
 					}
 					if (achievements.length > 0) {
-						em.delete<AchievementEntity>(AchievementEntity, achievements);
+						await em.remove<AchievementEntity>(achievements);
 					}
 
 					const currentActivityRootParent = this.linkUnlinkService.getParentIdFromPath(currentActivity.path);
@@ -820,7 +825,10 @@ export class ActivityService {
 
 		const eventLog = [];
 
-		const parent = await this.getParentEntity(activity.parentType, activity.parentId);
+		// An activity without a parent (unlinked, or created without one) has nothing above it to update
+		const parent = activity.parentType && activity.parentId
+			? await this.getParentEntity(activity.parentType, activity.parentId)
+			: null;
 
 		// Unvalidate the parents
 		let project: ProjectEntity;
@@ -852,6 +860,8 @@ export class ActivityService {
 			.transaction(async (em) => {
 				const result = await em.delete<ActivityEntity>(ActivityEntity, activity.activityId);
 				if (result.affected > 0) {
+					// KPIs owned by the activity have no database link to it (TRAN-275)
+					await em.delete<KpiEntity>(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: activity.activityId });
 					const updatedProjectIds = [];
 					const updatedProgrammeIds = [];
 					
@@ -905,7 +915,7 @@ export class ActivityService {
 						}
 					}
 					
-					if (activity.parentType == EntityType.PROGRAMME && programme.validated) {
+					if (activity.parentType == EntityType.PROGRAMME && programme && programme.validated) {
 						programme.validated = false;
 							eventLog.push(
 								this.buildLogEntity(
@@ -937,7 +947,7 @@ export class ActivityService {
 							}
 
 					}
-					if (activity.parentType == EntityType.ACTION && action.validated) {
+					if (activity.parentType == EntityType.ACTION && action && action.validated) {
 						action.validated = false;
 								eventLog.push(
 									this.buildLogEntity(
@@ -1220,7 +1230,7 @@ export class ActivityService {
 				);
 			}
 
-			const activityAchievements = await this.kpiService.findAchievementsByActivityId(activity.activityId);
+			const activityAchievements = await this.kpiService.findAchievementsNotInherited(activity.activityId, '_._._');
 			if(activityAchievements && activityAchievements.length > 0) {
 				achievements.push(...activityAchievements);
 			}
@@ -1454,6 +1464,120 @@ export class ActivityService {
 				return await this.projectService.findProjectById(parentId);
 			default:
 				throw new Error("Invalid parent type");
+		}
+	}
+
+	//MARK: Activity KPIs (TRAN-275)
+	// Works out the changes to an activity's own KPIs from the payload: KPIs to add or update,
+	// KPIs to remove, and the achieved value and additional information for each. Left out
+	// (undefined): no change. Checked before anything is saved.
+	private async prepareActivityKpis(activityId: string, kpis: ActivityKpiDto[] | undefined, userId: number, eventLog: any[]) {
+		const changes = {
+			kpisToSave: [] as KpiEntity[],
+			kpisToRemove: [] as KpiEntity[],
+			achievementsToSave: [] as AchievementEntity[],
+			achievementsToRemove: [] as AchievementEntity[],
+		};
+		if (!kpis) {
+			return changes;
+		}
+
+		const currentKpis = await this.kpiService.getKpisByCreatorTypeAndCreatorId(EntityType.ACTIVITY, activityId);
+		const currentAchievements = await this.kpiService.findAchievementsByKpiIds(currentKpis.map((kpi) => kpi.kpiId));
+		const added: KpiEntity[] = [];
+		let changed = false;
+
+		for (const item of kpis) {
+			this.payloadValidator.validateKpiPayload(item, EntityType.ACTIVITY);
+			this.payloadValidator.validateAchievementDetails(item.achieved, item.additionalInfo);
+
+			const stored = item.kpiId ? currentKpis.find((current) => current.kpiId == item.kpiId) : undefined;
+			// the KPI name comes from the KPI list, as on Actions; a name kept unchanged on an existing KPI is accepted
+			if (!stored || stored.name !== item.name) {
+				await this.assertKpiNameInList(item.name);
+			}
+
+			const kpi = new KpiEntity();
+			if (item.kpiId) {
+				if (!stored) {
+					throw new HttpException(
+						this.helperService.formatReqMessagesString("kpi.kpiNotOwnedByActivity", [item.kpiId, activityId]),
+						HttpStatus.BAD_REQUEST
+					);
+				}
+				kpi.kpiId = Number(item.kpiId);
+				if (item.kpiAction === KPIAction.UPDATED) changed = true;
+			} else {
+				// the id is generated by the database on insert (kpi.kpiId is a generated column)
+				added.push(kpi);
+			}
+			kpi.name = item.name;
+			kpi.kpiUnit = item.kpiUnit;
+			kpi.creatorType = EntityType.ACTIVITY;
+			kpi.creatorId = activityId;
+			kpi.expected = parseFloat(item.expected.toFixed(2));
+			applyKpiDetails(kpi, item);
+			changes.kpisToSave.push(kpi);
+
+			const hasAchieved = item.achieved !== undefined && item.achieved !== null;
+			const additionalInfo = typeof item.additionalInfo === 'string' ? item.additionalInfo.trim() : '';
+			if (hasAchieved || additionalInfo) {
+				const achievement = new AchievementEntity();
+				achievement.activityId = activityId;
+				// linked to the KPI object: a new KPI gets its id only when saved (see saveActivityKpis)
+				achievement.kpi = kpi;
+				achievement.kpiId = kpi.kpiId;
+				achievement.achieved = hasAchieved ? parseFloat(item.achieved.toFixed(2)) : null;
+				achievement.additionalInfo = additionalInfo ? additionalInfo : null;
+				changes.achievementsToSave.push(achievement);
+			} else {
+				const existing = currentAchievements.find((achievement) => achievement.kpiId == kpi.kpiId && achievement.activityId === activityId);
+				if (existing) changes.achievementsToRemove.push(existing);
+			}
+		}
+
+		changes.kpisToRemove = currentKpis.filter((current) => !kpis.some((item) => item.kpiId == current.kpiId));
+
+		if (added.length > 0) {
+			this.addEventLogEntry(eventLog, LogEventType.KPI_ADDED, EntityType.ACTIVITY, activityId, userId, added);
+		}
+		if (changed || changes.kpisToRemove.length > 0) {
+			this.addEventLogEntry(eventLog, LogEventType.KPI_UPDATED, EntityType.ACTIVITY, activityId, userId, {
+				kpis: changes.kpisToSave,
+				removed: changes.kpisToRemove,
+			});
+		}
+		return changes;
+	}
+
+	private async assertKpiNameInList(name: string) {
+		const found = typeof name === 'string' && name.length > 0
+			? await this.entityManager.count(ReferenceDataEntity, { where: { listKey: ReferenceDataList.KPI_NAME, code: name } })
+			: 0;
+		if (found === 0) {
+			throw new HttpException(
+				this.helperService.formatReqMessagesString("kpi.kpiNameNotInList", [name]),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+	}
+
+	// Saves the changes from prepareActivityKpis inside the activity's transaction (after the activity).
+	private async saveActivityKpis(changes: Awaited<ReturnType<ActivityService['prepareActivityKpis']>>, em: EntityManager) {
+		if (changes.kpisToRemove.length > 0) {
+			await em.remove<KpiEntity>(changes.kpisToRemove);
+		}
+		if (changes.achievementsToRemove.length > 0) {
+			await em.remove<AchievementEntity>(changes.achievementsToRemove);
+		}
+		if (changes.kpisToSave.length > 0) {
+			await em.save<KpiEntity>(changes.kpisToSave);
+		}
+		if (changes.achievementsToSave.length > 0) {
+			for (const achievement of changes.achievementsToSave) {
+				achievement.kpiId = achievement.kpi.kpiId;
+			}
+			await em.save<AchievementEntity>(changes.achievementsToSave);
 		}
 	}
 

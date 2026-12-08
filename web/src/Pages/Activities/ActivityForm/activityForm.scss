@@ -1,4 +1,4 @@
-@import "../../../Styles/app.scss";
+@import '../../../Styles/app.scss';
 
 body .ant-input-status-error:not(.ant-input-disabled):not(.ant-input-borderless).ant-input,
 body .ant-input-status-error:not(.ant-input-disabled):not(.ant-input-borderless).ant-input:hover {
@@ -6,7 +6,6 @@ body .ant-input-status-error:not(.ant-input-disabled):not(.ant-input-borderless)
 }
 
 .activity-form {
-
   .form-item-header {
     color: #3a3541;
     opacity: 0.8;
@@ -28,7 +27,7 @@ body .ant-input-status-error:not(.ant-input-disabled):not(.ant-input-borderless)
   }
 
   .form-section-header {
-    color: #3A3541;
+    color: #3a3541;
     opacity: 0.8;
     margin-bottom: 25px;
     font-weight: bold;
@@ -36,11 +35,21 @@ body .ant-input-status-error:not(.ant-input-disabled):not(.ant-input-borderless)
   }
 
   .form-section-sub-header {
-    color: #3A3541;
+    color: #3a3541;
     opacity: 0.8;
     margin-top: 10px;
     margin-bottom: 10px;
     font-weight: 550;
+  }
+
+  // "KPIs from the parent" and "Activity KPIs" (TRAN-275)
+  .kpi-group-header {
+    color: #3a3541;
+    opacity: 0.9;
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 8px;
+    margin-bottom: 10px;
   }
 
   .form-input-box {
@@ -52,12 +61,12 @@ body .ant-input-status-error:not(.ant-input-disabled):not(.ant-input-borderless)
     margin-top: 5px;
     margin-bottom: 15px;
     border: none;
-    color: #3A3541;
+    color: #3a3541;
     opacity: 0.8;
     padding: 0;
 
     .kpi-add-text {
-      color: #3A3541;
+      color: #3a3541;
     }
   }
 

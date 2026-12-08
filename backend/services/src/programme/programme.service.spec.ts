@@ -1604,7 +1604,7 @@ describe('ProgrammeService', () => {
 							delete: jest.fn().mockResolvedValueOnce({ affected: 1 }),
 						};
 						const savedProgramme = await callback(emMock);
-						expect(emMock.delete).toHaveBeenCalledTimes(3);
+						expect(emMock.delete).toHaveBeenCalledTimes(4);
 						return savedProgramme;
 					});
 		

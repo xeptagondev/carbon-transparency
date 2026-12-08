@@ -260,9 +260,22 @@ body {
   color: rgba(58, 53, 65, 0.5);
 }
 
+// Required mark after the field name ("Title *") instead of before it: the label is a flex
+// box, so the star is moved to the end with `order`.
 .ant-form-item-label>label.ant-form-item-required:not(.ant-form-item-required-mark-optional)::before {
-  margin-left: 0.2rem !important;
+  order: 1;
+  margin-left: 4px !important;
+  margin-right: 0 !important;
   color: variables.$error-color !important;
+}
+
+.ant-form-item-label>label.ant-form-item-required:not(.ant-form-item-required-mark-optional)::after {
+  order: 2;
+}
+
+// a long field name that is cut off with "..." still keeps its star visible
+.ant-form-item-label>label.ant-form-item-required>* {
+  min-width: 0;
 }
 
 .ant-picker {

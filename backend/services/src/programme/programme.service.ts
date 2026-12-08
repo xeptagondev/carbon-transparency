@@ -2,7 +2,7 @@ import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { InjectEntityManager, InjectRepository } from "@nestjs/typeorm";
 import { CounterService } from "../util/counter.service";
 import { HelperService } from "../util/helpers.service";
-import { EntityManager, Repository } from "typeorm";
+import { EntityManager, In, Repository } from "typeorm";
 import { ProgrammeDto } from "../dtos/programme.dto";
 import { User } from "../entities/user.entity";
 import { plainToClass } from "class-transformer";
@@ -83,7 +83,8 @@ export class ProgrammeService {
 			for (const kpiItem of programmeDto.kpis) {
 				this.payloadValidator.validateKpiPayload(kpiItem, EntityType.PROGRAMME);
 				const kpi: KpiEntity = plainToClass(KpiEntity, kpiItem);
-				kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
+				// no kpiId: the database sequence assigns it on insert. A preset id made save() update
+				// any existing KPI with that id (TRAN-275).
 				kpi.creatorId = programme.programmeId;
 				kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
 				applyKpiDetails(kpi, kpiItem);
@@ -395,7 +396,8 @@ export class ProgrammeService {
 				for (const kpiItem of addedKpis) {
 					this.payloadValidator.validateKpiPayload(kpiItem, EntityType.PROGRAMME);
 					const kpi: KpiEntity = plainToClass(KpiEntity, kpiItem);
-					kpi.kpiId = parseInt(await this.counterService.incrementCount(CounterType.KPI, 3));
+					// no kpiId: the database sequence assigns it on insert. A preset id made save() update
+					// any existing KPI with that id (TRAN-275).
 					kpi.creatorId = programmeUpdateDto.programmeId;
 					kpi.expected = parseFloat(kpiItem.expected.toFixed(2));
 					applyKpiDetails(kpi, kpiItem);
@@ -571,6 +573,8 @@ export class ProgrammeService {
 				if (result.affected > 0) {
 					if (linkedActivityIds && linkedActivityIds.length > 0) {
 						await em.delete<ActivityEntity>(ActivityEntity, linkedActivityIds);
+						// the activities' own KPIs go with them: KPIs link to their owner by id only (TRAN-275)
+						await em.delete<KpiEntity>(KpiEntity, { creatorType: EntityType.ACTIVITY, creatorId: In(linkedActivityIds) });
 					}
 
 					if (programmeKpiIds && programmeKpiIds.length > 0) {

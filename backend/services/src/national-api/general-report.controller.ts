@@ -33,7 +33,6 @@ export class GeneralReportController {
 		return this.reportService.getDonorSources(req.user);
 	}
 
-
 	@UseGuards(JwtAuthGuard, PoliciesGuardEx(true, Action.Read, SupportEntity, true))
 	@Post(":report/export")
 	export(

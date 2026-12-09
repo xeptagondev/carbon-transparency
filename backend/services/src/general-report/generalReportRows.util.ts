@@ -138,6 +138,17 @@ export const entityNames = (values: string[] | null | undefined, other: string |
 		.map((value) => (OTHER_CODES.includes(value) ? other?.trim() : value))
 		.filter((value): value is string => !!value);
 
+/**
+ * How an international source is compared (the donor filter and the donor list): without spaces
+ * around it and without regard to case, so "ADB", " ADB " and "adb" are one donor. The list of
+ * sources and the filter both use this, so every listed source gives its report.
+ */
+export const sourceKey = (source: string | null | undefined): string => (source ?? "").trim().toLowerCase();
+
+/** True when one of the record's sources is the wanted one (see sourceKey). */
+export const hasSource = (sources: string[] | null | undefined, wanted: string): boolean =>
+	(sources ?? []).some((source) => sourceKey(source) === sourceKey(wanted));
+
 /** Names without duplicates, sorted, so the same list reads the same in every download. */
 export const uniqueSorted = (names: string[]): string[] =>
 	[...new Set(names)].sort((a, b) => a.localeCompare(b));
@@ -172,7 +183,7 @@ export const buildActivityRows = (
 		let support = activity.support ?? [];
 		if (filter.internationalSource) {
 			support = support.filter((record) =>
-				(record.internationalSource ?? []).includes(filter.internationalSource)
+				hasSource(record.internationalSource, filter.internationalSource)
 			);
 			if (support.length === 0) continue;
 		}
@@ -253,7 +264,7 @@ export const buildActionRows = (
 					support: (activity.support ?? []).filter(
 						(record) =>
 							!filter.internationalSource ||
-							(record.internationalSource ?? []).includes(filter.internationalSource)
+							hasSource(record.internationalSource, filter.internationalSource)
 					),
 				}))
 				.filter(({ support }) => !filter.internationalSource || support.length > 0);

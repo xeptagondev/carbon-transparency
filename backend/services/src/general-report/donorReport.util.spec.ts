@@ -237,6 +237,29 @@ describe("Donor report (TRAN-284)", () => {
 		expect(row["Amount Received – Total"]).toBe(NOT_APPLICABLE);
 	});
 
+	it("every row has one cell per column, whatever the number of records and KPIs", () => {
+		const width = donorColumns(ctx).length;
+		const cases: [ActivityReportRow, ActivityOwnKpi[]][] = [
+			[activity(), []],
+			[activity(), [kpi()]],
+			[activity({ support: [received("S1", 100), received("S2", 50)] }), [kpi(), kpi({ kpiId: 2 })]],
+			[activity({ support: [received("S1", 100, { direction: SupportDirection.NEEDED })] }), [kpi(), kpi({ kpiId: 2 })]],
+		];
+		for (const [act, kpis] of cases) {
+			for (const row of donorRows(act, kpis)) expect(row).toHaveLength(width);
+		}
+	});
+
+	it("an activity without any support record has no rows (the report is the donor's support records)", () => {
+		expect(donorRows(activity({ support: [] }), [kpi()])).toEqual([]);
+		expect(donorSheets([activity({ support: [] })], new Map([["T1", [kpi()]]]), ctx)[0].rows).toEqual([]);
+	});
+
+	it("an activity without an action has no type of support: Not applicable, not Information not available", () => {
+		const [row] = donorRows(activity({ type: null }), []).map(byHeading);
+		expect(row["Type of Support"]).toBe(NOT_APPLICABLE);
+	});
+
 	it("a support cell that applies but was not entered says Information not available", () => {
 		const record = received("S1", 100, { internationalFinancialInstrument: null });
 		const [row] = donorRows(activity({ support: [record] }), []).map(byHeading);

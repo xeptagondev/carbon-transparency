@@ -397,7 +397,9 @@ export class KpiService {
 	//MARK: Own KPIs of activities
 	// The KPIs created on each of the given activities themselves (not those of its action,
 	// programme or project), with their fields and the activity's achieved value (TRAN-284, Donor
-	// report). An activity with none gets an empty list. Ordered by KPI id.
+	// report). An activity with none gets an empty list. Ordered by KPI id. The caller chooses the
+	// activities (e.g. validated ones only, as the report rows are): this does not check whether an
+	// activity is validated, as getActivityKpiProgress does not.
 	async getOwnKpisOfActivities(activityIds: string[]): Promise<Map<string, ActivityOwnKpi[]>> {
 		const ids = [...new Set((activityIds ?? []).filter((id) => !!id))];
 		const result = new Map<string, ActivityOwnKpi[]>(ids.map((id) => [id, []]));

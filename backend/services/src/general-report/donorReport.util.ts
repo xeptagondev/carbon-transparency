@@ -52,6 +52,29 @@ export const implementingEntities = (activity: ActivityReportRow): ReportCell =>
 const orNotAvailable = (value: string | number | null | undefined): ReportCell =>
 	value === null || value === undefined || value === "" ? INFORMATION_NOT_AVAILABLE : value;
 
+/**
+ * The KPI columns, each with its heading text key, type, width and the cell it shows. The columns,
+ * the cells of a KPI row and the cells of an activity without KPIs all come from this one list, so
+ * they cannot get out of step.
+ */
+interface KpiField {
+	key: string;
+	type?: ReportColumnType;
+	width?: number;
+	cell: (kpi: ActivityOwnKpi) => ReportCell;
+}
+
+const KPI_FIELDS: KpiField[] = [
+	{ key: "kpiName", width: 30, cell: (kpi) => kpi.name },
+	{ key: "kpiUnit", width: 16, cell: (kpi) => kpi.unit },
+	{ key: "kpiType", width: 22, cell: (kpi) => orNotAvailable(kpi.kpiType) },
+	{ key: "kpiBaseline", type: ReportColumnType.AMOUNT, cell: (kpi) => orNotAvailable(kpi.baseline) },
+	{ key: "kpiExpected", type: ReportColumnType.AMOUNT, cell: (kpi) => kpi.expected },
+	{ key: "kpiTargetDescription", width: 40, cell: (kpi) => orNotAvailable(kpi.targetDescription) },
+	// Not reported yet stays empty (TRAN-275), so the column stays numeric; a real 0 stays 0.
+	{ key: "kpiAchieved", type: ReportColumnType.AMOUNT, cell: (kpi) => kpi.achieved },
+];
+
 export const donorColumns = (ctx: DonorReportContext): ReportColumn[] => {
 	const t = (key: string) => ctx.text(key);
 	const s = (key: string) => ctx.shared(key);
@@ -76,22 +99,15 @@ export const donorColumns = (ctx: DonorReportContext): ReportColumn[] => {
 		amount(s("committedTotal")),
 		{ header: s("pipelineStatus"), width: 24 },
 		amount(s("amountNeeded")),
-		{ header: t("kpiName"), width: 30 },
-		{ header: t("kpiUnit"), width: 16 },
-		{ header: t("kpiType"), width: 22 },
-		{ header: t("kpiBaseline"), type: ReportColumnType.AMOUNT },
-		{ header: t("kpiExpected"), type: ReportColumnType.AMOUNT },
-		{ header: t("kpiTargetDescription"), width: 40 },
-		{ header: t("kpiAchieved"), type: ReportColumnType.AMOUNT },
+		...KPI_FIELDS.map((field) => ({ header: t(field.key), type: field.type, width: field.width })),
 	];
 };
-
-/** The ten instrument columns, Amount Received – Total and Amount Committed – Total. */
-const AMOUNT_COLUMNS = RECEIVED_INSTRUMENT_COLUMNS.length + 2;
 
 const activityCells = (activity: ActivityReportRow): ReportCell[] => [
 	activity.activityId,
 	activity.title,
+	// The type of support is that of the activity's action: an activity without an action has none,
+	// so "Not applicable" (as in the Climate finance report), unlike the values left empty by the user.
 	orNotApplicable(activity.type),
 	orNotAvailable(activity.sector),
 	orNotAvailable(activity.additionalFundingProposalNo),
@@ -114,24 +130,19 @@ const supportParts = (support: SupportReportRow) => {
 	};
 };
 
-const kpiCells = (kpi: ActivityOwnKpi): ReportCell[] => [
-	kpi.name,
-	kpi.unit,
-	orNotAvailable(kpi.kpiType),
-	orNotAvailable(kpi.baseline),
-	kpi.expected,
-	orNotAvailable(kpi.targetDescription),
-	// Not reported yet stays empty (TRAN-275), so the column stays numeric; a real 0 stays 0.
-	kpi.achieved,
-];
+const kpiCells = (kpi: ActivityOwnKpi): ReportCell[] => KPI_FIELDS.map((field) => field.cell(kpi));
 
 /** KPI columns of an activity without KPIs of its own. */
-const NO_KPI_CELLS: ReportCell[] = Array(7).fill(NOT_APPLICABLE);
+const NO_KPI_CELLS: ReportCell[] = KPI_FIELDS.map(() => NOT_APPLICABLE);
 
 /**
- * The rows of one activity: for each support record (there is at least one when a donor is chosen)
- * one row per own KPI. The amounts are on the first row of each record only; an activity without
- * KPIs gets one row per record with "Not applicable" in the KPI columns.
+ * The rows of one activity: for each support record one row per own KPI. The amounts are on the
+ * first row of each record only; an activity without KPIs gets one row per record with
+ * "Not applicable" in the KPI columns.
+ *
+ * The report is the donor's support records, so an activity without any (none from the chosen
+ * source) has no rows. The activity rows already leave such activities out (buildActivityRows,
+ * with the source filter); this does not add them back.
  */
 export const donorRows = (activity: ActivityReportRow, kpis: ActivityOwnKpi[]): ReportCell[][] => {
 	const rows: ReportCell[][] = [];
@@ -143,7 +154,7 @@ export const donorRows = (activity: ActivityReportRow, kpis: ActivityOwnKpi[]): 
 			rows.push([
 				...activityCells(activity),
 				...part.before,
-				...(first ? part.amounts : Array<ReportCell>(AMOUNT_COLUMNS).fill(null)),
+				...(first ? part.amounts : part.amounts.map(() => null)),
 				part.pipelineStatus,
 				first ? part.amountNeeded : null,
 				...kpi,

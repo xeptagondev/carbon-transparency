@@ -133,7 +133,7 @@
     }
 
     // Cards side by side take the height of the taller one (the card keeps its 30px bottom margin).
-    .kpi-progress-row .ant-col > .chart-section-card {
+    .ant-col > .chart-section-card {
         height: calc(100% - 30px);
     }
 }

@@ -398,7 +398,7 @@ const ClimateActionTab = () => {
         {kpiData && (
           <>
             <div className="dashboard-section-title">{t('dashboard:sectionKpiProgress')}</div>
-            <Row gutter={30} className="kpi-progress-row">
+            <Row gutter={30}>
               {/* 1. Donut: the slices add up to the number in the centre */}
               <Col xs={24} xl={12}>
                 {renderCard(

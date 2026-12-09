@@ -10,7 +10,7 @@ import {
 import { kpiCells, kpiColumns, noKpiCells } from "./reportKpiColumns.util";
 import { INSTRUMENT_KEYS, orNotApplicable, supportValues } from "./climateFinanceReport.util";
 import { ActivityReportRow, SupportReportRow } from "./generalReport.types";
-import { entityNames } from "./generalReportRows.util";
+import { entityCell } from "./generalReportRows.util";
 
 /**
  * The Donor report (TRAN-284): one sheet, laid out as in the client's sample sheet
@@ -33,15 +33,6 @@ export interface DonorReportContext {
 	currencyLine: string;
 }
 
-/** National and international implementing entities as one cell, e.g. "A; B", or Information not available. */
-export const implementingEntities = (activity: ActivityReportRow): ReportCell => {
-	const all = [
-		...entityNames(activity.nationalImplementingEntity, activity.nationalImplementingEntityOther),
-		...entityNames(activity.internationalImplementingEntity, activity.internationalImplementingEntityOther),
-	];
-	return all.length > 0 ? all.join("; ") : INFORMATION_NOT_AVAILABLE;
-};
-
 export const donorColumns = (ctx: DonorReportContext): ReportColumn[] => {
 	const t = (key: string) => ctx.text(key);
 	const s = (key: string) => ctx.shared(key);
@@ -51,9 +42,10 @@ export const donorColumns = (ctx: DonorReportContext): ReportColumn[] => {
 		{ header: s("activityTitle"), width: 40 },
 		{ header: s("typeOfSupport"), width: 18 },
 		{ header: s("sector"), width: 18 },
-		{ header: t("additionalFundingProposalNo"), width: 20 },
+		{ header: t("additionalFundingProposalNo"), width: 30 },
 		{ header: t("activityStatus"), width: 22 },
-		{ header: t("implementingEntities"), width: 36 },
+		{ header: t("nationalEntities"), width: 36 },
+		{ header: t("internationalEntities"), width: 36 },
 		{ header: t("recipientEntities"), width: 30 },
 		{ header: t("startYear"), width: 26 },
 		{ header: t("endYear"), width: 26 },
@@ -79,7 +71,9 @@ const activityCells = (activity: ActivityReportRow): ReportCell[] => [
 	orNotAvailable(activity.sector),
 	orNotAvailable(activity.additionalFundingProposalNo),
 	activity.status,
-	implementingEntities(activity),
+	// separate columns, as in the client's sample
+	entityCell(activity.nationalImplementingEntity, activity.nationalImplementingEntityOther),
+	entityCell(activity.internationalImplementingEntity, activity.internationalImplementingEntityOther),
 	activity.recipientEntities.length > 0 ? activity.recipientEntities.join("; ") : INFORMATION_NOT_AVAILABLE,
 	yearOrNotAvailable(activity.startYear),
 	yearOrNotAvailable(activity.endYear),

@@ -5,7 +5,7 @@ import { FinanceNature, SupportDirection } from "../enums/support.enum";
 import * as texts from "../i18n/en/generalReport.json";
 import { ActivityOwnKpi } from "../util/kpiProgress.util";
 import { NOT_APPLICABLE, writeReportWorkbook } from "../util/reportWorkbook.util";
-import { DonorReportContext, donorColumns, donorRows, donorSheets, implementingEntities } from "./donorReport.util";
+import { DonorReportContext, donorColumns, donorRows, donorSheets } from "./donorReport.util";
 import { ActivityReportRow, SupportReportRow } from "./generalReport.types";
 
 const INA = "Information not available";
@@ -25,9 +25,10 @@ const HEADINGS = [
 	"Title of Activity",
 	"Type of Support",
 	"Sector Affected",
-	"Additional Funding Proposal No.",
+	"Additional Funding Proposal No. (GEF / GCF / NCFCP IDs)",
 	"Activity Status",
-	"National and International Implementing Entity (s)",
+	"National Implementing Entity (s)/Accredited Entity",
+	"International Implementing Entity (s)/Accredited Entity",
 	"Recipient Entity(s)",
 	"Start Year",
 	"End Year",
@@ -140,9 +141,10 @@ describe("Donor report (TRAN-284)", () => {
 		const [first, second] = rows.map(byHeading);
 		for (const row of [first, second]) {
 			expect(row["Activity ID"]).toBe("T1");
-			expect(row["Additional Funding Proposal No."]).toBe("AFP-1");
+			expect(row["Additional Funding Proposal No. (GEF / GCF / NCFCP IDs)"]).toBe("AFP-1");
 			expect(row["Activity Status"]).toBe("Ongoing");
-			expect(row["National and International Implementing Entity (s)"]).toBe("DoE; UNDP");
+			expect(row["National Implementing Entity (s)/Accredited Entity"]).toBe("DoE");
+			expect(row["International Implementing Entity (s)/Accredited Entity"]).toBe("UNDP");
 			expect(row["Recipient Entity(s)"]).toBe("Vanuatu Government; Provinces");
 			expect(row["Start Year"]).toBe(2024);
 			expect(row["Support Needed or Received"]).toBe("Received");
@@ -173,7 +175,7 @@ describe("Donor report (TRAN-284)", () => {
 		const rows = donorRows(act, []);
 		expect(rows).toHaveLength(2);
 		for (const row of rows.map(byHeading)) {
-			for (const heading of HEADINGS.slice(28)) expect(row[heading]).toBe(NOT_APPLICABLE);
+			for (const heading of HEADINGS.slice(-7)) expect(row[heading]).toBe(NOT_APPLICABLE);
 		}
 		expect(rows.map((row) => byHeading(row)["Amount Received – Total"])).toEqual([100, 50]);
 	});
@@ -207,18 +209,28 @@ describe("Donor report (TRAN-284)", () => {
 		const [row] = donorRows(act, []).map(byHeading);
 		expect(row["Start Year"]).toBe(INA);
 		expect(row["End Year"]).toBe(INA);
-		expect(row["Additional Funding Proposal No."]).toBe(INA);
+		expect(row["Additional Funding Proposal No. (GEF / GCF / NCFCP IDs)"]).toBe(INA);
 		expect(row["Contributes to the following means of implementation"]).toBe(INA);
 		expect(row["Recipient Entity(s)"]).toBe(INA);
-		expect(row["National and International Implementing Entity (s)"]).toBe("Local NGO");
+		expect(row["National Implementing Entity (s)/Accredited Entity"]).toBe("Local NGO");
+		expect(row["International Implementing Entity (s)/Accredited Entity"]).toBe(INA);
+	});
+
+	it("the national and the international entities are separate columns, each Information not available when none", () => {
+		const entities = (values: Partial<ActivityReportRow>) => {
+			const [row] = donorRows(activity(values), []).map(byHeading);
+			return [
+				row["National Implementing Entity (s)/Accredited Entity"],
+				row["International Implementing Entity (s)/Accredited Entity"],
+			];
+		};
+		expect(entities({ nationalImplementingEntity: [], internationalImplementingEntity: [] })).toEqual([INA, INA]);
+		expect(entities({ nationalImplementingEntity: ["Other"], nationalImplementingEntityOther: "", internationalImplementingEntity: [] })).toEqual([INA, INA]);
+		expect(entities({ nationalImplementingEntity: ["DoE"], internationalImplementingEntity: [] })).toEqual(["DoE", INA]);
 		expect(
-			implementingEntities(
-				activity({ nationalImplementingEntity: ["Other"], nationalImplementingEntityOther: "", internationalImplementingEntity: [] })
-			)
-		).toBe(INA);
-		expect(implementingEntities(activity({ nationalImplementingEntity: [], internationalImplementingEntity: [] }))).toBe(
-			INA
-		);
+			entities({ nationalImplementingEntity: [], internationalImplementingEntity: ["UNDP", "Other"], internationalImplementingEntityOther: "GGGI" })
+		).toEqual([INA, "UNDP; GGGI"]);
+		expect(entities({ nationalImplementingEntity: ["DoE", "MoCC"], internationalImplementingEntity: ["UNDP"] })).toEqual(["DoE; MoCC", "UNDP"]);
 	});
 
 	it("a needed record shows its pipeline status and amount needed, with the received cells Not applicable", () => {

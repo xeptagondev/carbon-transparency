@@ -12,6 +12,9 @@ type ReportUser = { role: Role | string; sector?: Sector[] | null };
  * sector-restricted: their sectors only, and no Donor report.
  */
 export const isSectorRestricted = (user: ReportUser): boolean => {
+	// A user without sectors is restricted to none (not unrestricted, unlike the write check in
+	// HelperService): the read abilities in CASL are built from the user's sectors, so such a user
+	// can read no sector records anywhere else either, and the user form requires at least one.
 	if (user.role === Role.Root || user.role === Role.Admin) return false;
 	const sectors = user.sector ?? [];
 	return !Object.values(Sector).every((sector) => sectors.includes(sector));

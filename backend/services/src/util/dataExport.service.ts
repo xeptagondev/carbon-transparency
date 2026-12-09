@@ -4,7 +4,7 @@ import { FileHandlerInterface } from '../file-handler/filehandler.interface';
 import { ExportFileType } from "../enums/shared.enum";
 import { DataExportDto } from "../dtos/data.export.dto";
 import * as XLSX from 'xlsx';
-import { ReportSheet, reportFileName, writeReportWorkbook } from "./reportWorkbook.util";
+import { ReportSheet, exportTimestamp, reportFileName, writeReportWorkbook } from "./reportWorkbook.util";
 
 @Injectable()
 export class DataExportService {
@@ -14,15 +14,7 @@ export class DataExportService {
 
 	async generateCsvOrExcel(data: DataExportDto[], headers: string[], fileName: string, fileType: ExportFileType) {
 
-		const currentDate = new Date();
-		const year = currentDate.getFullYear();
-		const month = (currentDate.getMonth() + 1).toString().padStart(2, '0');
-		const day = currentDate.getDate().toString().padStart(2, '0');
-		const hours = currentDate.getHours().toString().padStart(2, '0');
-		const minutes = currentDate.getMinutes().toString().padStart(2, '0');
-		const seconds = currentDate.getSeconds().toString().padStart(2, '0');
-	
-		const formattedDateTime = `${year}-${month}-${day}_${hours}-${minutes}-${seconds}`;
+		const formattedDateTime = exportTimestamp();
 		const fileExtension = fileType === ExportFileType.CSV ? 'csv' : 'xlsx';
 		const outputFileName = `${fileName}_${formattedDateTime}.${fileExtension}`;
 	

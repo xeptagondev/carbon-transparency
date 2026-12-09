@@ -325,9 +325,10 @@ export class KpiService {
 	//MARK: KPI progress of activities
 	// Target met / Underway / No progress / No KPIs for each given activity (TRAN-280), from the
 	// KPIs of its action, programme and project (its path) and its own KPIs, with its achieved
-	// values. A parent KPI is judged on this activity's own value against the parent's full target,
-	// as the rule stands (open question to the client, TRAN-280). The caller chooses the activities
-	// (e.g. validated ones only).
+	// values. How a parent KPI counts is set by PARENT_KPI_RULE (kpiProgress.util.ts; rule A is live,
+	// the client is asked again on 2026-12-10); each parent KPI comes with the total achieved by all
+	// its validated activities for rule B (the parent's whole total, whatever the user's sectors).
+	// The caller chooses the activities (e.g. validated ones only).
 	async getActivityKpiProgress(activityIds: string[]): Promise<ActivityKpiProgress[]> {
 		const ids = [...new Set((activityIds ?? []).filter((id) => !!id))];
 		if (ids.length === 0) return [];
@@ -340,6 +341,7 @@ export class KpiService {
 			kpiType: KpiType | null;
 			expected: string;
 			achieved: string | null;
+			parentTotal: string | null;
 		}[] = await this.kpiRepo.query(
 			`
 			WITH a AS (
@@ -363,9 +365,17 @@ export class KpiService {
 				SELECT a."activityId", k."kpiId", k."creatorType", k."kpiType", k."expected"
 				FROM a JOIN kpi k ON k."creatorType" = $5 AND k."creatorId" = a."projectId"
 			)
-			SELECT ak."activityId", ak."creatorType", ak."kpiType", ak."expected", ach."achieved"
+			SELECT ak."activityId", ak."creatorType", ak."kpiType", ak."expected", ach."achieved",
+				total."parentTotal"
 			FROM ak
 			LEFT JOIN achievement ach ON ach."activityId" = ak."activityId" AND ach."kpiId" = ak."kpiId"
+			LEFT JOIN (
+				SELECT pa."kpiId", SUM(pa."achieved") AS "parentTotal"
+				FROM achievement pa
+				JOIN activity pact ON pact."activityId" = pa."activityId" AND pact.validated = true
+				WHERE pa."kpiId" IN (SELECT "kpiId" FROM ak WHERE "creatorType" <> $2)
+				GROUP BY pa."kpiId"
+			) total ON total."kpiId" = ak."kpiId" AND ak."creatorType" <> $2
 			`,
 			[ids, EntityType.ACTIVITY, EntityType.ACTION, EntityType.PROGRAMME, EntityType.PROJECT]
 		);
@@ -377,6 +387,8 @@ export class KpiService {
 				expected: Number(row.expected),
 				achieved: row.achieved === null || row.achieved === undefined ? null : Number(row.achieved),
 				own: row.creatorType === EntityType.ACTIVITY,
+				parentTotal:
+					row.parentTotal === null || row.parentTotal === undefined ? null : Number(row.parentTotal),
 			});
 		}
 		return ids.map((id) => activityKpiProgress(id, kpisByActivity.get(id)));

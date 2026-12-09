@@ -52,5 +52,6 @@
     "committedTotal": "Amount Committed – Total",
     "pipelineStatus": "Pipeline Status",
     "amountNeeded": "Amount Needed"
-  }
+  },
+  "sourceRequired": "Choose an international source"
 }

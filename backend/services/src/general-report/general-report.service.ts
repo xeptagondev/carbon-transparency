@@ -7,7 +7,7 @@ import { ProgrammeEntity } from "../entities/programme.entity";
 import { ProjectEntity } from "../entities/project.entity";
 import { User } from "../entities/user.entity";
 import { ActivityStatus } from "../enums/activity.enum";
-import { GeneralReport, ReportCurrency } from "../enums/generalReport.enum";
+import { GeneralReport, REPORT_ACTIVITY_STATUSES, ReportCurrency } from "../enums/generalReport.enum";
 import { GeneralReportFilterDto } from "../dtos/generalReportFilter.dto";
 import { HelperService } from "../util/helpers.service";
 import { ActionReportRow, ActivityReportRow, GeneralReportFilter } from "./generalReport.types";
@@ -15,7 +15,7 @@ import { assertCanGetReport, sectorScope } from "./generalReportAccess.util";
 import { GeneralReportData, buildActionRows, buildActivityRows } from "./generalReportRows.util";
 
 export interface GeneralReportOptions {
-	/** Activity statuses to include; all statuses when empty. */
+	/** Activity statuses to include; by default the report's own (REPORT_ACTIVITY_STATUSES). */
 	activityStatuses?: ActivityStatus[];
 }
 
@@ -33,7 +33,7 @@ export class GeneralReportService {
 		private helperService: HelperService
 	) {}
 
-	/** One row per validated activity, with its validated support records. */
+	/** One row per validated activity of the report's statuses, with its validated support records. */
 	async getActivityRows(
 		report: GeneralReport,
 		filterDto: GeneralReportFilterDto,
@@ -41,7 +41,8 @@ export class GeneralReportService {
 		options: GeneralReportOptions = {}
 	): Promise<ActivityReportRow[]> {
 		this.assertAccess(report, user);
-		const data = await this.loadData(options);
+		const activityStatuses = options.activityStatuses ?? REPORT_ACTIVITY_STATUSES[report] ?? undefined;
+		const data = await this.loadData({ activityStatuses });
 		return buildActivityRows(data, this.toFilter(filterDto), sectorScope(user, filterDto?.sectors));
 	}
 
@@ -57,6 +58,29 @@ export class GeneralReportService {
 		this.assertAccess(report, user);
 		const data = await this.loadData({});
 		return buildActionRows(data, this.toFilter(filterDto), sectorScope(user, filterDto?.sectors));
+	}
+
+	/**
+	 * Action and activity rows from one load (dashboard charts, TRAN-286): the activity rows have the
+	 * report's statuses, as in getActivityRows; the action rows count every status, as in getActionRows.
+	 */
+	async getRows(
+		report: GeneralReport,
+		filterDto: GeneralReportFilterDto,
+		user: User
+	): Promise<{ actions: ActionReportRow[]; activities: ActivityReportRow[] }> {
+		this.assertAccess(report, user);
+		const data = await this.loadData({});
+		const filter = this.toFilter(filterDto);
+		const scope = sectorScope(user, filterDto?.sectors);
+		const statuses: string[] | null = REPORT_ACTIVITY_STATUSES[report];
+		const activities = statuses
+			? data.activities.filter((activity) => statuses.includes(activity.status))
+			: data.activities;
+		return {
+			actions: buildActionRows(data, filter, scope),
+			activities: buildActivityRows({ ...data, activities }, filter, scope),
+		};
 	}
 
 	/** 403 when the user may not get this report (Donor: unrestricted users only). */
@@ -86,8 +110,8 @@ export class GeneralReportService {
 
 		const [actions, programmes, projects, activityList] = await Promise.all([
 			this.actionRepo.find(),
-			this.programmeRepo.find({ select: ["programmeId", "title", "path", "validated"] }),
-			this.projectRepo.find({ select: ["projectId", "title", "path", "validated"] }),
+			this.programmeRepo.find({ select: ["programmeId", "title", "path", "validated", "sector"] }),
+			this.projectRepo.find({ select: ["projectId", "title", "path", "validated", "sector"] }),
 			activities.getMany(),
 		]);
 		return { actions, programmes, projects, activities: activityList };

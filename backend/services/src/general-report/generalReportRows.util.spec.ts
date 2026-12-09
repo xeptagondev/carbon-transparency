@@ -165,6 +165,7 @@ const programme = (programmeId: string, validated: boolean): ProgrammeEntity =>
 		programmeId,
 		title: `${programmeId} title`,
 		path: "A1",
+		sector: Sector.Energy,
 		validated,
 	});
 
@@ -183,6 +184,7 @@ const data = (): GeneralReportData => ({
 			projectId: "J1",
 			title: "J1 title",
 			path: "A1.P1",
+			sector: Sector.Energy,
 			validated: true,
 		}),
 	],
@@ -325,6 +327,40 @@ describe("buildActionRows", () => {
 	it("totals in VUV", () => {
 		const a1 = buildActionRows(data(), VUV, null)[0];
 		expect(a1.internationalSupportTotals.received).toBe(11900);
+	});
+
+	it("sector scope also applies to what is counted below the action", () => {
+		const other = data();
+		other.activities.push(
+			activity("T5", "A1._._", {
+				sector: Sector.Agriculture,
+				support: [support({ supportId: "S9", receivedAmount: "500.00" })],
+			})
+		);
+		other.programmes.push(Object.assign(programme("P3", true), { sector: Sector.Agriculture }));
+		other.projects.push(
+			Object.assign(new ProjectEntity(), {
+				projectId: "J2",
+				path: "A1._",
+				sector: Sector.Agriculture,
+				validated: true,
+			})
+		);
+		const everything = buildActionRows(other, USD, null)[0];
+		expect(everything).toMatchObject({ programmeCount: 2, projectCount: 2, activityCount: 3, supportCount: 5 });
+		const energyOnly = buildActionRows(other, USD, [Sector.Energy])[0];
+		expect(energyOnly).toMatchObject({ programmeCount: 1, projectCount: 1, activityCount: 2, supportCount: 4 });
+		expect(energyOnly.supportTotals.received).toBe(130); // the Agriculture activity's 500 is not in it
+	});
+
+	it("international source: only that source's support records and the activities that have one", () => {
+		const [a1, a2] = buildActionRows(data(), { ...USD, internationalSource: "ADB" }, null);
+		expect(a1).toMatchObject({
+			activityCount: 1, // T3; T1 has no ADB record
+			supportCount: 1,
+			supportTotals: { received: 100, committed: 0, needed: 0 },
+		});
+		expect(a2).toMatchObject({ activityCount: 0, supportCount: 0 });
 	});
 
 	it("type filter and sector scope apply to the action", () => {

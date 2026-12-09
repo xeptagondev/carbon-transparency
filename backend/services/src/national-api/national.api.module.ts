@@ -40,6 +40,7 @@ import { GhgCombinedReductionModule } from 'src/combined.reduction/combined.redu
 import { ReferenceDataModule } from '../reference-data/reference.data.module';
 import { ReferenceDataController } from './reference.data.controller';
 import { GeneralReportController } from './general-report.controller';
+import { DashboardController } from './dashboard.controller';
 
 
 @Module({
@@ -90,7 +91,8 @@ import { GeneralReportController } from './general-report.controller';
     GHGCombinedReductionController,
 		ResourcesController,
     ReferenceDataController,
-		GeneralReportController
+		GeneralReportController,
+		DashboardController
   ],
   providers: [
     NationalAPIService, 

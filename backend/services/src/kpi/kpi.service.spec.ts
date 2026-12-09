@@ -94,3 +94,94 @@ describe("KpiService.getActivityKpiProgress (TRAN-280)", () => {
 		expect(sql).toContain('pact.validated = true');
 	});
 });
+
+describe("KpiService.getOwnKpisOfActivities (TRAN-284)", () => {
+	let kpiRepo: { query: jest.Mock };
+	let service: KpiService;
+
+	beforeEach(async () => {
+		kpiRepo = { query: jest.fn() };
+		const module: TestingModule = await Test.createTestingModule({
+			providers: [
+				KpiService,
+				{ provide: EntityManager, useValue: {} },
+				{ provide: getRepositoryToken(KpiEntity), useValue: kpiRepo },
+				{ provide: getRepositoryToken(AchievementEntity), useValue: {} },
+				{ provide: getRepositoryToken(ActivityEntity), useValue: {} },
+				{ provide: getRepositoryToken(ActionEntity), useValue: {} },
+				{ provide: getRepositoryToken(ProgrammeEntity), useValue: {} },
+				{ provide: getRepositoryToken(ProjectEntity), useValue: {} },
+				{ provide: HelperService, useValue: {} },
+				{ provide: PayloadValidator, useValue: {} },
+			],
+		}).compile();
+		service = module.get<KpiService>(KpiService);
+	});
+
+	it("asks for nothing when no activities are given", async () => {
+		expect((await service.getOwnKpisOfActivities([])).size).toBe(0);
+		expect((await service.getOwnKpisOfActivities(undefined)).size).toBe(0);
+		expect(kpiRepo.query).not.toHaveBeenCalled();
+	});
+
+	it("looks only at the activities' own KPIs, once per activity", async () => {
+		kpiRepo.query.mockResolvedValue([]);
+		await service.getOwnKpisOfActivities(["A1", "A1", "", "A2"]);
+		const [sql, params] = kpiRepo.query.mock.calls[0];
+		expect(params).toEqual([EntityType.ACTIVITY, ["A1", "A2"]]);
+		expect(sql).toContain('k."creatorType" = $1');
+	});
+
+	it("reads the decimal strings, keeps an unreported value null (not 0) and gives every activity a list", async () => {
+		kpiRepo.query.mockResolvedValue([
+			{
+				activityId: "A1",
+				kpiId: 5,
+				name: "Panels",
+				kpiUnit: "units",
+				kpiType: KpiType.OUTPUT,
+				baseline: "10.00",
+				expected: "100.00",
+				targetDescription: "By 2027",
+				achieved: "0.00",
+			},
+			{
+				activityId: "A1",
+				kpiId: 6,
+				name: "Training",
+				kpiUnit: "people",
+				kpiType: null,
+				baseline: null,
+				expected: "20.50",
+				targetDescription: null,
+				achieved: null,
+			},
+		]);
+		const result = await service.getOwnKpisOfActivities(["A1", "A2"]);
+		expect(result.get("A2")).toEqual([]);
+		expect(result.get("A1")).toEqual([
+			{
+				activityId: "A1",
+				kpiId: 5,
+				name: "Panels",
+				unit: "units",
+				kpiType: KpiType.OUTPUT,
+				baseline: 10,
+				expected: 100,
+				targetDescription: "By 2027",
+				achieved: 0,
+			},
+			{
+				activityId: "A1",
+				kpiId: 6,
+				name: "Training",
+				unit: "people",
+				kpiType: null,
+				baseline: null,
+				expected: 20.5,
+				targetDescription: null,
+				achieved: null,
+			},
+		]);
+	});
+});

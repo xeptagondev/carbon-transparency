@@ -71,7 +71,6 @@ export interface SupportTotals {
 	needed: number;
 }
 
-/** One validated action, with what is linked below it (directly or through programmes and projects). */
 /**
  * The action's NDC investment needs (TRAN-273). Amounts are in the chosen currency, from the values
  * stored on the action (VUV converted with its own exchange rate). null = not entered, shown as
@@ -87,6 +86,7 @@ export interface ActionInvestmentNeeds {
 	internationalSource: string | null;
 }
 
+/** One validated action, with what is linked below it (directly or through programmes and projects). */
 export interface ActionReportRow {
 	actionId: string;
 	title: string;

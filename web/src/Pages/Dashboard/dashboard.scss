@@ -31,6 +31,22 @@
         }
     }
 
+    // The card does not wrap text, so a long tooltip title ran past the card and was cut off.
+    // A chart that opts in wraps the title within a fixed width instead.
+    .wrap-chart-tooltip {
+        .apexcharts-tooltip {
+            max-width: 340px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .apexcharts-tooltip-title {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.4;
+        }
+    }
+
     .empty-chart-xxl {
         height: 322px;
         display: flex;

@@ -12,6 +12,7 @@ import {
 import { Sector } from "../enums/sector.enum";
 import { FinanceNature, FinancingStatus, SupportDirection } from "../enums/support.enum";
 import { round2 } from "../support/support.finance";
+import { INFORMATION_NOT_AVAILABLE } from "../util/informationNotAvailable";
 import { OTHER_CODES } from "../util/otherSpecify";
 import {
 	ActionInvestmentNeeds,
@@ -148,6 +149,15 @@ export const sourceKey = (source: string | null | undefined): string => (source 
 /** True when one of the record's sources is the wanted one (see sourceKey). */
 export const hasSource = (sources: string[] | null | undefined, wanted: string): boolean =>
 	(sources ?? []).some((source) => sourceKey(source) === sourceKey(wanted));
+
+/**
+ * Implementing entities as one report cell, "A; B", or Information not available when there are none
+ * (an "Other" without text counts as none). One helper for every report that shows them.
+ */
+export const entityCell = (values: string[] | null | undefined, other: string | null | undefined): string => {
+	const names = entityNames(values, other);
+	return names.length > 0 ? names.join("; ") : INFORMATION_NOT_AVAILABLE;
+};
 
 /** Names without duplicates, sorted, so the same list reads the same in every download. */
 export const uniqueSorted = (names: string[]): string[] =>

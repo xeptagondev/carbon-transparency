@@ -8,7 +8,7 @@ import {
 } from "../util/kpiProgress.util";
 import { ReportCell, ReportColumn, ReportColumnType, ReportSheet, NOT_APPLICABLE } from "../util/reportWorkbook.util";
 import { ActionReportRow, ActivityReportRow } from "./generalReport.types";
-import { entityNames } from "./generalReportRows.util";
+import { entityCell, entityNames } from "./generalReportRows.util";
 import { kpiCells, kpiColumns, noKpiCells } from "./reportKpiColumns.util";
 
 /**
@@ -115,7 +115,7 @@ export const table2Columns = (ctx: ClimateActionContext): ReportColumn[] => {
 		{ header: t("gipActivityCode"), width: 22 },
 		{ header: t("gipProjectCode"), width: 22 },
 		{ header: t("gipNppCode"), width: 22 },
-		{ header: t("additionalFundingProposalNo"), width: 26 },
+		{ header: t("additionalFundingProposalNo"), width: 30 },
 		{ header: t("projectLocation"), width: 26 },
 		{ header: t("activityStatus"), width: 22 },
 		// The client's sheets space "(s)" differently in the two tables; the headings follow them.
@@ -144,8 +144,8 @@ const activityCells = (activity: ActivityReportRow): ReportCell[] => [
 	orNotAvailable(activity.additionalFundingProposalNo),
 	orNotAvailable(activity.projectLocation),
 	orNotAvailable(activity.status),
-	list(entityNames(activity.nationalImplementingEntity, activity.nationalImplementingEntityOther)),
-	list(entityNames(activity.internationalImplementingEntity, activity.internationalImplementingEntityOther)),
+	entityCell(activity.nationalImplementingEntity, activity.nationalImplementingEntityOther),
+	entityCell(activity.internationalImplementingEntity, activity.internationalImplementingEntityOther),
 	list(activity.recipientEntities ?? []),
 	yearOrNotAvailable(activity.startYear),
 	yearOrNotAvailable(activity.endYear),

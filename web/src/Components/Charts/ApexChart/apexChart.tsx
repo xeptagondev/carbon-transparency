@@ -16,6 +16,8 @@ interface Props {
   showLegend?: boolean;
   /** Full labels for the tooltip when the axis labels are shortened. */
   fullLabels?: string[];
+  /** Wrap a long tooltip title onto several lines instead of running past the card. */
+  wrapTooltip?: boolean;
   /** Stack every bar to 100% (the axis then shows percentages). */
   stackType?: '100%';
   /** Formats the value axis; also the bar labels and tooltip unless they have their own formatter. */
@@ -53,6 +55,25 @@ const COMPACT_NUMBER = new Intl.NumberFormat('en-US', {
 
 const shorten = (label: string) =>
   label.length > SHORT_LABEL_LENGTH ? `${label.slice(0, SHORT_LABEL_LENGTH)}...` : label;
+
+/** Most intervals on the count axis (each one gets a whole-number label). */
+const MAX_COUNT_TICKS = 5;
+
+/**
+ * Whole-number ticks for a count axis: the smallest step of 1, 2 or 5 times a power of ten that
+ * needs no more than MAX_COUNT_TICKS intervals. The axis ends on a multiple of the step, so every
+ * grid line has a whole-number label (ApexCharts alone would also draw 0.5, 1.5…).
+ */
+const countAxis = (largest: number): { max: number; ticks: number } => {
+  const top = Math.max(1, Math.ceil(largest));
+  for (let scale = 1; ; scale *= 10) {
+    for (const base of [1, 2, 5]) {
+      const step = base * scale;
+      const ticks = Math.ceil(top / step);
+      if (ticks <= MAX_COUNT_TICKS) return { max: step * ticks, ticks };
+    }
+  }
+};
 
 /**
  * Gives each axis label a native hover title with its full text. The labels are shortened (by us and
@@ -130,6 +151,7 @@ const ApexChart: React.FC<Props> = ({
   distributed = false,
   showLegend = true,
   fullLabels,
+  wrapTooltip = false,
   stackType,
   valueFormatter,
   labelFormatter,
@@ -139,6 +161,22 @@ const ApexChart: React.FC<Props> = ({
   legendFormatter,
 }) => {
   const hasData = categories.length > 0 && series.some((s) => s.data.some((value) => value > 0));
+
+  // A chart of plain counts (no amounts, not 100%) gets a whole-number count axis. The tallest bar
+  // (a stacked bar is the sum of its parts) sets the end of that axis.
+  const isCountChart = !valueFormatter && stackType !== '100%';
+  let tallestBar = 0;
+  for (let index = 0; index < categories.length; index++) {
+    const barValues = series.map((entry) => entry.data[index] ?? 0);
+    tallestBar = Math.max(
+      tallestBar,
+      stacked ? barValues.reduce((sum, value) => sum + value, 0) : Math.max(0, ...barValues)
+    );
+  }
+  const { max: axisMax, ticks: axisTicks } = countAxis(tallestBar);
+  const countScale = isCountChart
+    ? { min: 0, max: axisMax, tickAmount: axisTicks, decimalsInFloat: 0 }
+    : {};
 
   // The value axis: percentages on a 100% chart, short amounts (500K, 1.2M) when the chart has a
   // value formatter, otherwise whole numbers.
@@ -151,10 +189,10 @@ const ApexChart: React.FC<Props> = ({
 
   // Bars with the value after them: room for the longest label past the longest bar, with the
   // axis ending on a round number so that its five ticks are round too.
-  const largest = Math.max(0, ...series.flatMap((entry) => entry.data));
+  const longestBar = Math.max(0, ...series.flatMap((entry) => entry.data));
   const outsideMax =
-    labelsOutside && horizontal && largest > 0
-      ? niceAxisMax(largest * 1.3, VALUE_TICKS)
+    labelsOutside && horizontal && longestBar > 0
+      ? niceAxisMax(longestBar * 1.3, VALUE_TICKS)
       : undefined;
   // Few ticks on the value axis of a horizontal amount chart, so that its labels do not touch.
   const valueTicks = horizontal && valueFormatter && stackType !== '100%' ? VALUE_TICKS : undefined;
@@ -169,7 +207,7 @@ const ApexChart: React.FC<Props> = ({
     );
   }
 
-  return (
+  const chart = (
     <Chart
       type="bar"
       height={height}
@@ -229,8 +267,11 @@ const ApexChart: React.FC<Props> = ({
               }
             : {}),
         },
+        // On a horizontal chart the x axis is the count axis; on a column chart it holds the categories
         xaxis: {
           categories,
+          ...(horizontal ? countScale : {}),
+          // The ranges below are for amount charts: countScale is empty there
           ...(outsideMax ? { max: outsideMax, min: 0 } : {}),
           ...(valueTicks ? { tickAmount: valueTicks } : {}),
           labels: {
@@ -242,7 +283,7 @@ const ApexChart: React.FC<Props> = ({
               horizontal
                 ? stackType === '100%' || valueFormatter
                   ? axisValue(Number(value))
-                  : value
+                  : `${Math.round(Number(value))}`
                 : shorten(String(value)),
           },
         },
@@ -253,11 +294,12 @@ const ApexChart: React.FC<Props> = ({
                 formatter: (value: any) => shorten(String(value)),
               },
             }
-          : { labels: { formatter: (value: number) => axisValue(value) } },
+          : { ...countScale, labels: { formatter: (value: number) => axisValue(value) } },
         tooltip: {
           enabled: true,
           x: {
-            formatter: (_value: number, opts: any) =>
+            // Only the point's index is used, so the value is not named
+            formatter: (...[, opts]: [number, any]) =>
               fullLabels?.[opts?.dataPointIndex] ?? categories[opts?.dataPointIndex] ?? '',
           },
           ...(tooltipFormatter || valueFormatter
@@ -284,6 +326,8 @@ const ApexChart: React.FC<Props> = ({
       }}
     />
   );
+
+  return wrapTooltip ? <div className="wrap-chart-tooltip">{chart}</div> : chart;
 };
 
 export default ApexChart;

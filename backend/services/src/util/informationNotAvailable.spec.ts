@@ -6,7 +6,7 @@ import { ActionUpdateDto } from "../dtos/actionUpdate.dto";
 import { ActivityDto } from "../dtos/activity.dto";
 import { ActionStatus, InstrumentType } from "../enums/action.enum";
 import { ActivityStatus } from "../enums/activity.enum";
-import { INFORMATION_NOT_AVAILABLE, isYearNotAvailable, yearOrNotAvailable } from "./informationNotAvailable";
+import { INFORMATION_NOT_AVAILABLE, isYearNotAvailable, orNotAvailable, yearOrNotAvailable } from "./informationNotAvailable";
 
 /** Properties with a validation error (the national strategy check needs the database, so it is not run here). */
 const failing = (cls: any, plain: object): string[] =>
@@ -111,5 +111,16 @@ describe("Information not available", () => {
       expect(failing(ActionDto, { ...action, status: "Unknown" })).toContain("status");
       expect(failing(ActivityDto, { status: "Unknown" })).toContain("status");
     });
+  });
+});
+
+describe("orNotAvailable (reports)", () => {
+  it("null, undefined and an empty text are Information not available; 0 and any text are kept", () => {
+    expect(orNotAvailable(null)).toBe(INFORMATION_NOT_AVAILABLE);
+    expect(orNotAvailable(undefined)).toBe(INFORMATION_NOT_AVAILABLE);
+    expect(orNotAvailable("")).toBe(INFORMATION_NOT_AVAILABLE);
+    expect(orNotAvailable(0)).toBe(0);
+    expect(orNotAvailable("Energy")).toBe("Energy");
+    expect(orNotAvailable(12.5)).toBe(12.5);
   });
 });

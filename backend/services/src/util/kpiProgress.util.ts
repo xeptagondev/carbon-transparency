@@ -11,6 +11,47 @@ export interface ActivityKpiValue {
 	parentTotal?: number | null;
 }
 
+/** A KPI with all the fields the Donor and Climate action reports show (TRAN-284, TRAN-283). */
+export interface ReportKpi {
+	kpiId: number;
+	name: string;
+	unit: string;
+	/** Null for KPIs created before the type, baseline and description existed (TRAN-274). */
+	kpiType: KpiType | null;
+	baseline: number | null;
+	expected: number;
+	targetDescription: string | null;
+	/** The achieved value; null when not reported (not the same as 0). */
+	achieved: number | null;
+}
+
+/** One KPI of an activity's own, for the Donor report (TRAN-284); achieved is the activity's value. */
+export interface ActivityOwnKpi extends ReportKpi {
+	activityId: string;
+}
+
+/** Where a KPI of an activity is held: its action, programme or project, or the activity itself. */
+export type KpiLevel = "action" | "programme" | "project" | "activity";
+
+/**
+ * A KPI of an activity for the Climate action report (TRAN-283): the KPIs of its action, programme
+ * and project (the same set TRAN-280 uses for the status) and its own. `achieved` is the activity's
+ * own value; `parentTotal` (parent KPIs only) the total of all the parent's validated activities.
+ */
+export interface ActivityReportKpi extends ReportKpi {
+	level: KpiLevel;
+	own: boolean;
+	parentTotal: number | null;
+}
+
+/** The achieved value of a parent KPI in the Climate action report, under the rule in use. */
+export const reportAchieved = (kpi: ActivityReportKpi, rule: ParentKpiRule): number | null =>
+	!kpi.own && rule === ParentKpiRule.PARENT_TOTAL ? kpi.parentTotal : kpi.achieved;
+
+/** The KPIs shown in the Climate action report for an activity: parent KPIs are left out under rule C. */
+export const reportKpis = (kpis: ActivityReportKpi[], rule: ParentKpiRule): ActivityReportKpi[] =>
+	rule === ParentKpiRule.OWN_ONLY ? kpis.filter((kpi) => kpi.own) : kpis;
+
 /** Status overall and for each type of KPI. KPIs without a type count only in the overall status. */
 export interface KpiProgress {
 	overall: KpiProgressStatus;

@@ -15,7 +15,15 @@ import { plainToClass } from "class-transformer";
 import { DataResponseMessageDto } from "../dtos/data.response.message";
 import { PayloadValidator } from "../validation/payload.validator";
 import { KpiType } from "../enums/kpi.enum";
-import { ActivityKpiProgress, ActivityKpiValue, activityKpiProgress } from "../util/kpiProgress.util";
+import {
+	ActivityKpiProgress,
+	ActivityKpiValue,
+	ActivityOwnKpi,
+	ActivityReportKpi,
+	KpiLevel,
+	ReportKpi,
+	activityKpiProgress,
+} from "../util/kpiProgress.util";
 
 @Injectable()
 export class KpiService {
@@ -333,16 +341,47 @@ export class KpiService {
 		const ids = [...new Set((activityIds ?? []).filter((id) => !!id))];
 		if (ids.length === 0) return [];
 
-		// One join per owner (the activity, then each level of its path), so each can use an
-		// equality join; a KPI has one creator type, so it is found once per activity.
-		const rows: {
+		const rows = await this.loadActivityKpiRows(ids);
+		const kpisByActivity = new Map<string, ActivityKpiValue[]>(ids.map((id) => [id, []]));
+		for (const row of rows) {
+			kpisByActivity.get(row.activityId)?.push({
+				kpiType: row.kpiType,
+				expected: Number(row.expected),
+				achieved: this.decimal(row.achieved),
+				own: row.creatorType === EntityType.ACTIVITY,
+				parentTotal: this.decimal(row.parentTotal),
+			});
+		}
+		return ids.map((id) => activityKpiProgress(id, kpisByActivity.get(id)));
+	}
+
+	private decimal(value: string | number | null | undefined): number | null {
+		return value === null || value === undefined ? null : Number(value);
+	}
+
+	// The KPIs of each activity: its own and those of its action, programme and project (its path),
+	// with its achieved value for each and, for parent KPIs, the total achieved by all the parent's
+	// validated activities. One join per owner (the activity, then each level of its path), so each
+	// can use an equality join; a KPI has one creator type, so it is found once per activity. Ordered
+	// by activity, then action, programme, project and the activity's own, then KPI id. Shared by the
+	// status (TRAN-280) and the Climate action report (TRAN-283), so both use the same set.
+	private async loadActivityKpiRows(ids: string[]): Promise<
+		{
 			activityId: string;
 			creatorType: string;
+			kpiId: number;
+			name: string;
+			kpiUnit: string;
 			kpiType: KpiType | null;
+			baseline: string | null;
 			expected: string;
+			targetDescription: string | null;
 			achieved: string | null;
 			parentTotal: string | null;
-		}[] = await this.kpiRepo.query(
+		}[]
+	> {
+		const columns = `k."kpiId", k."creatorType", k."kpiType", k."expected", k."name", k."kpiUnit", k."baseline", k."targetDescription"`;
+		return this.kpiRepo.query(
 			`
 			WITH a AS (
 				SELECT "activityId",
@@ -353,20 +392,20 @@ export class KpiService {
 				WHERE "activityId" = ANY($1)
 			),
 			ak AS (
-				SELECT a."activityId", k."kpiId", k."creatorType", k."kpiType", k."expected"
+				SELECT a."activityId", ${columns}, 4 AS "level"
 				FROM a JOIN kpi k ON k."creatorType" = $2 AND k."creatorId" = a."activityId"
 				UNION ALL
-				SELECT a."activityId", k."kpiId", k."creatorType", k."kpiType", k."expected"
+				SELECT a."activityId", ${columns}, 1 AS "level"
 				FROM a JOIN kpi k ON k."creatorType" = $3 AND k."creatorId" = a."actionId"
 				UNION ALL
-				SELECT a."activityId", k."kpiId", k."creatorType", k."kpiType", k."expected"
+				SELECT a."activityId", ${columns}, 2 AS "level"
 				FROM a JOIN kpi k ON k."creatorType" = $4 AND k."creatorId" = a."programmeId"
 				UNION ALL
-				SELECT a."activityId", k."kpiId", k."creatorType", k."kpiType", k."expected"
+				SELECT a."activityId", ${columns}, 3 AS "level"
 				FROM a JOIN kpi k ON k."creatorType" = $5 AND k."creatorId" = a."projectId"
 			)
-			SELECT ak."activityId", ak."creatorType", ak."kpiType", ak."expected", ach."achieved",
-				total."parentTotal"
+			SELECT ak."activityId", ak."creatorType", ak."kpiId", ak."kpiType", ak."expected", ak."name",
+				ak."kpiUnit", ak."baseline", ak."targetDescription", ach."achieved", total."parentTotal"
 			FROM ak
 			LEFT JOIN achievement ach ON ach."activityId" = ak."activityId" AND ach."kpiId" = ak."kpiId"
 			LEFT JOIN (
@@ -376,22 +415,166 @@ export class KpiService {
 				WHERE pa."kpiId" IN (SELECT "kpiId" FROM ak WHERE "creatorType" <> $2)
 				GROUP BY pa."kpiId"
 			) total ON total."kpiId" = ak."kpiId" AND ak."creatorType" <> $2
+			ORDER BY ak."activityId", ak."level", ak."kpiId"
 			`,
 			[ids, EntityType.ACTIVITY, EntityType.ACTION, EntityType.PROGRAMME, EntityType.PROJECT]
 		);
+	}
 
-		const kpisByActivity = new Map<string, ActivityKpiValue[]>(ids.map((id) => [id, []]));
-		for (const row of rows) {
-			kpisByActivity.get(row.activityId)?.push({
-				kpiType: row.kpiType,
+	//MARK: KPIs of activities for the Climate action report
+	// Each given activity's own KPIs and those of its action, programme and project, with all their
+	// fields (TRAN-283). `achieved` is the activity's own value; how a parent KPI's value is shown is
+	// decided by the caller from PARENT_KPI_RULE (reportAchieved). An activity with none gets an empty
+	// list. The caller chooses the activities (e.g. validated ones only, as the report rows are).
+	async getActivityKpisForReport(activityIds: string[]): Promise<Map<string, ActivityReportKpi[]>> {
+		const ids = [...new Set((activityIds ?? []).filter((id) => !!id))];
+		const result = new Map<string, ActivityReportKpi[]>(ids.map((id) => [id, []]));
+		if (ids.length === 0) return result;
+
+		const levels: Record<string, KpiLevel> = {
+			[EntityType.ACTIVITY]: "activity",
+			[EntityType.ACTION]: "action",
+			[EntityType.PROGRAMME]: "programme",
+			[EntityType.PROJECT]: "project",
+		};
+		for (const row of await this.loadActivityKpiRows(ids)) {
+			result.get(row.activityId)?.push({
+				kpiId: row.kpiId,
+				name: row.name,
+				unit: row.kpiUnit,
+				kpiType: row.kpiType ?? null,
+				baseline: this.decimal(row.baseline),
 				expected: Number(row.expected),
-				achieved: row.achieved === null || row.achieved === undefined ? null : Number(row.achieved),
+				targetDescription: row.targetDescription ?? null,
+				achieved: this.decimal(row.achieved),
+				level: levels[row.creatorType],
 				own: row.creatorType === EntityType.ACTIVITY,
-				parentTotal:
-					row.parentTotal === null || row.parentTotal === undefined ? null : Number(row.parentTotal),
+				parentTotal: this.decimal(row.parentTotal),
 			});
 		}
-		return ids.map((id) => activityKpiProgress(id, kpisByActivity.get(id)));
+		return result;
+	}
+
+	//MARK: KPIs of actions for the Climate action report
+	// Each given action's own KPIs with all their fields (TRAN-283). `achieved` is the total of the
+	// achieved values of the action's activities listed for it (the ones in the report's sector scope),
+	// or null when none of them has one (not the same as 0). An action with none gets an empty list.
+	async getActionKpisForReport(
+		actions: { actionId: string; activityIds: string[] }[]
+	): Promise<Map<string, ReportKpi[]>> {
+		const ids = [...new Set((actions ?? []).map((action) => action.actionId).filter((id) => !!id))];
+		const result = new Map<string, ReportKpi[]>(ids.map((id) => [id, []]));
+		if (ids.length === 0) return result;
+
+		const kpis: {
+			creatorId: string;
+			kpiId: number;
+			name: string;
+			kpiUnit: string;
+			kpiType: KpiType | null;
+			baseline: string | null;
+			expected: string;
+			targetDescription: string | null;
+		}[] = await this.kpiRepo.query(
+			`
+			SELECT k."creatorId", k."kpiId", k."name", k."kpiUnit", k."kpiType", k."baseline", k."expected",
+				k."targetDescription"
+			FROM kpi k
+			WHERE k."creatorType" = $1 AND k."creatorId" = ANY($2)
+			ORDER BY k."creatorId", k."kpiId"
+			`,
+			[EntityType.ACTION, ids]
+		);
+		if (kpis.length === 0) return result;
+
+		// Only the achievements of the listed activities are read (not those of other or unvalidated
+		// activities), and grouped by KPI, so each KPI looks only at its own values.
+		const activityIds = [...new Set(actions.flatMap((action) => action.activityIds ?? []))];
+		const byKpi = new Map<number, { activityId: string; achieved: string }[]>();
+		if (activityIds.length > 0) {
+			const achievements: { kpiId: number; activityId: string; achieved: string }[] = await this.kpiRepo.query(
+				`
+				SELECT ach."kpiId", ach."activityId", ach."achieved"
+				FROM achievement ach
+				WHERE ach."kpiId" = ANY($1) AND ach."activityId" = ANY($2) AND ach."achieved" IS NOT NULL
+				`,
+				[kpis.map((kpi) => kpi.kpiId), activityIds]
+			);
+			for (const a of achievements) {
+				if (!byKpi.has(a.kpiId)) byKpi.set(a.kpiId, []);
+				byKpi.get(a.kpiId).push(a);
+			}
+		}
+		const activitiesOf = new Map(actions.map((action) => [action.actionId, new Set(action.activityIds)]));
+		for (const kpi of kpis) {
+			// an action's KPI counts only the activities listed for that action
+			const scope = activitiesOf.get(kpi.creatorId) ?? new Set<string>();
+			const values = (byKpi.get(kpi.kpiId) ?? []).filter((a) => scope.has(a.activityId));
+			result.get(kpi.creatorId)?.push({
+				kpiId: kpi.kpiId,
+				name: kpi.name,
+				unit: kpi.kpiUnit,
+				kpiType: kpi.kpiType ?? null,
+				baseline: this.decimal(kpi.baseline),
+				expected: Number(kpi.expected),
+				targetDescription: kpi.targetDescription ?? null,
+				achieved:
+					values.length === 0
+						? null
+						: Math.round((values.reduce((sum, a) => sum + Number(a.achieved), 0) + Number.EPSILON) * 100) / 100,
+			});
+		}
+		return result;
+	}
+
+	//MARK: Own KPIs of activities
+	// The KPIs created on each of the given activities themselves (not those of its action,
+	// programme or project), with their fields and the activity's achieved value (TRAN-284, Donor
+	// report). An activity with none gets an empty list. Ordered by KPI id. The caller chooses the
+	// activities (e.g. validated ones only, as the report rows are): this does not check whether an
+	// activity is validated, as getActivityKpiProgress does not.
+	async getOwnKpisOfActivities(activityIds: string[]): Promise<Map<string, ActivityOwnKpi[]>> {
+		const ids = [...new Set((activityIds ?? []).filter((id) => !!id))];
+		const result = new Map<string, ActivityOwnKpi[]>(ids.map((id) => [id, []]));
+		if (ids.length === 0) return result;
+
+		const rows: {
+			activityId: string;
+			kpiId: number;
+			name: string;
+			kpiUnit: string;
+			kpiType: KpiType | null;
+			baseline: string | null;
+			expected: string;
+			targetDescription: string | null;
+			achieved: string | null;
+		}[] = await this.kpiRepo.query(
+			`
+			SELECT k."creatorId" AS "activityId", k."kpiId", k."name", k."kpiUnit", k."kpiType", k."baseline",
+				k."expected", k."targetDescription", ach."achieved"
+			FROM kpi k
+			LEFT JOIN achievement ach ON ach."activityId" = k."creatorId" AND ach."kpiId" = k."kpiId"
+			WHERE k."creatorType" = $1 AND k."creatorId" = ANY($2)
+			ORDER BY k."creatorId", k."kpiId"
+			`,
+			[EntityType.ACTIVITY, ids]
+		);
+		const number = (value: string | number | null | undefined) =>
+			value === null || value === undefined ? null : Number(value);
+		for (const row of rows) {
+			result.get(row.activityId)?.push({
+				activityId: row.activityId,
+				kpiId: row.kpiId,
+				name: row.name,
+				unit: row.kpiUnit,
+				kpiType: row.kpiType ?? null,
+				baseline: number(row.baseline),
+				expected: Number(row.expected),
+				targetDescription: row.targetDescription ?? null,
+				achieved: number(row.achieved),
+			});
+		}
+		return result;
 	}
 
 	async findActionById(actionId: string) {

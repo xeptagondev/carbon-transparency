@@ -84,6 +84,14 @@ const ClimateActionTab = () => {
 
   // Chart series
 
+  /** A known status keeps the colour at its position; any other one takes the next spare colour. */
+  const statusColor = (status: string, knownStatuses: string[], extraIndex: number): string => {
+    const known = knownStatuses.indexOf(status);
+    if (known >= 0) return climateActionColors.status[known];
+    const spare = climateActionColors.statusOther;
+    return spare[extraIndex % spare.length];
+  };
+
   /** One series per status: the known statuses in their usual order, then any other the data holds. */
   const statusSeries = (
     rows: Record<string, number>[],
@@ -101,9 +109,8 @@ const ClimateActionTab = () => {
         name: statusLabel(status),
         data: rows.map((row) => row[status] ?? 0),
       })),
-      colors: statuses.map(
-        (_status, index) =>
-          climateActionColors.status[Math.min(index, climateActionColors.status.length - 1)]
+      colors: statuses.map((status) =>
+        statusColor(status, knownStatuses, statuses.indexOf(status) - knownStatuses.length)
       ),
     };
   };
@@ -330,6 +337,7 @@ const ClimateActionTab = () => {
                 <ApexChart
                   id="climate_action_top_actions"
                   horizontal
+                  wrapTooltip
                   height={Math.max(320, data.topActionsByActivities.length * 40 + 60)}
                   categories={data.topActionsByActivities.map((entry) => entry.title)}
                   fullLabels={data.topActionsByActivities.map((entry) => entry.title)}

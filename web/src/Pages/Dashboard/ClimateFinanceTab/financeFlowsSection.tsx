@@ -92,13 +92,13 @@ const FinanceFlowsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
             labelsOutside
             noDataText={noData}
             valueFormatter={formatChartAmount}
-            labelFormatter={(value, _series, index) =>
+            labelFormatter={(value, index) =>
               value > 0
                 ? `${formatChartAmount(value)} (${formatPercent(pipeline[index]?.percent)})`
                 : ''
             }
             // One short line each (the tooltip shows HTML; only amounts and translated texts go in)
-            tooltipFormatter={(value, _series, index) =>
+            tooltipFormatter={(value, index) =>
               [
                 `${amount(value)} (${formatPercent(pipeline[index]?.percent)})`,
                 `${t('dashboard:international')}: ${amount(pipeline[index]?.international ?? 0)}`,

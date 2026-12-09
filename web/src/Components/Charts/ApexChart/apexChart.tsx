@@ -23,9 +23,9 @@ interface Props {
   /** Formats the value axis; also the bar labels and tooltip unless they have their own formatter. */
   valueFormatter?: (value: number) => string;
   /** Text of a bar's label; an empty text hides it. */
-  labelFormatter?: (value: number, seriesIndex: number, dataPointIndex: number) => string;
+  labelFormatter?: (value: number, dataPointIndex: number) => string;
   /** Text of the tooltip line of a bar. */
-  tooltipFormatter?: (value: number, seriesIndex: number, dataPointIndex: number) => string;
+  tooltipFormatter?: (value: number, dataPointIndex: number) => string;
   /** Bar labels; on by default except on stacked charts. */
   showDataLabels?: boolean;
   /** Column charts: the label above the bar instead of inside it (for narrow or short bars). */
@@ -259,7 +259,7 @@ const ApexChart: React.FC<Props> = ({
                 formatter: (value: number, opts: any) => {
                   const actual = valueOf(opts?.seriesIndex, opts?.dataPointIndex);
                   return labelFormatter
-                    ? labelFormatter(actual, opts.seriesIndex, opts.dataPointIndex)
+                    ? labelFormatter(actual, opts.dataPointIndex)
                     : valueFormatter
                     ? valueFormatter(actual)
                     : String(value);
@@ -307,7 +307,7 @@ const ApexChart: React.FC<Props> = ({
                 y: {
                   formatter: (value: number, opts: any) =>
                     tooltipFormatter
-                      ? tooltipFormatter(value, opts?.seriesIndex, opts?.dataPointIndex)
+                      ? tooltipFormatter(value, opts?.dataPointIndex)
                       : (valueFormatter as (value: number) => string)(value),
                 },
               }

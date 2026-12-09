@@ -15,7 +15,11 @@ describe("GeneralReportExportService (TRAN-282)", () => {
 	let service: GeneralReportExportService;
 	let reports: { assertAccess: jest.Mock; getActionRows: jest.Mock; getActivityRows: jest.Mock };
 	let dataExport: { generateReportWorkbook: jest.Mock };
-	let kpis: { getOwnKpisOfActivities: jest.Mock };
+	let kpis: {
+		getOwnKpisOfActivities: jest.Mock;
+		getActionKpisForReport: jest.Mock;
+		getActivityKpisForReport: jest.Mock;
+	};
 
 	const user = (role: Role, sector: Sector[] | null) => Object.assign(new User(), { role, sector });
 
@@ -25,7 +29,11 @@ describe("GeneralReportExportService (TRAN-282)", () => {
 			getActionRows: jest.fn().mockResolvedValue([]),
 			getActivityRows: jest.fn().mockResolvedValue([]),
 		};
-		kpis = { getOwnKpisOfActivities: jest.fn().mockResolvedValue(new Map()) };
+		kpis = {
+			getOwnKpisOfActivities: jest.fn().mockResolvedValue(new Map()),
+			getActionKpisForReport: jest.fn().mockResolvedValue(new Map()),
+			getActivityKpisForReport: jest.fn().mockResolvedValue(new Map()),
+		};
 		dataExport = { generateReportWorkbook: jest.fn().mockResolvedValue({ url: "u", outputFileName: "f" }) };
 		const module: TestingModule = await Test.createTestingModule({
 			providers: [
@@ -95,7 +103,7 @@ describe("GeneralReportExportService (TRAN-282)", () => {
 		expect(sheets[0].lines[1]).toMatch(/\|2026-12-10\]$/);
 	});
 
-	it("access is checked first; the other reports are not available yet", async () => {
+	it("access is checked first", async () => {
 		reports.assertAccess.mockImplementation(() => {
 			throw new HttpException("generalReport.reportNotAllowed", 403);
 		});
@@ -103,10 +111,52 @@ describe("GeneralReportExportService (TRAN-282)", () => {
 			service.export(GeneralReport.DONOR, {}, user(Role.GovernmentUser, [Sector.Energy]))
 		).rejects.toThrow("generalReport.reportNotAllowed");
 		reports.assertAccess.mockReset();
-		await expect(service.export(GeneralReport.CLIMATE_ACTION, {}, user(Role.Root, null))).rejects.toThrow(
-			"generalReport.reportNotAvailable"
-		);
 		expect(reports.getActionRows).not.toHaveBeenCalled();
+	});
+
+	describe("Climate action report (TRAN-283)", () => {
+		it("both tables from the action and activity rows, with their KPIs, and no currency line", async () => {
+			const root = user(Role.Root, null);
+			const entities = { nationalImplementingEntities: [], internationalImplementingEntities: [] };
+			reports.getActionRows.mockResolvedValue([
+				{ actionId: "A1", activityIds: ["T1", "T2"], natAnchor: [], policyReference: [], contributionToSdgs: [], ...entities },
+			]);
+			reports.getActivityRows.mockResolvedValue([
+				{ activityId: "T1", nationalImplementingEntity: [], internationalImplementingEntity: [], recipientEntities: [] },
+				{ activityId: "T2", nationalImplementingEntity: [], internationalImplementingEntity: [], recipientEntities: [] },
+			]);
+			const result = await service.export(
+				GeneralReport.CLIMATE_ACTION,
+				{ currency: "VUV" as never, internationalSource: "GCF", types: ["Mitigation"] as never },
+				root
+			);
+			expect(result).toEqual({ url: "u", outputFileName: "f" });
+			const filter = { currency: "VUV", internationalSource: undefined, types: ["Mitigation"] };
+			expect(reports.getActionRows).toHaveBeenCalledWith(GeneralReport.CLIMATE_ACTION, filter, root);
+			expect(reports.getActivityRows).toHaveBeenCalledWith(GeneralReport.CLIMATE_ACTION, filter, root);
+			expect(kpis.getActionKpisForReport).toHaveBeenCalledWith([{ actionId: "A1", activityIds: ["T1", "T2"] }]);
+			expect(kpis.getActivityKpisForReport).toHaveBeenCalledWith(["T1", "T2"]);
+			const [sheets, fileName] = dataExport.generateReportWorkbook.mock.calls[0];
+			expect(fileName).toBe("generalReport.climateAction.fileName");
+			expect(sheets.map((s) => s.name)).toEqual([
+				"generalReport.climateAction.table1Sheet",
+				"generalReport.climateAction.table2Sheet",
+			]);
+			for (const sheet of sheets) {
+				expect(sheet.lines.join("|")).not.toContain("currencyLine");
+				expect(sheet.lines[sheet.lines.length - 1]).toMatch(
+					/^generalReport\.climateAction\.filterLine\[Mitigation\|generalReport\.all\|\d{4}-\d{2}-\d{2}\]$/
+				);
+			}
+			expect(sheets[1].lines).toContain("generalReport.climateAction.parentKpiNote.activityValue");
+		});
+
+		it("a restricted user gets their sectors, and the same access check as the data", async () => {
+			await service.export(GeneralReport.CLIMATE_ACTION, {}, user(Role.GovernmentUser, [Sector.Energy]));
+			expect(reports.assertAccess).toHaveBeenCalledWith(GeneralReport.CLIMATE_ACTION, expect.anything());
+			const [sheets] = dataExport.generateReportWorkbook.mock.calls[0];
+			expect(sheets[0].lines[2]).toMatch(/^generalReport\.climateAction\.filterLine\[generalReport\.all\|Energy\|/);
+		});
 	});
 
 	describe("Donor report (TRAN-284)", () => {

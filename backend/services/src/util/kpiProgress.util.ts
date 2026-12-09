@@ -33,7 +33,10 @@ export const NO_OWN_KPIS_STATUS = KpiProgressStatus.NO_KPIS;
 
 /**
  * How a KPI of the activity's action, programme or project counts towards the activity's status.
- * Open question for the client: see TRAN-280.
+ * Rule A is live (agreed 2026-12-03). The client is asked again on 2026-12-10 whether it stays (see
+ * TRAN-280); until they answer, A is the rule. B and C are ready to switch to, with one caveat for B:
+ * its parent total adds up all the parent's validated activities, whatever the user's sectors, so a
+ * sector-restricted user's status could include other sectors' achievements.
  */
 export enum ParentKpiRule {
 	/** A: the activity's own achieved value against the parent's full target (rule agreed 2026-12-03). */
@@ -44,7 +47,7 @@ export enum ParentKpiRule {
 	OWN_ONLY = "ownOnly",
 }
 
-/** The one setting to change when the client answers; the reports and dashboard follow it. */
+/** The rule in use (A). The one setting to change if the client answers differently; the reports and dashboard follow it. */
 export const PARENT_KPI_RULE: ParentKpiRule = ParentKpiRule.ACTIVITY_VALUE;
 
 /** The KPIs that count towards the status of all the activity's KPIs, under the given rule. */

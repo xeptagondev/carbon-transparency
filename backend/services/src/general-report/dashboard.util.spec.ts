@@ -110,31 +110,47 @@ describe("percentOf", () => {
 
 describe("buildOverview", () => {
 	const actions = [
-		action("A1", { activityCount: 3, status: ActionStatus.INFORMATION_NOT_AVAILABLE }),
+		// activityCount (every status) is not what the Overview counts: it counts the activity rows.
+		action("A1", { activityCount: 9, status: ActionStatus.INFORMATION_NOT_AVAILABLE }),
 		action("A2", {
-			activityCount: 0,
+			activityCount: 4, // only Completed activities, which are not in the rows
 			programmeCount: 1,
 			type: ActionType.LOSS_AND_DAMAGE,
 			sector: Sector.Health,
 		}),
 		action("A3"),
-		...Array.from({ length: 11 }, (_, i) => action(`B${String(i).padStart(2, "0")}`, { activityCount: i + 1 })),
+		...Array.from({ length: 11 }, (_, i) => action(`B${String(i).padStart(2, "0")}`)),
 	];
 	const activities = [
 		activity("T1"),
 		activity("T2", { status: ActivityStatus.INFORMATION_NOT_AVAILABLE, meansOfImplementation: null }),
 		activity("T3", { actionId: null, type: null, sector: null }),
+		activity("T4"),
+		// B00 has 1 activity, B01 has 2, ... B10 has 11
+		...Array.from({ length: 11 }, (_, i) =>
+			Array.from({ length: i + 1 }, (_, n) =>
+				activity(`B${String(i).padStart(2, "0")}-${n}`, { actionId: `B${String(i).padStart(2, "0")}` })
+			)
+		).flat(),
 	];
 	const overview = buildOverview(actions, activities);
 
 	it("totals, and by sector split by status, with Information not available and not entered apart", () => {
-		expect(overview.totals).toEqual({ actions: 14, activities: 3 });
+		expect(overview.totals).toEqual({ actions: 14, activities: 70 });
 		const energy = overview.bySector.find((s) => s.sector === Sector.Energy);
-		expect(energy.actions).toEqual({ [ActionStatus.PLANNED]: 12, [ActionStatus.INFORMATION_NOT_AVAILABLE]: 1 });
-		expect(energy.activities).toEqual({
-			[ActivityStatus.ONGOING]: 1,
+		// every status is listed, including "Information not available", also when it is 0
+		expect(energy.actions).toEqual({
+			[ActionStatus.PLANNED]: 12,
+			[ActionStatus.ADOPTED]: 0,
+			[ActionStatus.IMPLEMENTED]: 0,
+			[ActionStatus.INFORMATION_NOT_AVAILABLE]: 1,
+		});
+		expect(energy.activities).toMatchObject({
+			[ActivityStatus.ONGOING]: 68,
+			[ActivityStatus.PLANNED]: 0,
 			[ActivityStatus.INFORMATION_NOT_AVAILABLE]: 1,
 		});
+		expect(Object.keys(energy.activities).sort()).toEqual(Object.values(ActivityStatus).sort());
 		expect(overview.bySector.map((s) => s.sector).pop()).toBe(DashboardGroup.NOT_ENTERED);
 	});
 
@@ -167,7 +183,7 @@ describe("buildOverview", () => {
 
 	it("activities by means of implementation, empty as not entered", () => {
 		const means = overview.activitiesByMeansOfImplementation;
-		expect(means.find((m) => m.meansOfImplementation === ImpleMeans.FINANCE).activities).toBe(2);
+		expect(means.find((m) => m.meansOfImplementation === ImpleMeans.FINANCE).activities).toBe(69);
 		expect(means[means.length - 1]).toEqual({
 			meansOfImplementation: DashboardGroup.NOT_ENTERED,
 			activities: 1,

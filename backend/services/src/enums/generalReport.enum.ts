@@ -9,14 +9,24 @@ export enum GeneralReport {
 
 /**
  * Activity statuses each report (and its dashboard figures) covers; null = every status. The Climate
- * action and Donor reports cover "planned, ongoing and pipeline projects" (workbook). Completed
- * activities wait for the client's answer: add ActivityStatus.COMPLETED to both once it is confirmed.
- * This is the one setting for the reports (TRAN-283, TRAN-284) and the dashboard (TRAN-286).
+ * action and Donor reports cover "planned, ongoing and pipeline projects" (workbook); activities
+ * whose status is "Information not available" are kept so that the dashboard can count them in their
+ * own group. Completed activities wait for the client's answer: add ActivityStatus.COMPLETED to both
+ * once it is confirmed. This is the one setting for the reports (TRAN-283, TRAN-284) and the
+ * dashboard (TRAN-286).
  */
 export const REPORT_ACTIVITY_STATUSES: Record<GeneralReport, ActivityStatus[] | null> = {
 	[GeneralReport.CLIMATE_FINANCE]: null,
-	[GeneralReport.CLIMATE_ACTION]: [ActivityStatus.PLANNED, ActivityStatus.ONGOING],
-	[GeneralReport.DONOR]: [ActivityStatus.PLANNED, ActivityStatus.ONGOING],
+	[GeneralReport.CLIMATE_ACTION]: [
+		ActivityStatus.PLANNED,
+		ActivityStatus.ONGOING,
+		ActivityStatus.INFORMATION_NOT_AVAILABLE,
+	],
+	[GeneralReport.DONOR]: [
+		ActivityStatus.PLANNED,
+		ActivityStatus.ONGOING,
+		ActivityStatus.INFORMATION_NOT_AVAILABLE,
+	],
 };
 
 /** Currency of the amounts in the General reports. */

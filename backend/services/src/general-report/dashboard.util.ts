@@ -1,4 +1,4 @@
-import { ActionType } from "../enums/action.enum";
+import { ActionStatus, ActionType } from "../enums/action.enum";
 import { ActivityStatus, ImpleMeans } from "../enums/activity.enum";
 import { RECEIVED_INSTRUMENT_COLUMNS } from "../enums/generalReport.enum";
 import { KpiProgressStatus, KpiType } from "../enums/kpi.enum";
@@ -91,10 +91,20 @@ const activityTypes = (activities: ActivityReportRow[]) => {
 
 // MARK: Overview
 
+/**
+ * Activities are the report's population (its statuses), so every activity figure here comes from
+ * the same rows; the actions' own activity counts (every status) are not used.
+ */
 export const buildOverview = (actions: ActionReportRow[], activities: ActivityReportRow[]): OverviewData => {
+	const zeros = (statuses: string[]) => Object.fromEntries(statuses.map((status) => [status, 0]));
 	const sectors = new Map<string, { actions: Record<string, number>; activities: Record<string, number> }>();
 	const sectorEntry = (sector: string) => {
-		if (!sectors.has(sector)) sectors.set(sector, { actions: {}, activities: {} });
+		if (!sectors.has(sector)) {
+			sectors.set(sector, {
+				actions: zeros(Object.values(ActionStatus)),
+				activities: zeros(Object.values(ActivityStatus)),
+			});
+		}
 		return sectors.get(sector);
 	};
 	for (const action of actions) {
@@ -106,10 +116,18 @@ export const buildOverview = (actions: ActionReportRow[], activities: ActivityRe
 		counts[activity.status] = (counts[activity.status] ?? 0) + 1;
 	}
 
+	const activitiesOfAction = new Map<string, number>();
+	for (const activity of activities) {
+		if (activity.actionId) {
+			activitiesOfAction.set(activity.actionId, (activitiesOfAction.get(activity.actionId) ?? 0) + 1);
+		}
+	}
+	const activityCountOf = (action: ActionReportRow) => activitiesOfAction.get(action.actionId) ?? 0;
+
 	const types = [...Object.values(ActionType), DashboardGroup.NOT_LINKED] as string[];
 	const activitiesByType = new Map(activityTypes(activities).map((entry) => [entry.type, entry.activities]));
 
-	const withoutActivities = actions.filter((action) => action.activityCount === 0);
+	const withoutActivities = actions.filter((action) => activityCountOf(action) === 0);
 
 	return {
 		totals: { actions: actions.length, activities: activities.length },
@@ -123,12 +141,12 @@ export const buildOverview = (actions: ActionReportRow[], activities: ActivityRe
 		})),
 		actionsWithoutActivities: { count: withoutActivities.length, actions: withoutActivities.map(listItem) },
 		topActionsByActivities: actions
-			.filter((action) => action.activityCount > 0)
-			.sort((a, b) => b.activityCount - a.activityCount || a.actionId.localeCompare(b.actionId))
+			.filter((action) => activityCountOf(action) > 0)
+			.sort((a, b) => activityCountOf(b) - activityCountOf(a) || a.actionId.localeCompare(b.actionId))
 			.slice(0, 10)
-			.map((action) => ({ actionId: action.actionId, title: action.title, activities: action.activityCount })),
+			.map((action) => ({ actionId: action.actionId, title: action.title, activities: activityCountOf(action) })),
 		actionsWithoutChildren: actions
-			.filter((action) => action.programmeCount + action.projectCount + action.activityCount === 0)
+			.filter((action) => action.programmeCount + action.projectCount + activityCountOf(action) === 0)
 			.map(listItem),
 		activitiesByMeansOfImplementation: meansOfImplementation(activities),
 	};

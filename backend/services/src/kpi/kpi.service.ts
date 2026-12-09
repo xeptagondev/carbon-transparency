@@ -325,10 +325,10 @@ export class KpiService {
 	//MARK: KPI progress of activities
 	// Target met / Underway / No progress / No KPIs for each given activity (TRAN-280), from the
 	// KPIs of its action, programme and project (its path) and its own KPIs, with its achieved
-	// values. How a parent KPI counts is set by PARENT_KPI_RULE (kpiProgress.util.ts; open question
-	// to the client, TRAN-280); each parent KPI comes with the total achieved by all its validated
-	// activities for rule B (the parent's whole total, whatever the user's sectors). The caller
-	// chooses the activities (e.g. validated ones only).
+	// values. How a parent KPI counts is set by PARENT_KPI_RULE (kpiProgress.util.ts; rule A is live,
+	// the client is asked again on 2026-12-10); each parent KPI comes with the total achieved by all
+	// its validated activities for rule B (the parent's whole total, whatever the user's sectors).
+	// The caller chooses the activities (e.g. validated ones only).
 	async getActivityKpiProgress(activityIds: string[]): Promise<ActivityKpiProgress[]> {
 		const ids = [...new Set((activityIds ?? []).filter((id) => !!id))];
 		if (ids.length === 0) return [];

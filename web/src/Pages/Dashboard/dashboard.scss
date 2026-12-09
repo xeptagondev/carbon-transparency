@@ -114,6 +114,30 @@
         }
     }
 }
+
+// KPI progress charts on the Climate action tab (TRAN-289)
+
+.dashboard-page.climate-action-tab {
+    .dashboard-section-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #615d67;
+        margin: 10px 0 20px;
+    }
+
+    .chart-note {
+        margin-top: 15px;
+        color: #8c8c8c;
+        font-size: 12px;
+        white-space: normal;
+    }
+
+    // Cards side by side take the height of the taller one (the card keeps its 30px bottom margin).
+    .kpi-progress-row .ant-col > .chart-section-card {
+        height: calc(100% - 30px);
+    }
+}
+
 // Climate finance tab (TRAN-288)
 
 .dashboard-page.climate-finance-tab {

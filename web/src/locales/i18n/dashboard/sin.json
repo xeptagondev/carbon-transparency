@@ -102,5 +102,16 @@
     "gapsRankTitle": "Gap by sector, largest first ({{currency}})",
     "gapsRankDescription": "The gap of each sector affected, largest first, labelled with the share of the support needed that is received and committed.",
     "gapsRankLabel": "{{percent}} received and committed",
-    "gapsRankNote": "Each bar shows the gap and, in brackets, the share of the support needed that is received and committed."
+    "gapsRankNote": "Each bar shows the gap and, in brackets, the share of the support needed that is received and committed.",
+    "sectionKpiProgress": "KPI progress",
+    "kpiTargetMet": "Target met",
+    "kpiUnderway": "Underway",
+    "kpiNoProgress": "No progress",
+    "kpiDonutTitle": "Activities by KPI progress",
+    "kpiDonutDescription": "The number of activities with the target met, underway and no progress. Target met: every KPI of the activity has the achieved value equal to or above its expected (target) value. No progress: no KPI of the activity has an achieved value above its baseline value, or the achieved value is blank. Underway: all other activities. Activities without KPIs are not counted.",
+    "kpiDonutNote": "Activities without KPIs are not included in these charts: {{count}}",
+    "kpiByTypeTitle": "Activities by KPI progress and type of KPI",
+    "kpiByTypeDescription": "The number of activities with the target met, underway and no progress, for each type of KPI (Output, Outcome, Impact). Only the KPIs of that type are taken into account, and an activity with KPIs of several types is counted under each of them, so the columns can add up to more than the number of activities.",
+    "kpiBySectorTitle": "Activities by KPI progress and sector",
+    "kpiBySectorDescription": "The number of activities with the target met, underway and no progress, for each sector affected."
 }

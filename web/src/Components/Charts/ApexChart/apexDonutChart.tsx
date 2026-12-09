@@ -12,6 +12,8 @@ interface Props {
   colors?: string[];
   /** Formats an amount in the legend, the tooltip and the centre. */
   valueFormatter: (value: number) => string;
+  /** Write the slice's value on the slice instead of its % (the % stays in the tooltip). */
+  valueOnSlices?: boolean;
 }
 
 /** A donut with each slice's amount and % in the legend and the total in the centre. */
@@ -24,6 +26,7 @@ const ApexDonutChart: React.FC<Props> = ({
   height = 340,
   colors,
   valueFormatter,
+  valueOnSlices = false,
 }) => {
   const total = values.reduce((sum, value) => sum + value, 0);
 
@@ -48,7 +51,10 @@ const ApexDonutChart: React.FC<Props> = ({
         colors,
         dataLabels: {
           enabled: true,
-          formatter: (_value: number, opts: any) => percentOf(values[opts.seriesIndex] ?? 0),
+          formatter: (_value: number, opts: any) => {
+            const slice = values[opts.seriesIndex] ?? 0;
+            return valueOnSlices ? valueFormatter(slice) : percentOf(slice);
+          },
         },
         tooltip: {
           y: { formatter: (value: number) => `${valueFormatter(value)} (${percentOf(value)})` },

@@ -4,15 +4,18 @@ import { InfoCircleOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import ChartInformation from '../../../Components/Popups/chartInformation';
 import ApexChart from '../../../Components/Charts/ApexChart/apexChart';
+import ApexDonutChart from '../../../Components/Charts/ApexChart/apexDonutChart';
 import LayoutTable from '../../../Components/common/Table/layout.table';
 import { useConnection } from '../../../Context/ConnectionContext/connectionContext';
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import { ActionStatus, ActionType } from '../../../Enums/action.enum';
 import { ActivityStatus } from '../../../Enums/activity.enum';
 import { getSectorSelectOptions } from '../../../Enums/sector.enum';
-import { climateActionColors } from '../../../Definitions/dashboard.definitions';
+import { climateActionColors, kpiProgressColors } from '../../../Definitions/dashboard.definitions';
 import {
   ApexSeries,
+  KPI_PROGRESS_STATUSES,
+  KpiProgressData,
   NOT_ENTERED,
   NOT_LINKED,
   OverviewData,
@@ -22,12 +25,13 @@ import {
 const { Option } = Select;
 
 const ClimateActionTab = () => {
-  const { t } = useTranslation(['dashboard', 'common', 'actionList', 'columnHeader']);
+  const { t } = useTranslation(['dashboard', 'common', 'actionList', 'columnHeader', 'formHeader']);
   const { post } = useConnection();
 
   const [types, setTypes] = useState<string[]>([]);
   const [sectors, setSectors] = useState<string[]>([]);
   const [data, setData] = useState<OverviewData>();
+  const [kpiData, setKpiData] = useState<KpiProgressData>();
   const [loading, setLoading] = useState<boolean>(true);
 
   const [openChartInfo, setOpenChartInfo] = useState<boolean>(false);
@@ -47,9 +51,14 @@ const ClimateActionTab = () => {
       if (types.length > 0) payload.types = types;
       if (sectors.length > 0) payload.sectors = sectors;
 
-      const response: any = await post('national/dashboard/overview', payload);
+      // The overview and the KPI progress follow the same filters, so they load together
+      const [response, kpiResponse]: any[] = await Promise.all([
+        post('national/dashboard/overview', payload),
+        post('national/dashboard/kpiProgress', payload),
+      ]);
       if (requestId === requestCounter.current) {
         setData(response.data);
+        setKpiData(kpiResponse.data);
         setCurrentPage(1);
       }
     } catch (error: any) {
@@ -118,6 +127,20 @@ const ClimateActionTab = () => {
     Object.values(ActivityStatus)
   );
 
+  // KPI progress: one series per progress status, in the order of the colours
+  const progressLabels = {
+    targetMet: t('dashboard:kpiTargetMet'),
+    underway: t('dashboard:kpiUnderway'),
+    noProgress: t('dashboard:kpiNoProgress'),
+  };
+  const progressSeries = (
+    rows: { targetMet: number; underway: number; noProgress: number }[]
+  ): ApexSeries[] =>
+    KPI_PROGRESS_STATUSES.map((status) => ({
+      name: progressLabels[status],
+      data: rows.map((row) => row[status]),
+    }));
+
   const actionsLabel = t('dashboard:actions');
   const activitiesLabel = t('dashboard:activities');
 
@@ -144,7 +167,7 @@ const ClimateActionTab = () => {
   };
 
   // A chart card with the title and the information popup, as on the Overview tab.
-  const renderCard = (title: string, description: string, body: React.ReactNode) => (
+  const renderCard = (title: string, description: string, body: React.ReactNode, note?: string) => (
     <div className="chart-section-card">
       <div className="chart-title">
         <Row gutter={30}>
@@ -160,6 +183,7 @@ const ClimateActionTab = () => {
         </Row>
       </div>
       {body}
+      {note && <div className="chart-note">{note}</div>}
     </div>
   );
 
@@ -368,6 +392,70 @@ const ClimateActionTab = () => {
               )}
             </Col>
           </Row>
+        )}
+
+        {/* KPI progress: how far the activities have got with their KPIs */}
+        {kpiData && (
+          <>
+            <div className="dashboard-section-title">{t('dashboard:sectionKpiProgress')}</div>
+            <Row gutter={30} className="kpi-progress-row">
+              {/* 1. Donut: the slices add up to the number in the centre */}
+              <Col xs={24} xl={12}>
+                {renderCard(
+                  t('dashboard:kpiDonutTitle'),
+                  t('dashboard:kpiDonutDescription'),
+                  <ApexDonutChart
+                    id="climate_action_kpi_progress"
+                    labels={KPI_PROGRESS_STATUSES.map((status) => progressLabels[status])}
+                    values={KPI_PROGRESS_STATUSES.map((status) => kpiData.overall[status])}
+                    colors={kpiProgressColors}
+                    totalLabel={t('dashboard:total')}
+                    valueFormatter={(value) => `${value}`}
+                    valueOnSlices
+                    noDataText={noData}
+                  />,
+                  `${t('dashboard:kpiDonutNote', { count: kpiData.activitiesWithoutKpis })}`
+                )}
+              </Col>
+
+              {/* 2. By type of KPI */}
+              <Col xs={24} xl={12}>
+                {renderCard(
+                  t('dashboard:kpiByTypeTitle'),
+                  t('dashboard:kpiByTypeDescription'),
+                  <ApexChart
+                    id="climate_action_kpi_by_type"
+                    categories={kpiData.byKpiType.map((entry) =>
+                      t(`formHeader:kpiType${entry.kpiType}`)
+                    )}
+                    series={progressSeries(kpiData.byKpiType)}
+                    colors={kpiProgressColors}
+                    stacked
+                    noDataText={noData}
+                  />
+                )}
+              </Col>
+
+              {/* 3. By sector */}
+              <Col span={24}>
+                {renderCard(
+                  t('dashboard:kpiBySectorTitle'),
+                  t('dashboard:kpiBySectorDescription'),
+                  <ApexChart
+                    id="climate_action_kpi_by_sector"
+                    horizontal
+                    stacked
+                    height={Math.max(320, kpiData.bySector.length * 50 + 80)}
+                    categories={kpiData.bySector.map((entry) => sectorLabel(entry.sector))}
+                    fullLabels={kpiData.bySector.map((entry) => sectorLabel(entry.sector))}
+                    series={progressSeries(kpiData.bySector)}
+                    colors={kpiProgressColors}
+                    noDataText={noData}
+                  />
+                )}
+              </Col>
+            </Row>
+          </>
         )}
       </Spin>
     </div>

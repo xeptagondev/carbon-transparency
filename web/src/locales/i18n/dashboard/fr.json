@@ -102,5 +102,16 @@
     "gapsRankTitle": "Écart par secteur, du plus grand au plus petit ({{currency}})",
     "gapsRankDescription": "L'écart de chaque secteur concerné, du plus grand au plus petit, avec la part du soutien nécessaire qui est reçue et engagée.",
     "gapsRankLabel": "{{percent}} reçu et engagé",
-    "gapsRankNote": "Chaque barre indique l'écart et, entre parenthèses, la part du soutien nécessaire qui est reçue et engagée."
+    "gapsRankNote": "Chaque barre indique l'écart et, entre parenthèses, la part du soutien nécessaire qui est reçue et engagée.",
+    "sectionKpiProgress": "Progrès des KPI",
+    "kpiTargetMet": "Objectif atteint",
+    "kpiUnderway": "En cours",
+    "kpiNoProgress": "Aucun progrès",
+    "kpiDonutTitle": "Activités par progrès des KPI",
+    "kpiDonutDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès. Objectif atteint : chaque KPI de l'activité a une valeur atteinte égale ou supérieure à sa valeur attendue (cible). Aucun progrès : aucun KPI de l'activité n'a une valeur atteinte supérieure à sa valeur de référence, ou la valeur atteinte est vide. En cours : toutes les autres activités. Les activités sans KPI ne sont pas comptées.",
+    "kpiDonutNote": "Les activités sans KPI ne figurent pas dans ces graphiques : {{count}}",
+    "kpiByTypeTitle": "Activités par progrès des KPI et type de KPI",
+    "kpiByTypeDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès, pour chaque type de KPI (Produit, Résultat, Impact). Seuls les KPI de ce type sont pris en compte, et une activité ayant des KPI de plusieurs types est comptée sous chacun d'eux ; les colonnes peuvent donc totaliser plus que le nombre d'activités.",
+    "kpiBySectorTitle": "Activités par progrès des KPI et secteur",
+    "kpiBySectorDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès, pour chaque secteur concerné."
 }

@@ -278,6 +278,28 @@ describe("Climate finance report (TRAN-282)", () => {
 			expect(row["National Budget Allocation – Total"]).toBe(500);
 		});
 
+		it("a cell that applies but was not entered says Information not available, not blank", () => {
+			const international = support({
+				internationalSupportChannel: null,
+				internationalFinancialInstrument: null,
+				internationalSource: [],
+			});
+			const row = byHeading(table2Rows(activity({ support: [international] }))[0]);
+			expect(row["Channel of Support"]).toBe(INA);
+			expect(row["International Financial Instrument"]).toBe(INA);
+			expect(row["International Source"]).toBe(INA);
+			expect(row["National Financial Instrument"]).toBe(NOT_APPLICABLE);
+
+			const national = support({
+				financeNature: FinanceNature.NATIONAL,
+				international: false,
+				nationalFinancialInstrument: null,
+			});
+			const nationalRow = byHeading(table2Rows(activity({ support: [national] }))[0]);
+			expect(nationalRow["National Financial Instrument"]).toBe(INA);
+			expect(nationalRow["Channel of Support"]).toBe(NOT_APPLICABLE);
+		});
+
 		it("one row per record; an activity without support: one row; without action: Not applicable", () => {
 			const records = [support({ supportId: "S1" }), support({ supportId: "S2" })];
 			const two = table2Rows(activity({ support: records }));

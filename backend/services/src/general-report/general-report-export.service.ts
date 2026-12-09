@@ -3,6 +3,7 @@ import { GeneralReportFilterDto } from "../dtos/generalReportFilter.dto";
 import { User } from "../entities/user.entity";
 import { GeneralReport, ReportCurrency } from "../enums/generalReport.enum";
 import { DataExportService } from "../util/dataExport.service";
+import { exportDate } from "../util/reportWorkbook.util";
 import { HelperService } from "../util/helpers.service";
 import { climateFinanceSheets } from "./climateFinanceReport.util";
 import { GeneralReportService } from "./general-report.service";
@@ -57,9 +58,10 @@ export class GeneralReportExportService {
 		const all = this.text("generalReport.all");
 		const types = filterDto?.types?.length ? filterDto.types.join(", ") : all;
 		const scope = sectorScope(user, filterDto?.sectors);
-		const sectors = scope === null ? all : scope.join(", ");
-		const today = new Date().toISOString().slice(0, 10);
-		return this.text("generalReport.filterLine", [currency, types, sectors, today]);
+		// A sector filter that matches none of the user's sectors leaves no sector: say so.
+		const sectors =
+			scope === null ? all : scope.length > 0 ? scope.join(", ") : this.text("generalReport.none");
+		return this.text("generalReport.filterLine", [currency, types, sectors, exportDate()]);
 	}
 
 	private text(key: string, args: string[] = []): string {

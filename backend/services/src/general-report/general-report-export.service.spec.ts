@@ -69,6 +69,27 @@ describe("GeneralReportExportService (TRAN-282)", () => {
 		expect(sheets[0].lines[1]).toMatch(line);
 	});
 
+	it("a sector filter that matches none of the user's sectors says None, not an empty list", async () => {
+		await service.export(
+			GeneralReport.CLIMATE_FINANCE,
+			{ sectors: [Sector.Agriculture] },
+			user(Role.GovernmentUser, [Sector.Energy])
+		);
+		const [sheets] = dataExport.generateReportWorkbook.mock.calls[0];
+		expect(sheets[0].lines[1]).toMatch(/^generalReport\.filterLine\[USD\|generalReport\.all\|generalReport\.none\|/);
+	});
+
+	it("the download date is the local date, as in the file name (not the UTC date)", async () => {
+		jest.useFakeTimers({ now: new Date(2026, 11, 10, 0, 30, 0), doNotFake: ["performance"] });
+		try {
+			await service.export(GeneralReport.CLIMATE_FINANCE, {}, user(Role.Root, null));
+		} finally {
+			jest.useRealTimers();
+		}
+		const [sheets] = dataExport.generateReportWorkbook.mock.calls[0];
+		expect(sheets[0].lines[1]).toMatch(/\|2026-12-10\]$/);
+	});
+
 	it("access is checked first; the other reports are not available yet", async () => {
 		reports.assertAccess.mockImplementation(() => {
 			throw new HttpException("generalReport.reportNotAllowed", 403);

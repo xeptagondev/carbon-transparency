@@ -122,6 +122,9 @@ export const table2Columns = (ctx: ClimateFinanceContext): ReportColumn[] => {
 	];
 };
 
+/** A value the user may not have entered for a record it applies to: Information not available. */
+const textOrNotAvailable = (value: string | null | undefined): string => value || INFORMATION_NOT_AVAILABLE;
+
 /** The 15 support columns of one record, from "Support Needed or Received" to "Amount Needed". */
 export const supportCells = (support: SupportReportRow): ReportCell[] => {
 	const { amounts, international } = support;
@@ -130,10 +133,12 @@ export const supportCells = (support: SupportReportRow): ReportCell[] => {
 	const receivedTotal = international ? amounts.receivedTotal : null;
 	return [
 		support.direction,
-		international ? support.internationalSupportChannel : NOT_APPLICABLE,
-		international ? support.internationalFinancialInstrument : NOT_APPLICABLE,
-		international ? NOT_APPLICABLE : support.nationalFinancialInstrument,
-		international ? support.internationalSource.join("; ") : NOT_APPLICABLE,
+		// Not applicable for the other kind of record; Information not available when the column
+		// applies but nothing was entered.
+		international ? textOrNotAvailable(support.internationalSupportChannel) : NOT_APPLICABLE,
+		international ? textOrNotAvailable(support.internationalFinancialInstrument) : NOT_APPLICABLE,
+		international ? NOT_APPLICABLE : textOrNotAvailable(support.nationalFinancialInstrument),
+		international ? textOrNotAvailable(support.internationalSource.join("; ")) : NOT_APPLICABLE,
 		needed ? NOT_APPLICABLE : support.financingStatus,
 		...RECEIVED_INSTRUMENT_COLUMNS.map((column) => orNotApplicable(amounts.receivedByInstrument[column])),
 		orNotApplicable(receivedTotal),

@@ -85,8 +85,8 @@ export class GeneralReportService {
 
 		const [actions, programmes, projects, activityList] = await Promise.all([
 			this.actionRepo.find(),
-			this.programmeRepo.find({ select: ["programmeId", "title", "path", "validated"] }),
-			this.projectRepo.find({ select: ["projectId", "title", "path", "validated"] }),
+			this.programmeRepo.find({ select: ["programmeId", "title", "path", "validated", "sector"] }),
+			this.projectRepo.find({ select: ["projectId", "title", "path", "validated", "sector"] }),
 			activities.getMany(),
 		]);
 		return { actions, programmes, projects, activities: activityList };

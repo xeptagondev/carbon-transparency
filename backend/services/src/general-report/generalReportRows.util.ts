@@ -9,6 +9,7 @@ import {
 	ReceivedInstrumentColumn,
 	ReportCurrency,
 } from "../enums/generalReport.enum";
+import { Sector } from "../enums/sector.enum";
 import { FinanceNature, FinancingStatus, SupportDirection } from "../enums/support.enum";
 import { round2 } from "../support/support.finance";
 import {
@@ -214,7 +215,9 @@ const roundTotals = (totals: SupportTotals): SupportTotals => ({
 /**
  * One row per validated action in the sector scope and type filter, with the number of validated
  * programmes, projects, activities and support records below it (linked directly or through its
- * programmes and projects) and their received, committed and needed totals.
+ * programmes and projects) and their received, committed and needed totals. What is counted below
+ * the action follows the same sector scope as the activity rows, and with an international source
+ * only that source's support records and the activities that have one.
  */
 export const buildActionRows = (
 	data: GeneralReportData,
@@ -228,8 +231,18 @@ export const buildActionRows = (
 		.sort((a, b) => a.actionId.localeCompare(b.actionId))
 		.map((action) => {
 			const below = (path: string | null | undefined) => pathParts(path).actionId === action.actionId;
-			const activities = data.activities.filter((activity) => below(activity.path));
-			const support = activities.flatMap((activity) => activity.support ?? []);
+			const inScope = (record: { sector?: Sector | null }) => inSectorScope(record.sector, scope);
+			const activities = data.activities
+				.filter((activity) => below(activity.path) && inScope(activity))
+				.map((activity) => ({
+					support: (activity.support ?? []).filter(
+						(record) =>
+							!filter.internationalSource ||
+							(record.internationalSource ?? []).includes(filter.internationalSource)
+					),
+				}))
+				.filter(({ support }) => !filter.internationalSource || support.length > 0);
+			const support = activities.flatMap((activity) => activity.support);
 
 			const supportTotals: SupportTotals = { received: 0, committed: 0, needed: 0 };
 			const internationalSupportTotals: SupportTotals = { received: 0, committed: 0, needed: 0 };
@@ -263,9 +276,10 @@ export const buildActionRows = (
 				nsdpReference: action.nsdpReference ?? null,
 				contributionToSdgs: action.contributionToSdgs ?? [],
 				investmentNeeds: actionInvestmentNeeds(action, filter.currency),
-				programmeCount: data.programmes.filter((p) => p.validated && p.path === action.actionId)
-					.length,
-				projectCount: data.projects.filter((p) => p.validated && below(p.path)).length,
+				programmeCount: data.programmes.filter(
+					(p) => p.validated && p.path === action.actionId && inScope(p)
+				).length,
+				projectCount: data.projects.filter((p) => p.validated && below(p.path) && inScope(p)).length,
 				activityCount: activities.length,
 				supportCount: support.length,
 				supportTotals: roundTotals(supportTotals),

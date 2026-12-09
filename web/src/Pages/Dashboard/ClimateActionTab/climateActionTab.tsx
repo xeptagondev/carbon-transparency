@@ -1,0 +1,377 @@
+import { useEffect, useRef, useState } from 'react';
+import { Col, Row, Select, Spin, Statistic } from 'antd';
+import { InfoCircleOutlined } from '@ant-design/icons';
+import { useTranslation } from 'react-i18next';
+import ChartInformation from '../../../Components/Popups/chartInformation';
+import ApexChart from '../../../Components/Charts/ApexChart/apexChart';
+import LayoutTable from '../../../Components/common/Table/layout.table';
+import { useConnection } from '../../../Context/ConnectionContext/connectionContext';
+import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
+import { ActionStatus, ActionType } from '../../../Enums/action.enum';
+import { ActivityStatus } from '../../../Enums/activity.enum';
+import { getSectorSelectOptions } from '../../../Enums/sector.enum';
+import { climateActionColors } from '../../../Definitions/dashboard.definitions';
+import {
+  ApexSeries,
+  NOT_ENTERED,
+  NOT_LINKED,
+  OverviewData,
+  OverviewFilter,
+} from '../../../Definitions/climateActionDashboard.definitions';
+
+const { Option } = Select;
+
+const ClimateActionTab = () => {
+  const { t } = useTranslation(['dashboard', 'common', 'actionList', 'columnHeader']);
+  const { post } = useConnection();
+
+  const [types, setTypes] = useState<string[]>([]);
+  const [sectors, setSectors] = useState<string[]>([]);
+  const [data, setData] = useState<OverviewData>();
+  const [loading, setLoading] = useState<boolean>(true);
+
+  const [openChartInfo, setOpenChartInfo] = useState<boolean>(false);
+  const [chartContent, setChartContent] = useState<{ title: string; body: string }>();
+
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+
+  // Only the newest request may update the charts, so a slow answer cannot replace a newer one.
+  const requestCounter = useRef<number>(0);
+
+  const loadData = async () => {
+    const requestId = ++requestCounter.current;
+    setLoading(true);
+    try {
+      const payload: OverviewFilter = {};
+      if (types.length > 0) payload.types = types;
+      if (sectors.length > 0) payload.sectors = sectors;
+
+      const response: any = await post('national/dashboard/overview', payload);
+      if (requestId === requestCounter.current) {
+        setData(response.data);
+        setCurrentPage(1);
+      }
+    } catch (error: any) {
+      if (requestId === requestCounter.current) {
+        displayErrorMessage(error);
+      }
+    } finally {
+      if (requestId === requestCounter.current) {
+        setLoading(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [types, sectors]);
+
+  // Labels
+
+  const sectorLabel = (sector: string | null | undefined) =>
+    !sector || sector === NOT_ENTERED ? t('dashboard:sectorNotEntered') : sector;
+
+  const typeLabel = (type: string) =>
+    type === NOT_LINKED ? t('dashboard:activityWithoutAction') : type;
+
+  const meansLabel = (means: string) => (means === NOT_ENTERED ? t('dashboard:notEntered') : means);
+
+  const statusLabel = (status: string) =>
+    status === ActionStatus.INFORMATION_NOT_AVAILABLE
+      ? t('common:informationNotAvailable')
+      : status;
+
+  // Chart series
+
+  /** One series per status: the known statuses in their usual order, then any other the data holds. */
+  const statusSeries = (
+    rows: Record<string, number>[],
+    knownStatuses: string[]
+  ): { series: ApexSeries[]; colors: string[] } => {
+    const extra = new Set<string>();
+    rows.forEach((row) =>
+      Object.keys(row).forEach((status) => {
+        if (!knownStatuses.includes(status)) extra.add(status);
+      })
+    );
+    const statuses = [...knownStatuses, ...extra];
+    return {
+      series: statuses.map((status) => ({
+        name: statusLabel(status),
+        data: rows.map((row) => row[status] ?? 0),
+      })),
+      colors: statuses.map(
+        (_status, index) =>
+          climateActionColors.status[Math.min(index, climateActionColors.status.length - 1)]
+      ),
+    };
+  };
+
+  const sectorCategories = data ? data.bySector.map((entry) => sectorLabel(entry.sector)) : [];
+  const actionsByStatus = statusSeries(
+    data ? data.bySector.map((entry) => entry.actions) : [],
+    Object.values(ActionStatus)
+  );
+  const activitiesByStatus = statusSeries(
+    data ? data.bySector.map((entry) => entry.activities) : [],
+    Object.values(ActivityStatus)
+  );
+
+  const actionsLabel = t('dashboard:actions');
+  const activitiesLabel = t('dashboard:activities');
+
+  // Table
+
+  const tableData = (data?.actionsWithoutChildren ?? []).map((action) => ({
+    key: action.actionId,
+    actionId: action.actionId,
+    title: action.title,
+    type: action.type,
+    sector: sectorLabel(action.sector),
+  }));
+
+  const columns = [
+    { title: t('actionList:actionId'), dataIndex: 'actionId', key: 'actionId', width: 100 },
+    { title: t('actionList:titleOfAction'), dataIndex: 'title', key: 'title', width: 200 },
+    { title: t('columnHeader:type'), dataIndex: 'type', key: 'type', width: 120 },
+    { title: t('columnHeader:sectorAffected'), dataIndex: 'sector', key: 'sector', width: 120 },
+  ];
+
+  const handleTableChange = (pagination: any) => {
+    setCurrentPage(pagination.current);
+    setPageSize(pagination.pageSize);
+  };
+
+  // A chart card with the title and the information popup, as on the Overview tab.
+  const renderCard = (title: string, description: string, body: React.ReactNode) => (
+    <div className="chart-section-card">
+      <div className="chart-title">
+        <Row gutter={30}>
+          <Col span={22}>{title}</Col>
+          <Col span={2}>
+            <InfoCircleOutlined
+              onClick={() => {
+                setChartContent({ title, body: description });
+                setOpenChartInfo(true);
+              }}
+            />
+          </Col>
+        </Row>
+      </div>
+      {body}
+    </div>
+  );
+
+  const noData = t('dashboard:noChartDataAvailable');
+
+  return (
+    <div className="dashboard-page climate-action-tab">
+      <ChartInformation
+        open={openChartInfo}
+        setOpen={setOpenChartInfo}
+        content={chartContent}
+      ></ChartInformation>
+
+      <div className="dashboard-filters">
+        <Row gutter={20}>
+          <Col xs={24} md={12} xl={8}>
+            <div className="filter-label">{t('dashboard:filterTypeOfSupport')}</div>
+            <Select
+              mode="multiple"
+              allowClear
+              showArrow
+              style={{ width: '100%' }}
+              placeholder={t('dashboard:filterAll')}
+              value={types}
+              onChange={(value) => setTypes(value)}
+            >
+              {Object.values(ActionType).map((type) => (
+                <Option key={type} value={type}>
+                  {type}
+                </Option>
+              ))}
+            </Select>
+          </Col>
+          <Col xs={24} md={12} xl={8}>
+            <div className="filter-label">{t('dashboard:filterSector')}</div>
+            <Select
+              mode="multiple"
+              allowClear
+              showArrow
+              style={{ width: '100%' }}
+              placeholder={t('dashboard:filterAll')}
+              value={sectors}
+              onChange={(value) => setSectors(value)}
+            >
+              {getSectorSelectOptions().map((sector) => (
+                <Option key={sector} value={sector}>
+                  {sector}
+                </Option>
+              ))}
+            </Select>
+          </Col>
+        </Row>
+      </div>
+
+      <Spin spinning={loading}>
+        {data && (
+          <Row gutter={30}>
+            {/* 1. Total number of actions and activities */}
+            <Col xs={24} xl={12}>
+              {renderCard(
+                t('dashboard:totalsChartTitle'),
+                t('dashboard:totalsChartDescription'),
+                <ApexChart
+                  id="climate_action_totals"
+                  categories={[actionsLabel, activitiesLabel]}
+                  series={[
+                    {
+                      name: t('dashboard:total'),
+                      data: [data.totals.actions, data.totals.activities],
+                    },
+                  ]}
+                  colors={[climateActionColors.actions, climateActionColors.activities]}
+                  distributed
+                  showLegend={false}
+                  noDataText={noData}
+                />
+              )}
+            </Col>
+
+            {/* 4. Number of actions with no activities */}
+            <Col xs={24} xl={12}>
+              {renderCard(
+                t('dashboard:noActivitiesCardTitle'),
+                t('dashboard:noActivitiesCardDescription'),
+                <div className="stat-card">
+                  <Statistic value={data.actionsWithoutActivities.count} />
+                  <div className="stat-card-caption">{t('dashboard:noActivitiesCardCaption')}</div>
+                </div>
+              )}
+            </Col>
+
+            {/* 2. By sector, stacked by status: actions by Action status, activities by Activity status */}
+            <Col xs={24} xl={12}>
+              {renderCard(
+                t('dashboard:actionsBySectorChartTitle'),
+                t('dashboard:actionsBySectorChartDescription'),
+                <ApexChart
+                  id="climate_action_actions_by_sector"
+                  categories={sectorCategories}
+                  series={actionsByStatus.series}
+                  colors={actionsByStatus.colors}
+                  stacked
+                  noDataText={noData}
+                />
+              )}
+            </Col>
+            <Col xs={24} xl={12}>
+              {renderCard(
+                t('dashboard:activitiesBySectorChartTitle'),
+                t('dashboard:activitiesBySectorChartDescription'),
+                <ApexChart
+                  id="climate_action_activities_by_sector"
+                  categories={sectorCategories}
+                  series={activitiesByStatus.series}
+                  colors={activitiesByStatus.colors}
+                  stacked
+                  noDataText={noData}
+                />
+              )}
+            </Col>
+
+            {/* 3. By type of support */}
+            <Col xs={24} xl={12}>
+              {renderCard(
+                t('dashboard:byTypeChartTitle'),
+                t('dashboard:byTypeChartDescription'),
+                <ApexChart
+                  id="climate_action_by_type"
+                  categories={data.byType.map((entry) => typeLabel(entry.type))}
+                  series={[
+                    { name: actionsLabel, data: data.byType.map((entry) => entry.actions) },
+                    { name: activitiesLabel, data: data.byType.map((entry) => entry.activities) },
+                  ]}
+                  colors={[climateActionColors.actions, climateActionColors.activities]}
+                  noDataText={noData}
+                />
+              )}
+            </Col>
+
+            {/* 7. Activities by means of implementation */}
+            <Col xs={24} xl={12}>
+              {renderCard(
+                t('dashboard:meansChartTitle'),
+                t('dashboard:meansChartDescription'),
+                <ApexChart
+                  id="climate_action_means"
+                  categories={data.activitiesByMeansOfImplementation.map((entry) =>
+                    meansLabel(entry.meansOfImplementation)
+                  )}
+                  series={[
+                    {
+                      name: activitiesLabel,
+                      data: data.activitiesByMeansOfImplementation.map((entry) => entry.activities),
+                    },
+                  ]}
+                  colors={[climateActionColors.means]}
+                  showLegend={false}
+                  noDataText={noData}
+                />
+              )}
+            </Col>
+
+            {/* 5. Top 10 actions by number of activities */}
+            <Col span={24}>
+              {renderCard(
+                t('dashboard:topActionsChartTitle'),
+                t('dashboard:topActionsChartDescription'),
+                <ApexChart
+                  id="climate_action_top_actions"
+                  horizontal
+                  height={Math.max(320, data.topActionsByActivities.length * 40 + 60)}
+                  categories={data.topActionsByActivities.map((entry) => entry.title)}
+                  fullLabels={data.topActionsByActivities.map((entry) => entry.title)}
+                  series={[
+                    {
+                      name: activitiesLabel,
+                      data: data.topActionsByActivities.map((entry) => entry.activities),
+                    },
+                  ]}
+                  colors={[climateActionColors.topActions]}
+                  showLegend={false}
+                  noDataText={noData}
+                />
+              )}
+            </Col>
+
+            {/* 6. Actions with no programmes, projects or activities */}
+            <Col span={24}>
+              {renderCard(
+                t('dashboard:noChildrenTableTitle'),
+                t('dashboard:noChildrenTableDescription'),
+                <LayoutTable
+                  tableData={tableData}
+                  columns={columns}
+                  loading={false}
+                  pagination={{
+                    current: currentPage,
+                    pageSize,
+                    showSizeChanger: true,
+                    pageSizeOptions: ['10', '20', '30'],
+                    position: ['bottomRight'],
+                  }}
+                  handleTableChange={handleTableChange}
+                  emptyMessage={t('dashboard:noActionsAvailable')}
+                />
+              )}
+            </Col>
+          </Row>
+        )}
+      </Spin>
+    </div>
+  );
+};
+
+export default ClimateActionTab;

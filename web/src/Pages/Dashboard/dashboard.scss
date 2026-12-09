@@ -70,3 +70,46 @@
         border-radius: 5px;
     }
 }
+
+// Tabs around the dashboard pages (TRAN-287)
+
+.dashboard-tabs {
+    .ant-tabs-nav {
+        padding-left: 50px;
+        padding-right: 50px;
+    }
+}
+
+// Climate action tab (TRAN-287)
+
+.dashboard-page.climate-action-tab {
+    .dashboard-filters {
+        margin-bottom: 20px;
+
+        .filter-label {
+            font-weight: 500;
+            color: #615d67;
+            margin-bottom: 6px;
+        }
+    }
+
+    .stat-card {
+        height: 320px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+
+        .ant-statistic-content {
+            font-size: 64px;
+            color: #0468B1;
+        }
+
+        .stat-card-caption {
+            margin-top: 10px;
+            color: #615d67;
+            white-space: normal;
+            text-align: center;
+        }
+    }
+}

@@ -12,6 +12,8 @@ import {
 import { Sector } from "../enums/sector.enum";
 import { FinanceNature, FinancingStatus, SupportDirection } from "../enums/support.enum";
 import { round2 } from "../support/support.finance";
+import { INFORMATION_NOT_AVAILABLE } from "../util/informationNotAvailable";
+import { OTHER_CODES } from "../util/otherSpecify";
 import {
 	ActionInvestmentNeeds,
 	ActionReportRow,
@@ -128,6 +130,28 @@ export const supportRow = (support: SupportEntity, currency: ReportCurrency): Su
 	amounts: supportAmounts(support, currency),
 });
 
+/**
+ * A list of entities as names: a list value, or the user's text when the value is "Other". An
+ * "Other" without text is left out, so its internal code never shows in a report.
+ */
+export const entityNames = (values: string[] | null | undefined, other: string | null | undefined): string[] =>
+	(values ?? [])
+		.map((value) => (OTHER_CODES.includes(value) ? other?.trim() : value))
+		.filter((value): value is string => !!value);
+
+/**
+ * Implementing entities as one report cell, "A; B", or Information not available when there are none
+ * (an "Other" without text counts as none). One helper for every report that shows them.
+ */
+export const entityCell = (values: string[] | null | undefined, other: string | null | undefined): string => {
+	const names = entityNames(values, other);
+	return names.length > 0 ? names.join("; ") : INFORMATION_NOT_AVAILABLE;
+};
+
+/** Names without duplicates, sorted, so the same list reads the same in every download. */
+export const uniqueSorted = (names: string[]): string[] =>
+	[...new Set(names)].sort((a, b) => a.localeCompare(b));
+
 const byId = <T>(items: T[], id: (item: T) => string) => new Map(items.map((item) => [id(item), item]));
 
 const matchesType = (type: string | null, filter: GeneralReportFilter) =>
@@ -235,6 +259,7 @@ export const buildActionRows = (
 			const activities = data.activities
 				.filter((activity) => below(activity.path) && inScope(activity))
 				.map((activity) => ({
+					activity,
 					support: (activity.support ?? []).filter(
 						(record) =>
 							!filter.internationalSource ||
@@ -281,6 +306,20 @@ export const buildActionRows = (
 				).length,
 				projectCount: data.projects.filter((p) => p.validated && below(p.path) && inScope(p)).length,
 				activityCount: activities.length,
+				activityIds: activities.map(({ activity }) => activity.activityId).sort(),
+				nationalImplementingEntities: uniqueSorted(
+					activities.flatMap(({ activity }) =>
+						entityNames(activity.nationalImplementingEntity, activity.nationalImplementingEntityOther)
+					)
+				),
+				internationalImplementingEntities: uniqueSorted(
+					activities.flatMap(({ activity }) =>
+						entityNames(
+							activity.internationalImplementingEntity,
+							activity.internationalImplementingEntityOther
+						)
+					)
+				),
 				supportCount: support.length,
 				supportTotals: roundTotals(supportTotals),
 				internationalSupportTotals: roundTotals(internationalSupportTotals),

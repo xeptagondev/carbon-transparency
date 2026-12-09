@@ -244,12 +244,12 @@ const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
             labelsOutside
             noDataText={noData}
             valueFormatter={formatChartAmount}
-            labelFormatter={(value, _series, index) =>
+            labelFormatter={(value, index) =>
               `${formatChartAmount(value)} (${formatPercent(
                 ranked[index]?.receivedAndCommittedPercent
               )})`
             }
-            tooltipFormatter={(value, _series, index) =>
+            tooltipFormatter={(value, index) =>
               `${formatAmount(value, currency)} (${t('dashboard:gapsRankLabel', {
                 percent: formatPercent(ranked[index]?.receivedAndCommittedPercent),
               })})`

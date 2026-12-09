@@ -39,6 +39,7 @@ import { GHGCombinedReductionController } from './ghg.combined.controller';
 import { GhgCombinedReductionModule } from 'src/combined.reduction/combined.reduction.module';
 import { ReferenceDataModule } from '../reference-data/reference.data.module';
 import { ReferenceDataController } from './reference.data.controller';
+import { GeneralReportController } from './general-report.controller';
 import { DashboardController } from './dashboard.controller';
 
 
@@ -90,6 +91,7 @@ import { DashboardController } from './dashboard.controller';
     GHGCombinedReductionController,
 		ResourcesController,
     ReferenceDataController,
+		GeneralReportController,
 		DashboardController
   ],
   providers: [

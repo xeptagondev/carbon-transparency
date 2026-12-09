@@ -62,6 +62,8 @@ const ClimateFinanceTab = () => {
       }
     } catch (error: any) {
       if (requestId === requestCounter.current) {
+        // The filters have changed, so figures for the old ones must not stay on screen under them
+        setData(undefined);
         displayErrorMessage(error);
       }
     } finally {

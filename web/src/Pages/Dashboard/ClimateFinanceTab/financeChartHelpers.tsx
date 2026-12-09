@@ -70,14 +70,14 @@ export const shareFormatters = (
   // A label is left out of a segment too narrow for it (the tooltip still shows it).
   const minShare = labelWithAmount ? 15 : 5;
   return {
-    labelFormatter: (value: number, _seriesIndex: number, dataPointIndex: number) => {
+    labelFormatter: (value: number, dataPointIndex: number) => {
       const share = shareOf(value, dataPointIndex);
       if (!(value > 0) || share === null || share < minShare) return '';
       return labelWithAmount
         ? `${formatChartAmount(value)} (${formatPercent(share)})`
         : formatPercent(share);
     },
-    tooltipFormatter: (value: number, _seriesIndex: number, dataPointIndex: number) =>
+    tooltipFormatter: (value: number, dataPointIndex: number) =>
       `${formatAmount(value, currency)} (${formatPercent(shareOf(value, dataPointIndex))})`,
   };
 };

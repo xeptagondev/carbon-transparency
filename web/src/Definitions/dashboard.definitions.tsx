@@ -51,3 +51,14 @@ export const chartColorMappings = {
   finance: ['#FF8183', '#16B1FF'],
   support: ['#FF8183', '#16B1FF'],
 };
+
+/** Colours of the Climate action tab charts (TRAN-287). "Information not available" is the grey, last status. */
+export const climateActionColors = {
+  actions: '#0468B1',
+  activities: '#16B1FF',
+  status: ['#16B1FF', '#7FEABF', '#FFD086', '#B0B7C3'],
+  // For a status that is not one of the known ones: never the grey of "Information not available"
+  statusOther: ['#B7A4FE', '#FF8A8A', '#5BC0BE', '#E5A8F0'],
+  topActions: '#0468B1',
+  means: '#B7A4FE',
+};

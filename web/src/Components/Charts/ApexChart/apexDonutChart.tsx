@@ -51,7 +51,8 @@ const ApexDonutChart: React.FC<Props> = ({
         colors,
         dataLabels: {
           enabled: true,
-          formatter: (_value: number, opts: any) => {
+          // Only the slice's index is used, so the value is not named
+          formatter: (...[, opts]: [number, any]) => {
             const slice = values[opts.seriesIndex] ?? 0;
             return valueOnSlices ? valueFormatter(slice) : percentOf(slice);
           },

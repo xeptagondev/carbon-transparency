@@ -10,6 +10,7 @@
     "intFinancialInstrumentTitle": "International Financial Instrument",
     "nationalFinanceInstrument": "National Financial Instrument",
     "financeStatus": "Financing Status ",
+    "financeStatusHelp": "When committed funding is received, change this record to Received instead of adding a new record, so the same funding is not counted twice.",
     "internationalSourceTitle": "International Source",
     "neededUSDTitle": "Amount Needed (USD)",
     "neededLocalTitle": "Amount Needed (VUV)",

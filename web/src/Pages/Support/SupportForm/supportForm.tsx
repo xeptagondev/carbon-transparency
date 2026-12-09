@@ -20,7 +20,7 @@ import {
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
 import ConfirmPopup from '../../../Components/Popups/Confirmation/confirmPopup';
-import { DeleteOutlined } from '@ant-design/icons';
+import { DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { useReferenceOptions } from '../../../Utils/useReferenceOptions';
 import OtherSpecify from '../../../Components/OtherSpecify/otherSpecify';
 import { ReferenceDataList } from '../../../Enums/referenceData.enum';
@@ -780,7 +780,18 @@ const SupportForm: React.FC<Props> = ({ method }) => {
                 {isReceived && (
                   <Col {...halfColumnBps}>
                     <Form.Item
-                      label={<label className="form-item-header">{t('financeStatus')}</label>}
+                      label={
+                        <>
+                          <label className="form-item-header">{t('financeStatus')}</label>
+                          <Tooltip
+                            placement="topLeft"
+                            title={t('financeStatusHelp')}
+                            showArrow={false}
+                          >
+                            <InfoCircleOutlined className="form-help-icon" />
+                          </Tooltip>
+                        </>
+                      }
                       name="financingStatus"
                       rules={[validation.required]}
                     >

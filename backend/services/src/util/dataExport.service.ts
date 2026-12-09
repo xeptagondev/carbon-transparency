@@ -4,6 +4,7 @@ import { FileHandlerInterface } from '../file-handler/filehandler.interface';
 import { ExportFileType } from "../enums/shared.enum";
 import { DataExportDto } from "../dtos/data.export.dto";
 import * as XLSX from 'xlsx';
+import { ReportSheet, reportFileName, writeReportWorkbook } from "./reportWorkbook.util";
 
 @Injectable()
 export class DataExportService {
@@ -60,6 +61,14 @@ export class DataExportService {
 		const url = await this.fileHandler.uploadFile('documents/exports/' + outputFileName, content);
 	
 		console.log('Export completed', 'exports/', url);
+		return { url, outputFileName };
+	}
+
+	/** An Excel file with one sheet per table, for the new General reports (TRAN-281). */
+	async generateReportWorkbook(sheets: ReportSheet[], fileName: string) {
+		const outputFileName = reportFileName(fileName);
+		const content = writeReportWorkbook(sheets).toString('base64');
+		const url = await this.fileHandler.uploadFile('documents/exports/' + outputFileName, content);
 		return { url, outputFileName };
 	}
 }

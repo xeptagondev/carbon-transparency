@@ -31,6 +31,22 @@
         }
     }
 
+    // The card does not wrap text, so a long tooltip title ran past the card and was cut off.
+    // A chart that opts in wraps the title within a fixed width instead.
+    .wrap-chart-tooltip {
+        .apexcharts-tooltip {
+            max-width: 340px;
+            white-space: normal;
+            overflow-wrap: anywhere;
+        }
+
+        .apexcharts-tooltip-title {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.4;
+        }
+    }
+
     .empty-chart-xxl {
         height: 322px;
         display: flex;
@@ -68,5 +84,117 @@
         text-align: center;
         color: #615d67;
         border-radius: 5px;
+    }
+}
+
+// Tabs around the dashboard pages (TRAN-287)
+
+.dashboard-tabs {
+    .ant-tabs-nav {
+        padding-left: 50px;
+        padding-right: 50px;
+    }
+}
+
+// Climate action tab (TRAN-287)
+
+.dashboard-page.climate-action-tab,
+.dashboard-page.climate-finance-tab {
+    .dashboard-filters {
+        margin-bottom: 20px;
+
+        .filter-label {
+            font-weight: 500;
+            color: #615d67;
+            margin-bottom: 6px;
+        }
+    }
+
+    .stat-card {
+        height: 320px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+
+        .ant-statistic-content {
+            font-size: 64px;
+            color: #0468B1;
+        }
+
+        .stat-card-caption {
+            margin-top: 10px;
+            color: #615d67;
+            white-space: normal;
+            text-align: center;
+        }
+    }
+
+    // Section headings and the notes under the charts (TRAN-288, TRAN-289)
+    .dashboard-section-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #615d67;
+        margin: 10px 0 20px;
+    }
+
+    .chart-note {
+        margin-top: 15px;
+        color: #8c8c8c;
+        font-size: 12px;
+        white-space: normal;
+    }
+
+    // Cards side by side take the height of the tallest one (the card keeps its 30px bottom margin).
+    .ant-col > .chart-section-card {
+        height: calc(100% - 30px);
+    }
+}
+
+// Climate finance tab (TRAN-288)
+
+.dashboard-page.climate-finance-tab {
+    // Chart tooltips can reach past the edge of their card: they must not be cut off (the tables
+    // scroll inside their own wrapper).
+    .chart-section-card {
+        overflow: visible;
+    }
+
+    // The cards do not wrap text by default; titles and table cells here must.
+    .chart-title {
+        white-space: normal;
+    }
+
+    .ant-table-cell {
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    // The cards with the counts: the counts sit at the bottom, so they line up across the cards
+    // whatever the height of each title.
+    .chart-section-card.stat-card-section {
+        display: flex;
+        flex-direction: column;
+
+        .finance-stat-cards {
+            margin-top: auto;
+        }
+    }
+
+    .finance-stat-cards {
+        min-height: 120px;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+
+        // Each number centred under its label
+        .ant-statistic {
+            text-align: center;
+        }
+
+        .ant-statistic-content {
+            font-size: 40px;
+            color: #0468B1;
+        }
     }
 }

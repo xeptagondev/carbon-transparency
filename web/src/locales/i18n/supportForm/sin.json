@@ -10,6 +10,7 @@
   "intFinancialInstrumentTitle": "ජාතික මුදල් වාර්තාව",
   "nationalFinanceInstrument": "ජාතික මුදල් වාර්තාව",
   "financeStatus": "මුදල් තත්ත්වය",
+  "financeStatusHelp": "When committed funding is received, change this record to Received instead of adding a new record, so the same funding is not counted twice.",
   "internationalSourceTitle": "ජාතික මුදල් ස්වභාවය",
   "nationalSourceTitle": "ජාතික මුදල් ස්වභාවය",
   "neededUSDTitle": "අවශ්‍ය මුදල (USD)",

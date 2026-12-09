@@ -27,5 +27,18 @@
     "noSuchEntity": "Requested Action doesn't exist !",
     "attachProgramme": "Attach Programmes",
     "deletePrimaryMsg": "Are you sure you want to remove the Action",
-    "deleteSecondaryMsg": "You can’t undo this action"
+    "deleteSecondaryMsg": "You can’t undo this action",
+    "ndcInvestmentNeedsHeader": "NDC Investment Needs",
+    "exchangeRateUsdVuvTitle": "Exchange Rate (USD/VUV)",
+    "estInvestmentNeedsUsdTitle": "Estimated Investment Needs (USD)",
+    "estInvestmentNeedsVuvTitle": "Estimated Investment Needs (VUV)",
+    "conditionalityTitle": "Conditionality (%)",
+    "supportNeededUsdTitle": "Support Needed (USD)",
+    "supportNeededVuvTitle": "Support Needed (VUV)",
+    "internationalSourceTitle": "International Source",
+    "amountNonNegative": "Amount cannot be negative",
+    "exchangeRatePositive": "Exchange rate must be greater than 0",
+    "conditionalityRange": "Conditionality must be between 0 and 100",
+    "maxTwoDecimals": "Enter a value with at most two decimal places",
+    "requiredFieldsEmpty": "Please fill the required field(s): {{fields}}"
 }

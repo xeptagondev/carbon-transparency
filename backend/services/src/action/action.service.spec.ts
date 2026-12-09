@@ -1136,7 +1136,9 @@ describe('ActionService', () => {
 		} as unknown as SelectQueryBuilder<ActionEntity>);
 		jest.spyOn(helperServiceMock, 'formatReqMessagesString').mockResolvedValueOnce("action.ndcReferenceAlreadyUsed");
 
-		await expect(service.createAction(actionDto, user)).rejects.toThrow(HttpException);
+		const result = service.createAction(actionDto, user);
+		await expect(result).rejects.toThrow(HttpException);
+		await expect(result).rejects.toMatchObject({ status: HttpStatus.CONFLICT });
 	});
 
 	it('should throw an exception if action is not found when user update action', async () => {

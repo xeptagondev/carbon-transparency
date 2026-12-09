@@ -129,15 +129,31 @@
             text-align: center;
         }
     }
-}
-// Climate finance tab (TRAN-288)
 
-.dashboard-page.climate-finance-tab {
+    // Section headings and the notes under the charts (TRAN-288, TRAN-289)
+    .dashboard-section-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #615d67;
+        margin: 10px 0 20px;
+    }
+
+    .chart-note {
+        margin-top: 15px;
+        color: #8c8c8c;
+        font-size: 12px;
+        white-space: normal;
+    }
+
     // Cards side by side take the height of the tallest one (the card keeps its 30px bottom margin).
     .ant-col > .chart-section-card {
         height: calc(100% - 30px);
     }
+}
 
+// Climate finance tab (TRAN-288)
+
+.dashboard-page.climate-finance-tab {
     // Chart tooltips can reach past the edge of their card: they must not be cut off (the tables
     // scroll inside their own wrapper).
     .chart-section-card {
@@ -152,20 +168,6 @@
     .ant-table-cell {
         white-space: normal;
         word-break: break-word;
-    }
-
-    .dashboard-section-title {
-        font-size: 18px;
-        font-weight: 600;
-        color: #615d67;
-        margin: 10px 0 20px;
-    }
-
-    .chart-note {
-        margin-top: 15px;
-        color: #8c8c8c;
-        font-size: 12px;
-        white-space: normal;
     }
 
     // The cards with the counts: the counts sit at the bottom, so they line up across the cards

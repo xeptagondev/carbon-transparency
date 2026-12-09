@@ -63,6 +63,9 @@ export const climateActionColors = {
   means: '#B7A4FE',
 };
 
+/** Colours of the KPI progress charts (TRAN-289): target met, underway, no progress. */
+export const kpiProgressColors = ['#7FEABF', '#FFD086', '#FF8183'];
+
 /** Colours of the Climate finance tab charts (TRAN-288). */
 export const climateFinanceColors = {
   investmentNeeds: '#0468B1',

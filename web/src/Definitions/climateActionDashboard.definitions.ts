@@ -29,4 +29,24 @@ export type OverviewFilter = {
   sectors?: string[];
 };
 
+// Shape of POST national/dashboard/kpiProgress (TRAN-286), used by the KPI progress charts (TRAN-289).
+
+export type KpiProgressCounts = { targetMet: number; underway: number; noProgress: number };
+
+/** The progress statuses in the order the charts show them. */
+export const KPI_PROGRESS_STATUSES: (keyof KpiProgressCounts)[] = [
+  'targetMet',
+  'underway',
+  'noProgress',
+];
+
+export type KpiProgressData = {
+  overall: KpiProgressCounts;
+  /** Activities with no KPIs: left out of the counts. */
+  activitiesWithoutKpis: number;
+  /** An activity counts under each type of KPI it has. */
+  byKpiType: ({ kpiType: string } & KpiProgressCounts)[];
+  bySector: ({ sector: string } & KpiProgressCounts)[];
+};
+
 export type ApexSeries = { name: string; data: number[] };

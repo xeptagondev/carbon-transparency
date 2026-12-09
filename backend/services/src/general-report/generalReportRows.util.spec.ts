@@ -296,6 +296,40 @@ describe("buildActionRows", () => {
 		});
 	});
 
+	it("lists the counted activities and their implementing entities, without duplicates and sorted", () => {
+		const d = data();
+		d.activities[0].nationalImplementingEntity = ["Zeta Ministry", "Other"];
+		d.activities[0].nationalImplementingEntityOther = " Local NGO ";
+		d.activities[0].internationalImplementingEntity = ["UNDP"];
+		d.activities[1].nationalImplementingEntity = ["Zeta Ministry", "Alpha Dept"];
+		d.activities[1].internationalImplementingEntity = ["UNDP", "GGGI"];
+		const [a1, a2] = buildActionRows(d, USD, null);
+		expect(a1.activityIds).toEqual(["T1", "T3"]);
+		expect(a1.nationalImplementingEntities).toEqual(["Alpha Dept", "Local NGO", "Zeta Ministry"]);
+		expect(a1.internationalImplementingEntities).toEqual(["GGGI", "UNDP"]);
+		expect(a2.activityIds).toEqual(["T2"]);
+		expect(a2.nationalImplementingEntities).toEqual([]);
+	});
+
+	it("an Other entity without text is left out: its internal code never shows", () => {
+		const d = data();
+		d.activities[0].nationalImplementingEntity = ["Other", "DoE"];
+		d.activities[0].nationalImplementingEntityOther = "  ";
+		d.activities[1].nationalImplementingEntity = ["Others"];
+		d.activities[1].nationalImplementingEntityOther = null;
+		const [a1] = buildActionRows(d, USD, null);
+		expect(a1.nationalImplementingEntities).toEqual(["DoE"]);
+	});
+
+	it("the activities, and so the entities, follow the sector scope", () => {
+		const d = data();
+		d.activities[2].nationalImplementingEntity = ["Health Dept"];
+		const [a1, a2] = buildActionRows(d, USD, [Sector.Energy]);
+		expect(a1.activityIds).toEqual(["T1", "T3"]);
+		expect(buildActionRows(d, USD, null)[1].nationalImplementingEntities).toEqual(["Health Dept"]);
+		expect(a2).toBeUndefined();
+	});
+
 	it("investment needs in the chosen currency; not entered stays null, 0 stays 0", () => {
 		const entered = action("A9", {
 			exchangeRate: 119,

@@ -112,6 +112,14 @@ export interface ActionReportRow {
 	programmeCount: number;
 	projectCount: number;
 	activityCount: number;
+	/** The validated activities counted in activityCount (the same set), for the report KPIs. */
+	activityIds: string[];
+	/**
+	 * National and international implementing entities of those activities, without duplicates and
+	 * sorted ("Other" replaced by what the user typed). An action has no such field of its own.
+	 */
+	nationalImplementingEntities: string[];
+	internationalImplementingEntities: string[];
 	supportCount: number;
 	/** All validated support below the action. */
 	supportTotals: SupportTotals;

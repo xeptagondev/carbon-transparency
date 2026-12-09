@@ -211,6 +211,11 @@ describe("Donor report (TRAN-284)", () => {
 		expect(row["Contributes to the following means of implementation"]).toBe(INA);
 		expect(row["Recipient Entity(s)"]).toBe(INA);
 		expect(row["National and International Implementing Entity (s)"]).toBe("Local NGO");
+		expect(
+			implementingEntities(
+				activity({ nationalImplementingEntity: ["Other"], nationalImplementingEntityOther: "", internationalImplementingEntity: [] })
+			)
+		).toBe(INA);
 		expect(implementingEntities(activity({ nationalImplementingEntity: [], internationalImplementingEntity: [] }))).toBe(
 			INA
 		);

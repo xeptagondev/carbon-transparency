@@ -1,6 +1,6 @@
 import { RECEIVED_INSTRUMENT_COLUMNS, ReceivedInstrumentColumn } from "../enums/generalReport.enum";
 import { SupportDirection } from "../enums/support.enum";
-import { INFORMATION_NOT_AVAILABLE } from "../util/informationNotAvailable";
+import { INFORMATION_NOT_AVAILABLE, orNotAvailable } from "../util/informationNotAvailable";
 import {
 	NOT_APPLICABLE,
 	ReportCell,
@@ -43,10 +43,6 @@ export const INSTRUMENT_KEYS: Record<ReceivedInstrumentColumn, string> = {
 
 export const orNotApplicable = (value: ReportCell): ReportCell =>
 	value === null || value === undefined ? NOT_APPLICABLE : value;
-
-/** Investment needs not entered (null) are "Information not available"; 0 stays 0. */
-const orNotAvailable = (value: number | null): ReportCell =>
-	value === null ? INFORMATION_NOT_AVAILABLE : value;
 
 // MARK: Table 1
 
@@ -122,9 +118,6 @@ export const table2Columns = (ctx: ClimateFinanceContext): ReportColumn[] => {
 	];
 };
 
-/** A value the user may not have entered for a record it applies to: Information not available. */
-const textOrNotAvailable = (value: string | null | undefined): string => value || INFORMATION_NOT_AVAILABLE;
-
 /** The cells of one support record, by name. Shared by the Climate finance and Donor reports. */
 export const supportValues = (support: SupportReportRow) => {
 	const { amounts, international } = support;
@@ -133,15 +126,15 @@ export const supportValues = (support: SupportReportRow) => {
 		direction: support.direction as ReportCell,
 		// Not applicable for the other kind of record; Information not available when the column
 		// applies but nothing was entered.
-		channel: (international ? textOrNotAvailable(support.internationalSupportChannel) : NOT_APPLICABLE) as ReportCell,
+		channel: (international ? orNotAvailable(support.internationalSupportChannel) : NOT_APPLICABLE) as ReportCell,
 		internationalInstrument: (international
-			? textOrNotAvailable(support.internationalFinancialInstrument)
+			? orNotAvailable(support.internationalFinancialInstrument)
 			: NOT_APPLICABLE) as ReportCell,
 		nationalInstrument: (international
 			? NOT_APPLICABLE
-			: textOrNotAvailable(support.nationalFinancialInstrument)) as ReportCell,
+			: orNotAvailable(support.nationalFinancialInstrument)) as ReportCell,
 		internationalSource: (international
-			? textOrNotAvailable(support.internationalSource.join("; "))
+			? orNotAvailable(support.internationalSource.join("; "))
 			: NOT_APPLICABLE) as ReportCell,
 		financingStatus: (needed ? NOT_APPLICABLE : support.financingStatus) as ReportCell,
 		receivedByInstrument: RECEIVED_INSTRUMENT_COLUMNS.map((column) =>

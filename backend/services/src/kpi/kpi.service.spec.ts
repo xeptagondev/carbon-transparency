@@ -95,6 +95,148 @@ describe("KpiService.getActivityKpiProgress (TRAN-280)", () => {
 	});
 });
 
+describe("KpiService KPIs for the Climate action report (TRAN-283)", () => {
+	let kpiRepo: { query: jest.Mock };
+	let service: KpiService;
+
+	beforeEach(async () => {
+		kpiRepo = { query: jest.fn() };
+		const module: TestingModule = await Test.createTestingModule({
+			providers: [
+				KpiService,
+				{ provide: EntityManager, useValue: {} },
+				{ provide: getRepositoryToken(KpiEntity), useValue: kpiRepo },
+				{ provide: getRepositoryToken(AchievementEntity), useValue: {} },
+				{ provide: getRepositoryToken(ActivityEntity), useValue: {} },
+				{ provide: getRepositoryToken(ActionEntity), useValue: {} },
+				{ provide: getRepositoryToken(ProgrammeEntity), useValue: {} },
+				{ provide: getRepositoryToken(ProjectEntity), useValue: {} },
+				{ provide: HelperService, useValue: {} },
+				{ provide: PayloadValidator, useValue: {} },
+			],
+		}).compile();
+		service = module.get<KpiService>(KpiService);
+	});
+
+	const row = (values: Record<string, unknown>) => ({
+		activityId: "A1",
+		creatorType: EntityType.ACTIVITY,
+		kpiId: 1,
+		name: "KPI",
+		kpiUnit: "units",
+		kpiType: KpiType.OUTPUT,
+		baseline: "5.00",
+		expected: "100.00",
+		targetDescription: "Described",
+		achieved: "40.00",
+		parentTotal: null,
+		...values,
+	});
+
+	it("activity KPIs: nothing asked for no activities; the same query and parameters as the status", async () => {
+		expect((await service.getActivityKpisForReport([])).size).toBe(0);
+		expect(kpiRepo.query).not.toHaveBeenCalled();
+		kpiRepo.query.mockResolvedValue([]);
+		await service.getActivityKpisForReport(["A1", "A1", ""]);
+		await service.getActivityKpiProgress(["A1"]);
+		const [first, second] = kpiRepo.query.mock.calls;
+		expect(first[1]).toEqual([["A1"], EntityType.ACTIVITY, EntityType.ACTION, EntityType.PROGRAMME, EntityType.PROJECT]);
+		expect(first[0]).toBe(second[0]);
+		expect(first[0]).toContain('ORDER BY ak."activityId", ak."level", ak."kpiId"');
+	});
+
+	it("activity KPIs: the level, the own flag, decimals read as numbers, unreported stays null", async () => {
+		kpiRepo.query.mockResolvedValue([
+			row({ creatorType: EntityType.ACTION, kpiId: 7, name: "Action KPI", achieved: "0.00", parentTotal: "250.00" }),
+			row({ creatorType: EntityType.PROJECT, kpiId: 8, kpiType: null, baseline: null, targetDescription: null, achieved: null }),
+			row({ kpiId: 9, name: "Own KPI" }),
+		]);
+		const result = await service.getActivityKpisForReport(["A1", "A2"]);
+		expect(result.get("A2")).toEqual([]);
+		const kpis = result.get("A1");
+		expect(kpis.map((k) => [k.kpiId, k.level, k.own])).toEqual([
+			[7, "action", false],
+			[8, "project", false],
+			[9, "activity", true],
+		]);
+		expect(kpis[0]).toMatchObject({ name: "Action KPI", unit: "units", baseline: 5, expected: 100, achieved: 0, parentTotal: 250 });
+		expect(kpis[1]).toMatchObject({ kpiType: null, baseline: null, targetDescription: null, achieved: null });
+	});
+
+	it("action KPIs: nothing asked for no actions; each action's own KPIs only", async () => {
+		expect((await service.getActionKpisForReport([])).size).toBe(0);
+		expect(kpiRepo.query).not.toHaveBeenCalled();
+		kpiRepo.query.mockResolvedValueOnce([]);
+		const result = await service.getActionKpisForReport([
+			{ actionId: "A1", activityIds: ["T1"] },
+			{ actionId: "A2", activityIds: [] },
+		]);
+		expect(kpiRepo.query).toHaveBeenCalledTimes(1);
+		expect(kpiRepo.query.mock.calls[0][1]).toEqual([EntityType.ACTION, ["A1", "A2"]]);
+		expect([...result.entries()]).toEqual([["A1", []], ["A2", []]]);
+	});
+
+	it("action KPIs: achieved is the total of the listed activities only; none reported stays null, not 0", async () => {
+		const kpi = (kpiId: number, creatorId: string, extra: Record<string, unknown> = {}) => ({
+			creatorId,
+			kpiId,
+			name: `KPI ${kpiId}`,
+			kpiUnit: "units",
+			kpiType: KpiType.OUTCOME,
+			baseline: null,
+			expected: "100.00",
+			targetDescription: null,
+			...extra,
+		});
+		kpiRepo.query
+			.mockResolvedValueOnce([kpi(1, "A1"), kpi(2, "A1"), kpi(3, "A2")])
+			.mockResolvedValueOnce([
+				{ kpiId: 1, activityId: "T1", achieved: "10.10" },
+				{ kpiId: 1, activityId: "T2", achieved: "20.20" },
+				{ kpiId: 1, activityId: "OTHER", achieved: "500.00" }, // not in the user's scope
+				{ kpiId: 3, activityId: "T9", achieved: "0.00" },
+			]);
+		const result = await service.getActionKpisForReport([
+			{ actionId: "A1", activityIds: ["T1", "T2"] },
+			{ actionId: "A2", activityIds: ["T9"] },
+		]);
+		// only the achievements of the listed activities are read, in one query
+		expect(kpiRepo.query.mock.calls[1][1]).toEqual([[1, 2, 3], ["T1", "T2", "T9"]]);
+		expect(kpiRepo.query.mock.calls[1][0]).toContain('ach."activityId" = ANY($2)');
+		expect(result.get("A1").map((k) => [k.kpiId, k.achieved])).toEqual([[1, 30.3], [2, null]]);
+		expect(result.get("A2").map((k) => [k.kpiId, k.achieved])).toEqual([[3, 0]]);
+		expect(result.get("A1")[0]).toMatchObject({ unit: "units", kpiType: KpiType.OUTCOME, baseline: null, expected: 100 });
+	});
+});
+
+describe("KpiService.getActionKpisForReport without activities (TRAN-283)", () => {
+	it("an action with no activities in scope has its KPIs with no achieved value, and no achievements are read", async () => {
+		const kpiRepo = { query: jest.fn() };
+		const module: TestingModule = await Test.createTestingModule({
+			providers: [
+				KpiService,
+				{ provide: EntityManager, useValue: {} },
+				{ provide: getRepositoryToken(KpiEntity), useValue: kpiRepo },
+				{ provide: getRepositoryToken(AchievementEntity), useValue: {} },
+				{ provide: getRepositoryToken(ActivityEntity), useValue: {} },
+				{ provide: getRepositoryToken(ActionEntity), useValue: {} },
+				{ provide: getRepositoryToken(ProgrammeEntity), useValue: {} },
+				{ provide: getRepositoryToken(ProjectEntity), useValue: {} },
+				{ provide: HelperService, useValue: {} },
+				{ provide: PayloadValidator, useValue: {} },
+			],
+		}).compile();
+		const service = module.get<KpiService>(KpiService);
+		kpiRepo.query.mockResolvedValueOnce([
+			{ creatorId: "A1", kpiId: 1, name: "K", kpiUnit: "u", kpiType: null, baseline: null, expected: "10.00", targetDescription: null },
+		]);
+		const result = await service.getActionKpisForReport([{ actionId: "A1", activityIds: [] }]);
+		expect(kpiRepo.query).toHaveBeenCalledTimes(1);
+		expect(result.get("A1")).toHaveLength(1);
+		expect(result.get("A1")[0].achieved).toBeNull();
+	});
+});
+
 describe("KpiService.getOwnKpisOfActivities (TRAN-284)", () => {
 	let kpiRepo: { query: jest.Mock };
 	let service: KpiService;

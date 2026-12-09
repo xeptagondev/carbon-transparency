@@ -1,5 +1,12 @@
 import { KpiProgressStatus, KpiType } from "../enums/kpi.enum";
-import { ActivityKpiValue, activityKpiProgress, isKpiMet, kpiProgressStatus } from "./kpiProgress.util";
+import {
+	ActivityKpiValue,
+	PARENT_KPI_RULE,
+	ParentKpiRule,
+	activityKpiProgress,
+	isKpiMet,
+	kpiProgressStatus,
+} from "./kpiProgress.util";
 
 const kpi = (
 	expected: number,
@@ -109,5 +116,45 @@ describe("activityKpiProgress", () => {
 		]);
 		expect(progress.all.byType[KpiType.IMPACT]).toBe(KpiProgressStatus.UNDERWAY);
 		expect(progress.own.byType[KpiType.IMPACT]).toBe(KpiProgressStatus.TARGET_MET);
+	});
+});
+
+describe("parent KPI rule (client meeting of 2026-12-10)", () => {
+	// The mangrove example: target 100 ha, this activity 50 ha, the action's two activities 100 ha.
+	const parent: ActivityKpiValue = { ...kpi(100, 50), parentTotal: 100 };
+	const own = kpi(10, 4, true);
+
+	it("A is the rule in force", () => {
+		expect(PARENT_KPI_RULE).toBe(ParentKpiRule.ACTIVITY_VALUE);
+	});
+
+	it("A: the activity's own value against the parent's target", () => {
+		const progress = activityKpiProgress("A1", [parent], ParentKpiRule.ACTIVITY_VALUE);
+		expect(progress.all.overall).toBe(KpiProgressStatus.NO_PROGRESS);
+	});
+
+	it("B: the parent's total against the target; nothing reported by any activity is not met", () => {
+		expect(activityKpiProgress("A1", [parent], ParentKpiRule.PARENT_TOTAL).all.overall).toBe(
+			KpiProgressStatus.TARGET_MET
+		);
+		const unreported: ActivityKpiValue = { ...kpi(100, null), parentTotal: null };
+		expect(activityKpiProgress("A1", [unreported], ParentKpiRule.PARENT_TOTAL).all.overall).toBe(
+			KpiProgressStatus.NO_PROGRESS
+		);
+	});
+
+	it("C: only the activity's own KPIs count; with none it is No KPIs", () => {
+		expect(activityKpiProgress("A1", [parent, own], ParentKpiRule.OWN_ONLY).all.overall).toBe(
+			KpiProgressStatus.NO_PROGRESS
+		);
+		expect(activityKpiProgress("A1", [parent], ParentKpiRule.OWN_ONLY).all.overall).toBe(
+			KpiProgressStatus.NO_KPIS
+		);
+	});
+
+	it("own KPIs (Donor report) are the same under every rule", () => {
+		for (const rule of Object.values(ParentKpiRule)) {
+			expect(activityKpiProgress("A1", [parent, own], rule).own.overall).toBe(KpiProgressStatus.NO_PROGRESS);
+		}
 	});
 });

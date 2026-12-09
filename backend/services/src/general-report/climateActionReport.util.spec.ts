@@ -250,6 +250,21 @@ describe("Climate action report (TRAN-283)", () => {
 			expect(row["Achieved (Value)"]).toBeNull(); // not reported: empty, so the column stays numeric
 		});
 
+		it("an empty subsector says Not applicable, not a blank cell", () => {
+			expect(t1(table1Rows(action({ subSector: "" }), [])[0])["Subsector"]).toBe(NOT_APPLICABLE);
+		});
+
+		it("an Others institution or entity with no text says Information not available, never the code", () => {
+			const row = t1(
+				table1Rows(
+					action({ institutionResponsible: "Others", institutionResponsibleOther: "  ", natAnchor: ["Other"], natAnchorOther: null }),
+					[]
+				)[0]
+			);
+			expect(row["Institution Responsible (Department, Ministry)"]).toBe(INA);
+			expect(row["Anchored in a National Strategy"]).toBe(INA);
+		});
+
 		it("an Others institution shows the typed text", () => {
 			const row = t1(table1Rows(action({ institutionResponsible: "Others", institutionResponsibleOther: "Local council" }), [])[0]);
 			expect(row["Institution Responsible (Department, Ministry)"]).toBe("Local council");

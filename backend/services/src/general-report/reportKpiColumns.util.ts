@@ -1,5 +1,5 @@
 import { ReportKpi } from "../util/kpiProgress.util";
-import { INFORMATION_NOT_AVAILABLE } from "../util/informationNotAvailable";
+import { orNotAvailable } from "../util/informationNotAvailable";
 import { NOT_APPLICABLE, ReportCell, ReportColumn, ReportColumnType } from "../util/reportWorkbook.util";
 
 /**
@@ -16,9 +16,6 @@ interface KpiField {
 	width?: number;
 	cell: (kpi: ReportKpi) => ReportCell;
 }
-
-const orNotAvailable = (value: string | number | null | undefined): ReportCell =>
-	value === null || value === undefined || value === "" ? INFORMATION_NOT_AVAILABLE : value;
 
 const KPI_FIELDS: KpiField[] = [
 	{ key: "kpiName", width: 30, cell: (kpi) => kpi.name },

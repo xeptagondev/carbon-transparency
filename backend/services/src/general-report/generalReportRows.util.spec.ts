@@ -311,6 +311,16 @@ describe("buildActionRows", () => {
 		expect(a2.nationalImplementingEntities).toEqual([]);
 	});
 
+	it("an Other entity without text is left out: its internal code never shows", () => {
+		const d = data();
+		d.activities[0].nationalImplementingEntity = ["Other", "DoE"];
+		d.activities[0].nationalImplementingEntityOther = "  ";
+		d.activities[1].nationalImplementingEntity = ["Others"];
+		d.activities[1].nationalImplementingEntityOther = null;
+		const [a1] = buildActionRows(d, USD, null);
+		expect(a1.nationalImplementingEntities).toEqual(["DoE"]);
+	});
+
 	it("the activities, and so the entities, follow the sector scope", () => {
 		const d = data();
 		d.activities[2].nationalImplementingEntity = ["Health Dept"];

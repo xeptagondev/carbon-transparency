@@ -487,18 +487,29 @@ export class KpiService {
 		);
 		if (kpis.length === 0) return result;
 
-		const achievements: { kpiId: number; activityId: string; achieved: string }[] = await this.kpiRepo.query(
-			`
-			SELECT ach."kpiId", ach."activityId", ach."achieved"
-			FROM achievement ach
-			WHERE ach."kpiId" = ANY($1) AND ach."achieved" IS NOT NULL
-			`,
-			[kpis.map((kpi) => kpi.kpiId)]
-		);
+		// Only the achievements of the listed activities are read (not those of other or unvalidated
+		// activities), and grouped by KPI, so each KPI looks only at its own values.
+		const activityIds = [...new Set(actions.flatMap((action) => action.activityIds ?? []))];
+		const byKpi = new Map<number, { activityId: string; achieved: string }[]>();
+		if (activityIds.length > 0) {
+			const achievements: { kpiId: number; activityId: string; achieved: string }[] = await this.kpiRepo.query(
+				`
+				SELECT ach."kpiId", ach."activityId", ach."achieved"
+				FROM achievement ach
+				WHERE ach."kpiId" = ANY($1) AND ach."activityId" = ANY($2) AND ach."achieved" IS NOT NULL
+				`,
+				[kpis.map((kpi) => kpi.kpiId), activityIds]
+			);
+			for (const a of achievements) {
+				if (!byKpi.has(a.kpiId)) byKpi.set(a.kpiId, []);
+				byKpi.get(a.kpiId).push(a);
+			}
+		}
 		const activitiesOf = new Map(actions.map((action) => [action.actionId, new Set(action.activityIds)]));
 		for (const kpi of kpis) {
+			// an action's KPI counts only the activities listed for that action
 			const scope = activitiesOf.get(kpi.creatorId) ?? new Set<string>();
-			const values = achievements.filter((a) => a.kpiId === kpi.kpiId && scope.has(a.activityId));
+			const values = (byKpi.get(kpi.kpiId) ?? []).filter((a) => scope.has(a.activityId));
 			result.get(kpi.creatorId)?.push({
 				kpiId: kpi.kpiId,
 				name: kpi.name,

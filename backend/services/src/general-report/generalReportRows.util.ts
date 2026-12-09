@@ -129,11 +129,14 @@ export const supportRow = (support: SupportEntity, currency: ReportCurrency): Su
 	amounts: supportAmounts(support, currency),
 });
 
-/** A list of entities (a list value, or the user's text when the value is "Other"), as names. */
+/**
+ * A list of entities as names: a list value, or the user's text when the value is "Other". An
+ * "Other" without text is left out, so its internal code never shows in a report.
+ */
 export const entityNames = (values: string[] | null | undefined, other: string | null | undefined): string[] =>
 	(values ?? [])
-		.map((value) => (OTHER_CODES.includes(value) && other?.trim() ? other.trim() : value))
-		.filter((value) => !!value);
+		.map((value) => (OTHER_CODES.includes(value) ? other?.trim() : value))
+		.filter((value): value is string => !!value);
 
 /** Names without duplicates, sorted, so the same list reads the same in every download. */
 export const uniqueSorted = (names: string[]): string[] =>

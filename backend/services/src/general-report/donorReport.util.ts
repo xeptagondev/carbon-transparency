@@ -1,7 +1,6 @@
 import { RECEIVED_INSTRUMENT_COLUMNS } from "../enums/generalReport.enum";
-import { INFORMATION_NOT_AVAILABLE, yearOrNotAvailable } from "../util/informationNotAvailable";
+import { INFORMATION_NOT_AVAILABLE, orNotAvailable, yearOrNotAvailable } from "../util/informationNotAvailable";
 import { ActivityOwnKpi } from "../util/kpiProgress.util";
-import { OTHER_CODES } from "../util/otherSpecify";
 import {
 	ReportCell,
 	ReportColumn,
@@ -11,6 +10,7 @@ import {
 import { kpiCells, kpiColumns, noKpiCells } from "./reportKpiColumns.util";
 import { INSTRUMENT_KEYS, orNotApplicable, supportValues } from "./climateFinanceReport.util";
 import { ActivityReportRow, SupportReportRow } from "./generalReport.types";
+import { entityNames } from "./generalReportRows.util";
 
 /**
  * The Donor report (TRAN-284): one sheet, laid out as in the client's sample sheet
@@ -33,24 +33,14 @@ export interface DonorReportContext {
 	currencyLine: string;
 }
 
-/** A list of entities as one cell; "Other" is replaced by what the user typed for it. */
-const entities = (values: string[], other: string | null): string[] =>
-	values
-		.map((value) => (OTHER_CODES.includes(value) && other?.trim() ? other.trim() : value))
-		.filter((value) => !!value);
-
 /** National and international implementing entities as one cell, e.g. "A; B", or Information not available. */
 export const implementingEntities = (activity: ActivityReportRow): ReportCell => {
 	const all = [
-		...entities(activity.nationalImplementingEntity, activity.nationalImplementingEntityOther),
-		...entities(activity.internationalImplementingEntity, activity.internationalImplementingEntityOther),
+		...entityNames(activity.nationalImplementingEntity, activity.nationalImplementingEntityOther),
+		...entityNames(activity.internationalImplementingEntity, activity.internationalImplementingEntityOther),
 	];
 	return all.length > 0 ? all.join("; ") : INFORMATION_NOT_AVAILABLE;
 };
-
-/** The cell for a value the user may have left empty: Information not available. */
-const orNotAvailable = (value: string | number | null | undefined): ReportCell =>
-	value === null || value === undefined || value === "" ? INFORMATION_NOT_AVAILABLE : value;
 
 export const donorColumns = (ctx: DonorReportContext): ReportColumn[] => {
 	const t = (key: string) => ctx.text(key);

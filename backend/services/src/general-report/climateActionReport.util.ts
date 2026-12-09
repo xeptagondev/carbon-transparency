@@ -1,4 +1,4 @@
-import { INFORMATION_NOT_AVAILABLE, yearOrNotAvailable } from "../util/informationNotAvailable";
+import { INFORMATION_NOT_AVAILABLE, orNotAvailable, yearOrNotAvailable } from "../util/informationNotAvailable";
 import {
 	ActivityReportKpi,
 	ParentKpiRule,
@@ -32,9 +32,6 @@ export interface ClimateActionContext {
 	/** How a parent KPI's achieved value is shown in Table 2 (PARENT_KPI_RULE). */
 	rule: ParentKpiRule;
 }
-
-const orNotAvailable = (value: string | number | null | undefined): ReportCell =>
-	value === null || value === undefined || value === "" ? INFORMATION_NOT_AVAILABLE : value;
 
 /** A list as one cell, "A; B"; Information not available when empty. */
 const list = (values: string[]): ReportCell => (values.length > 0 ? values.join("; ") : INFORMATION_NOT_AVAILABLE);
@@ -84,7 +81,7 @@ const actionCells = (action: ActionReportRow): ReportCell[] => [
 	list(action.internationalImplementingEntities),
 	orNotAvailable(action.sector),
 	// A subsector exists for some sectors only: for the others it does not apply.
-	action.subSector ?? NOT_APPLICABLE,
+	action.subSector || NOT_APPLICABLE,
 	yearOrNotAvailable(action.startYear),
 	yearOrNotAvailable(action.targetYear),
 	listWithOther(action.natAnchor, action.natAnchorOther),

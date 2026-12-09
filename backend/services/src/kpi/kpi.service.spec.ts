@@ -200,9 +200,40 @@ describe("KpiService KPIs for the Climate action report (TRAN-283)", () => {
 			{ actionId: "A1", activityIds: ["T1", "T2"] },
 			{ actionId: "A2", activityIds: ["T9"] },
 		]);
+		// only the achievements of the listed activities are read, in one query
+		expect(kpiRepo.query.mock.calls[1][1]).toEqual([[1, 2, 3], ["T1", "T2", "T9"]]);
+		expect(kpiRepo.query.mock.calls[1][0]).toContain('ach."activityId" = ANY($2)');
 		expect(result.get("A1").map((k) => [k.kpiId, k.achieved])).toEqual([[1, 30.3], [2, null]]);
 		expect(result.get("A2").map((k) => [k.kpiId, k.achieved])).toEqual([[3, 0]]);
 		expect(result.get("A1")[0]).toMatchObject({ unit: "units", kpiType: KpiType.OUTCOME, baseline: null, expected: 100 });
+	});
+});
+
+describe("KpiService.getActionKpisForReport without activities (TRAN-283)", () => {
+	it("an action with no activities in scope has its KPIs with no achieved value, and no achievements are read", async () => {
+		const kpiRepo = { query: jest.fn() };
+		const module: TestingModule = await Test.createTestingModule({
+			providers: [
+				KpiService,
+				{ provide: EntityManager, useValue: {} },
+				{ provide: getRepositoryToken(KpiEntity), useValue: kpiRepo },
+				{ provide: getRepositoryToken(AchievementEntity), useValue: {} },
+				{ provide: getRepositoryToken(ActivityEntity), useValue: {} },
+				{ provide: getRepositoryToken(ActionEntity), useValue: {} },
+				{ provide: getRepositoryToken(ProgrammeEntity), useValue: {} },
+				{ provide: getRepositoryToken(ProjectEntity), useValue: {} },
+				{ provide: HelperService, useValue: {} },
+				{ provide: PayloadValidator, useValue: {} },
+			],
+		}).compile();
+		const service = module.get<KpiService>(KpiService);
+		kpiRepo.query.mockResolvedValueOnce([
+			{ creatorId: "A1", kpiId: 1, name: "K", kpiUnit: "u", kpiType: null, baseline: null, expected: "10.00", targetDescription: null },
+		]);
+		const result = await service.getActionKpisForReport([{ actionId: "A1", activityIds: [] }]);
+		expect(kpiRepo.query).toHaveBeenCalledTimes(1);
+		expect(result.get("A1")).toHaveLength(1);
+		expect(result.get("A1")[0].achieved).toBeNull();
 	});
 });
 

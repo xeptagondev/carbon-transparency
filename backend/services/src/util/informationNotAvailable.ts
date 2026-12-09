@@ -14,6 +14,15 @@ export function yearOrNotAvailable<T>(year: T | null | undefined): T | string {
   return year === null || year === undefined || (year as any) === "" ? INFORMATION_NOT_AVAILABLE : year;
 }
 
+/**
+ * The value of a field the user may have left empty, or "Information not available": null,
+ * undefined and "" count as empty; 0 is a real value. The one place that decides what counts as
+ * missing in the reports.
+ */
+export function orNotAvailable<T extends string | number>(value: T | null | undefined): T | string {
+  return value === null || value === undefined || (value as unknown) === "" ? INFORMATION_NOT_AVAILABLE : value;
+}
+
 /** True when a year is empty, that is, "Information not available". */
 export function isYearNotAvailable(year: unknown): boolean {
   return year === null || year === undefined || year === "";

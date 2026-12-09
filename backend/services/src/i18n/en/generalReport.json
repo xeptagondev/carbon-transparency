@@ -2,6 +2,7 @@
   "reportNotAllowed": "You do not have access to this report",
   "reportNotAvailable": "This report is not available yet",
   "all": "All",
+  "none": "None",
   "filterLine": "Currency: {} · Type of Support: {} · Sector Affected: {} · Downloaded: {}",
   "currencyLine": "All amounts shown in {} (selected currency).",
   "climateFinance": {

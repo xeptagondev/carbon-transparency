@@ -209,6 +209,9 @@ export const exportTimestamp = (at: Date = new Date()): string => {
 	return `${date}_${time}`;
 };
 
+/** Today's date as YYYY-MM-DD, in local time, as in the file names (not the UTC date). */
+export const exportDate = (at: Date = new Date()): string => exportTimestamp(at).slice(0, 10);
+
 /**
  * File name as for the CTF downloads: name_YYYY-MM-DD_HH-mm-ss.xlsx. Path separators and the
  * characters a file name or a download address cannot hold (such as # and ?) become "_", so the

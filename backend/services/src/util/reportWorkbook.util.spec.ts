@@ -3,6 +3,7 @@ import {
 	NOT_APPLICABLE,
 	ReportColumnType,
 	ReportSheet,
+	exportDate,
 	exportTimestamp,
 	headingRowIndex,
 	reportFileName,
@@ -192,6 +193,12 @@ describe("reportFileName", () => {
 		expect(reportFileName("../../x", at)).toBe("x_2026-12-08_09-05-07.xlsx");
 		expect(reportFileName("a\\b#c?d%e", at)).toBe("a_b_c_d_e_2026-12-08_09-05-07.xlsx");
 		expect(reportFileName("///", at)).toBe("report_2026-12-08_09-05-07.xlsx");
+	});
+
+	it("the date is the local date (the one in the file name), not the UTC date", () => {
+		const at = new Date(2026, 11, 10, 0, 30, 0);
+		expect(exportDate(at)).toBe("2026-12-10");
+		expect(reportFileName("x", at)).toContain("x_2026-12-10_");
 	});
 
 	it("uses the same timestamp as the CTF downloads", () => {

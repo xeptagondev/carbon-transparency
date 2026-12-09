@@ -122,18 +122,27 @@ export const table2Columns = (ctx: ClimateFinanceContext): ReportColumn[] => {
 	];
 };
 
+/** A value the user may not have entered for a record it applies to: Information not available. */
+const textOrNotAvailable = (value: string | null | undefined): string => value || INFORMATION_NOT_AVAILABLE;
+
 /** The cells of one support record, by name. Shared by the Climate finance and Donor reports. */
 export const supportValues = (support: SupportReportRow) => {
 	const { amounts, international } = support;
 	const needed = support.direction === SupportDirection.NEEDED;
 	return {
 		direction: support.direction as ReportCell,
-		channel: (international ? support.internationalSupportChannel : NOT_APPLICABLE) as ReportCell,
+		// Not applicable for the other kind of record; Information not available when the column
+		// applies but nothing was entered.
+		channel: (international ? textOrNotAvailable(support.internationalSupportChannel) : NOT_APPLICABLE) as ReportCell,
 		internationalInstrument: (international
-			? support.internationalFinancialInstrument
+			? textOrNotAvailable(support.internationalFinancialInstrument)
 			: NOT_APPLICABLE) as ReportCell,
-		nationalInstrument: (international ? NOT_APPLICABLE : support.nationalFinancialInstrument) as ReportCell,
-		internationalSource: (international ? support.internationalSource.join("; ") : NOT_APPLICABLE) as ReportCell,
+		nationalInstrument: (international
+			? NOT_APPLICABLE
+			: textOrNotAvailable(support.nationalFinancialInstrument)) as ReportCell,
+		internationalSource: (international
+			? textOrNotAvailable(support.internationalSource.join("; "))
+			: NOT_APPLICABLE) as ReportCell,
 		financingStatus: (needed ? NOT_APPLICABLE : support.financingStatus) as ReportCell,
 		receivedByInstrument: RECEIVED_INSTRUMENT_COLUMNS.map((column) =>
 			orNotApplicable(amounts.receivedByInstrument[column])

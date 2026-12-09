@@ -12,7 +12,7 @@ import { GeneralReportFilterDto } from "../dtos/generalReportFilter.dto";
 import { HelperService } from "../util/helpers.service";
 import { ActionReportRow, ActivityReportRow, GeneralReportFilter } from "./generalReport.types";
 import { assertCanGetReport, sectorScope } from "./generalReportAccess.util";
-import { GeneralReportData, buildActionRows, buildActivityRows } from "./generalReportRows.util";
+import { GeneralReportData, buildActionRows, buildActivityRows, sourceKey } from "./generalReportRows.util";
 
 export interface GeneralReportOptions {
 	/** Activity statuses to include; by default the report's own (REPORT_ACTIVITY_STATUSES). */
@@ -44,6 +44,31 @@ export class GeneralReportService {
 		const activityStatuses = options.activityStatuses ?? REPORT_ACTIVITY_STATUSES[report] ?? undefined;
 		const data = await this.loadData({ activityStatuses });
 		return buildActivityRows(data, this.toFilter(filterDto), sectorScope(user, filterDto?.sectors));
+	}
+
+	/**
+	 * The international sources on the validated support records the Donor report shows (validated
+	 * activities of the report's statuses), trimmed. Sources that differ only in spaces or case are one
+	 * donor (the filter treats them so, see sourceKey), listed once, in the spelling that sorts first
+	 * ("GCF" before "gcf"), and in a fixed order (not locale dependent). Each of them gives a report with
+	 * at least one row. For the donor dropdown: sources of records that are no longer in the admin-managed
+	 * list are here too. Same access as the Donor report (unrestricted users only).
+	 */
+	async getDonorSources(user: User): Promise<string[]> {
+		const rows = await this.getActivityRows(GeneralReport.DONOR, {}, user);
+		const names = rows
+			.flatMap((activity) => activity.support.flatMap((record) => record.internationalSource))
+			.map((source) => source.trim())
+			.filter((source) => source.length > 0);
+		const byKey = new Map<string, string>();
+		for (const name of names) {
+			const key = sourceKey(name);
+			const first = byKey.get(key);
+			if (first === undefined || name < first) byKey.set(key, name);
+		}
+		return [...byKey.entries()]
+			.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+			.map(([, name]) => name);
 	}
 
 	/**

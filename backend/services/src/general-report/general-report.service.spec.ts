@@ -119,6 +119,45 @@ describe("GeneralReportService (TRAN-279)", () => {
 		expect(repos.activity.createQueryBuilder).not.toHaveBeenCalled();
 	});
 
+	it("donor sources: the sources of the Donor report's support records, trimmed, one entry for spellings that differ only in spaces or case, in a fixed order", async () => {
+		const record = (internationalSource: string[]) => ({
+			supportId: "S",
+			financeNature: "International",
+			direction: "Received",
+			internationalSource,
+		});
+		queryBuilder.getMany.mockResolvedValue([
+			Object.assign(new ActivityEntity(), {
+				activityId: "T1",
+				path: "A1._._",
+				sector: Sector.Energy,
+				support: [record(["GCF", " ADB "]), record(["gcf", "GCF", ""])],
+			}),
+			Object.assign(new ActivityEntity(), {
+				activityId: "T2",
+				path: "A1._._",
+				sector: Sector.Health,
+				support: [record(["Australia (DFAT / ACIAR)"]), record([])],
+			}),
+		]);
+		// "GCF" and "gcf" are one donor, listed once in the spelling that sorts first; the order is
+		// by lower-cased name, not by locale, so it is the same on every machine
+		expect(await service.getDonorSources(user(Role.Root, null))).toEqual([
+			"ADB",
+			"Australia (DFAT / ACIAR)",
+			"GCF",
+		]);
+		// the report's statuses, as for the Donor report
+		expect(queryBuilder.andWhere).toHaveBeenCalledWith("activity.status IN (:...statuses)", expect.anything());
+	});
+
+	it("donor sources: refused to a sector-restricted user before loading anything", async () => {
+		await expect(service.getDonorSources(user(Role.GovernmentUser, [Sector.Energy]))).rejects.toThrow(
+			"generalReport.reportNotAllowed"
+		);
+		expect(repos.activity.createQueryBuilder).not.toHaveBeenCalled();
+	});
+
 	it("applies the user's sectors", async () => {
 		const health = user(Role.GovernmentUser, [Sector.Health]);
 		expect(await service.getActivityRows(GeneralReport.CLIMATE_FINANCE, {}, health)).toEqual([]);

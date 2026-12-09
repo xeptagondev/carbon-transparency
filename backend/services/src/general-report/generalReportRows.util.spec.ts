@@ -267,6 +267,20 @@ describe("buildActivityRows", () => {
 		}
 	});
 
+	it("the source filter ignores spaces around the name and its case (the donor list does the same)", () => {
+		const d = data();
+		d.activities[0].support[0].internationalSource = [" adb "];
+		for (const source of ["ADB", " adb", "Adb "]) {
+			const rows = buildActivityRows(d, { ...USD, internationalSource: source }, null);
+			expect(rows.map((row) => row.activityId)).toEqual(["T3"]);
+			expect(rows[0].support.map((record) => record.supportId)).toEqual(["S2"]);
+		}
+		expect(buildActivityRows(d, { ...USD, internationalSource: "ADBX" }, null)).toEqual([]);
+		// the action rows count the same records
+		const [a1] = buildActionRows(d, { ...USD, internationalSource: "ADB" }, null);
+		expect(a1.supportCount).toBe(1);
+	});
+
 	it("support rows carry the amounts in the chosen currency", () => {
 		const rows = buildActivityRows(data(), VUV, null);
 		const t3 = rows.find((row) => row.activityId === "T3");

@@ -60,3 +60,17 @@ export const climateActionColors = {
   topActions: '#0468B1',
   means: '#B7A4FE',
 };
+
+/** Colours of the Climate finance tab charts (TRAN-288). */
+export const climateFinanceColors = {
+  investmentNeeds: '#0468B1',
+  supportNeeded: '#16B1FF',
+  receivedAndCommitted: '#7FEABF',
+  received: '#7FEABF',
+  committed: '#16B1FF',
+  needed: '#FFD086',
+  gap: '#FF8183',
+  aboveNeed: '#B7A4FE',
+  pipeline: '#0468B1',
+  gapRank: '#FF8183',
+};

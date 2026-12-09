@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import './dashboard.scss';
 import OverviewTab from './overviewTab';
 import ClimateActionTab from './ClimateActionTab/climateActionTab';
+import ClimateFinanceTab from './ClimateFinanceTab/climateFinanceTab';
 
 const Dashboard = () => {
   const { t } = useTranslation(['dashboard']);
@@ -21,6 +22,11 @@ const Dashboard = () => {
       key: 'climateAction',
       label: t('tabClimateAction'),
       children: <ClimateActionTab />,
+    },
+    {
+      key: 'climateFinance',
+      label: t('tabClimateFinance'),
+      children: <ClimateFinanceTab />,
     },
   ];
 

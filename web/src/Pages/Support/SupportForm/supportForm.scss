@@ -1,4 +1,5 @@
 @import "../../../Styles/app.scss";
+@import "../../../Styles/variables.scss";
 
 body .ant-input-status-error:not(.ant-input-disabled):not(.ant-input-borderless).ant-input,
 body .ant-input-status-error:not(.ant-input-disabled):not(.ant-input-borderless).ant-input:hover {
@@ -6,7 +7,16 @@ body .ant-input-status-error:not(.ant-input-disabled):not(.ant-input-borderless)
 }
 
 .support-form {
-  
+
+  // sits after the required star, which app.scss places with order: 1
+  .form-help-icon {
+    order: 2;
+    flex-shrink: 0;
+    color: $primary-color;
+    margin-left: 6px;
+    cursor: pointer;
+  }
+
   .form-item-header {
     color: #3a3541;
     opacity: 0.8;

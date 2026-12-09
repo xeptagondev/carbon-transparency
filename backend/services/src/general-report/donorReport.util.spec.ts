@@ -237,6 +237,12 @@ describe("Donor report (TRAN-284)", () => {
 		expect(row["Amount Received – Total"]).toBe(NOT_APPLICABLE);
 	});
 
+	it("a support cell that applies but was not entered says Information not available", () => {
+		const record = received("S1", 100, { internationalFinancialInstrument: null });
+		const [row] = donorRows(activity({ support: [record] }), []).map(byHeading);
+		expect(row["International Financial Instrument"]).toBe(INA);
+	});
+
 	it("in the written file the amount columns are numbers and add up to the support records' amounts", () => {
 		const acts = [
 			activity({ activityId: "T1", support: [received("S1", 100), received("S2", 50)] }),

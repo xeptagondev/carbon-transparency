@@ -56,11 +56,10 @@ export class GeneralReportExportService {
 			user
 		);
 		const kpis = await this.kpiService.getOwnKpisOfActivities(activities.map((row) => row.activityId));
-		const today = new Date().toISOString().slice(0, 10);
 		const sheets = donorSheets(activities, kpis, {
 			text: (key, args) => this.text(`generalReport.donor.${key}`, args),
 			shared: (key, args) => this.text(`generalReport.climateFinance.${key}`, args),
-			filterLine: this.text("generalReport.donor.filterLine", [currency, source, today]),
+			filterLine: this.text("generalReport.donor.filterLine", [currency, source, exportDate()]),
 			currencyLine: this.text("generalReport.currencyLine", [currency]),
 		});
 		return this.dataExportService.generateReportWorkbook(

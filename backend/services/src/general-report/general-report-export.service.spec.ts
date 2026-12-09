@@ -6,6 +6,7 @@ import { GeneralReport } from "../enums/generalReport.enum";
 import { Sector } from "../enums/sector.enum";
 import { KpiService } from "../kpi/kpi.service";
 import { DataExportService } from "../util/dataExport.service";
+import { exportDate } from "../util/reportWorkbook.util";
 import { HelperService } from "../util/helpers.service";
 import { GeneralReportExportService } from "./general-report-export.service";
 import { GeneralReportService } from "./general-report.service";
@@ -142,9 +143,22 @@ describe("GeneralReportExportService (TRAN-282)", () => {
 			expect(fileName).toBe("generalReport.donor.fileName[GCF]");
 			expect(sheets).toHaveLength(1);
 			expect(sheets[0].name).toBe("generalReport.donor.sheet");
-			expect(sheets[0].lines).toContain("generalReport.donor.filterLine[VUV|GCF|" + new Date().toISOString().slice(0, 10) + "]");
+			expect(sheets[0].lines).toContain(
+				"generalReport.donor.filterLine[VUV|GCF|" + exportDate() + "]"
+			);
 			expect(sheets[0].lines).toContain("generalReport.currencyLine[VUV]");
 			expect(sheets[0].lines).toContain("generalReport.donor.sharedSourcesNote");
+		});
+
+		it("the download date is the local date, as in the file name (not the UTC date)", async () => {
+			jest.useFakeTimers({ now: new Date(2026, 11, 10, 0, 30, 0), doNotFake: ["performance"] });
+			try {
+				await service.export(GeneralReport.DONOR, { internationalSource: "GCF" }, root());
+			} finally {
+				jest.useRealTimers();
+			}
+			const [sheets] = dataExport.generateReportWorkbook.mock.calls[0];
+			expect(sheets[0].lines).toContain("generalReport.donor.filterLine[USD|GCF|2026-12-10]");
 		});
 
 		it("is refused for a sector-restricted user before anything is loaded", async () => {

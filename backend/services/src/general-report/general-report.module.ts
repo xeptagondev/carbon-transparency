@@ -8,6 +8,7 @@ import { ActivityEntity } from "../entities/activity.entity";
 import { ProgrammeEntity } from "../entities/programme.entity";
 import { ProjectEntity } from "../entities/project.entity";
 import { UtilModule } from "../util/util.module";
+import { GeneralReportExportService } from "./general-report-export.service";
 import { GeneralReportService } from "./general-report.service";
 
 /** Data, filters and access for the General reports (TRAN-279). */
@@ -25,7 +26,7 @@ import { GeneralReportService } from "./general-report.service";
 		TypeOrmModule.forFeature([ActionEntity, ProgrammeEntity, ProjectEntity, ActivityEntity]),
 		UtilModule,
 	],
-	providers: [GeneralReportService],
-	exports: [GeneralReportService],
+	providers: [GeneralReportService, GeneralReportExportService],
+	exports: [GeneralReportService, GeneralReportExportService],
 })
 export class GeneralReportModule {}

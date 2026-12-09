@@ -59,7 +59,8 @@ export class GeneralReportService {
 		return buildActionRows(data, this.toFilter(filterDto), sectorScope(user, filterDto?.sectors));
 	}
 
-	private assertAccess(report: GeneralReport, user: User) {
+	/** 403 when the user may not get this report (Donor: unrestricted users only). */
+	assertAccess(report: GeneralReport, user: User) {
 		assertCanGetReport(report, user, (key) => this.helperService.formatReqMessagesString(key, []));
 	}
 

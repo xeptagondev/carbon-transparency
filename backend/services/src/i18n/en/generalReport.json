@@ -53,5 +53,28 @@
     "pipelineStatus": "Pipeline Status",
     "amountNeeded": "Amount Needed"
   },
+  "donor": {
+    "fileName": "Donor report - {}",
+    "sheet": "Donor report",
+    "title": "Donor Funding Report",
+    "row": "Each Row Represents: Activity + Support Combination, with one row for each of the activity's own KPIs.",
+    "amountsNote": "Amounts are shown once per support record; further rows of the same record list its other KPIs.",
+    "sharedSourcesNote": "A support record with several international sources is in the report of each of them, with its full amount.",
+    "filterLine": "Currency: {} · International Source: {} · Downloaded: {}",
+    "additionalFundingProposalNo": "Additional Funding Proposal No.",
+    "activityStatus": "Activity Status",
+    "implementingEntities": "National and International Implementing Entity (s)",
+    "recipientEntities": "Recipient Entity(s)",
+    "startYear": "Start Year",
+    "endYear": "End Year",
+    "meansOfImplementation": "Contributes to the following means of implementation",
+    "kpiName": "KPI Name",
+    "kpiUnit": "KPI Unit",
+    "kpiType": "Type of KPI",
+    "kpiBaseline": "Baseline Value",
+    "kpiExpected": "Expected (Target Value)",
+    "kpiTargetDescription": "Target description",
+    "kpiAchieved": "Achieved (Value)"
+  },
   "sourceRequired": "Choose an international source"
 }

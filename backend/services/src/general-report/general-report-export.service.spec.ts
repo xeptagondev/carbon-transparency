@@ -4,6 +4,7 @@ import { Role } from "../casl/role.enum";
 import { User } from "../entities/user.entity";
 import { GeneralReport } from "../enums/generalReport.enum";
 import { Sector } from "../enums/sector.enum";
+import { KpiService } from "../kpi/kpi.service";
 import { DataExportService } from "../util/dataExport.service";
 import { HelperService } from "../util/helpers.service";
 import { GeneralReportExportService } from "./general-report-export.service";
@@ -13,6 +14,7 @@ describe("GeneralReportExportService (TRAN-282)", () => {
 	let service: GeneralReportExportService;
 	let reports: { assertAccess: jest.Mock; getActionRows: jest.Mock; getActivityRows: jest.Mock };
 	let dataExport: { generateReportWorkbook: jest.Mock };
+	let kpis: { getOwnKpisOfActivities: jest.Mock };
 
 	const user = (role: Role, sector: Sector[] | null) => Object.assign(new User(), { role, sector });
 
@@ -22,12 +24,14 @@ describe("GeneralReportExportService (TRAN-282)", () => {
 			getActionRows: jest.fn().mockResolvedValue([]),
 			getActivityRows: jest.fn().mockResolvedValue([]),
 		};
+		kpis = { getOwnKpisOfActivities: jest.fn().mockResolvedValue(new Map()) };
 		dataExport = { generateReportWorkbook: jest.fn().mockResolvedValue({ url: "u", outputFileName: "f" }) };
 		const module: TestingModule = await Test.createTestingModule({
 			providers: [
 				GeneralReportExportService,
 				{ provide: GeneralReportService, useValue: reports },
 				{ provide: DataExportService, useValue: dataExport },
+				{ provide: KpiService, useValue: kpis },
 				{
 					provide: HelperService,
 					useValue: {
@@ -81,5 +85,56 @@ describe("GeneralReportExportService (TRAN-282)", () => {
 			"generalReport.reportNotAvailable"
 		);
 		expect(reports.getActionRows).not.toHaveBeenCalled();
+	});
+
+	describe("Donor report (TRAN-284)", () => {
+		const root = () => user(Role.Root, null);
+
+		it("needs an international source", async () => {
+			for (const internationalSource of [undefined, "", "   "]) {
+				await expect(service.export(GeneralReport.DONOR, { internationalSource }, root())).rejects.toThrow(
+					"generalReport.sourceRequired"
+				);
+			}
+			expect(reports.getActivityRows).not.toHaveBeenCalled();
+			expect(dataExport.generateReportWorkbook).not.toHaveBeenCalled();
+		});
+
+		it("gets the donor's activity rows with the currency only, then their own KPIs, and writes one sheet", async () => {
+			const rows = [{ activityId: "T1", support: [] }, { activityId: "T2", support: [] }];
+			reports.getActivityRows.mockResolvedValue(rows);
+			const result = await service.export(
+				GeneralReport.DONOR,
+				{ currency: "VUV" as never, internationalSource: " GCF ", types: ["Mitigation"] as never, sectors: [Sector.Energy] },
+				root()
+			);
+			expect(result).toEqual({ url: "u", outputFileName: "f" });
+			expect(reports.assertAccess).toHaveBeenCalledWith(GeneralReport.DONOR, expect.anything());
+			expect(reports.getActivityRows).toHaveBeenCalledWith(
+				GeneralReport.DONOR,
+				{ currency: "VUV", internationalSource: "GCF" },
+				expect.anything()
+			);
+			expect(reports.getActionRows).not.toHaveBeenCalled();
+			expect(kpis.getOwnKpisOfActivities).toHaveBeenCalledWith(["T1", "T2"]);
+			const [sheets, fileName] = dataExport.generateReportWorkbook.mock.calls[0];
+			expect(fileName).toBe("generalReport.donor.fileName[GCF]");
+			expect(sheets).toHaveLength(1);
+			expect(sheets[0].name).toBe("generalReport.donor.sheet");
+			expect(sheets[0].lines).toContain("generalReport.donor.filterLine[VUV|GCF|" + new Date().toISOString().slice(0, 10) + "]");
+			expect(sheets[0].lines).toContain("generalReport.currencyLine[VUV]");
+			expect(sheets[0].lines).toContain("generalReport.donor.sharedSourcesNote");
+		});
+
+		it("is refused for a sector-restricted user before anything is loaded", async () => {
+			reports.assertAccess.mockImplementation(() => {
+				throw new HttpException("generalReport.reportNotAllowed", 403);
+			});
+			await expect(
+				service.export(GeneralReport.DONOR, { internationalSource: "GCF" }, user(Role.GovernmentUser, [Sector.Energy]))
+			).rejects.toThrow("generalReport.reportNotAllowed");
+			expect(reports.getActivityRows).not.toHaveBeenCalled();
+			expect(kpis.getOwnKpisOfActivities).not.toHaveBeenCalled();
+		});
 	});
 });

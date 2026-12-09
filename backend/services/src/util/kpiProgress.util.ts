@@ -11,6 +11,21 @@ export interface ActivityKpiValue {
 	parentTotal?: number | null;
 }
 
+/** One KPI of an activity's own, with all its fields, for the Donor report (TRAN-284). */
+export interface ActivityOwnKpi {
+	activityId: string;
+	kpiId: number;
+	name: string;
+	unit: string;
+	/** Null for KPIs created before the type, baseline and description existed (TRAN-274). */
+	kpiType: KpiType | null;
+	baseline: number | null;
+	expected: number;
+	targetDescription: string | null;
+	/** The activity's achieved value; null when not reported (not the same as 0). */
+	achieved: number | null;
+}
+
 /** Status overall and for each type of KPI. KPIs without a type count only in the overall status. */
 export interface KpiProgress {
 	overall: KpiProgressStatus;

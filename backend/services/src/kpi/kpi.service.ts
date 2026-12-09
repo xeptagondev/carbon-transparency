@@ -15,7 +15,7 @@ import { plainToClass } from "class-transformer";
 import { DataResponseMessageDto } from "../dtos/data.response.message";
 import { PayloadValidator } from "../validation/payload.validator";
 import { KpiType } from "../enums/kpi.enum";
-import { ActivityKpiProgress, ActivityKpiValue, activityKpiProgress } from "../util/kpiProgress.util";
+import { ActivityKpiProgress, ActivityKpiValue, ActivityOwnKpi, activityKpiProgress } from "../util/kpiProgress.util";
 
 @Injectable()
 export class KpiService {
@@ -392,6 +392,54 @@ export class KpiService {
 			});
 		}
 		return ids.map((id) => activityKpiProgress(id, kpisByActivity.get(id)));
+	}
+
+	//MARK: Own KPIs of activities
+	// The KPIs created on each of the given activities themselves (not those of its action,
+	// programme or project), with their fields and the activity's achieved value (TRAN-284, Donor
+	// report). An activity with none gets an empty list. Ordered by KPI id.
+	async getOwnKpisOfActivities(activityIds: string[]): Promise<Map<string, ActivityOwnKpi[]>> {
+		const ids = [...new Set((activityIds ?? []).filter((id) => !!id))];
+		const result = new Map<string, ActivityOwnKpi[]>(ids.map((id) => [id, []]));
+		if (ids.length === 0) return result;
+
+		const rows: {
+			activityId: string;
+			kpiId: number;
+			name: string;
+			kpiUnit: string;
+			kpiType: KpiType | null;
+			baseline: string | null;
+			expected: string;
+			targetDescription: string | null;
+			achieved: string | null;
+		}[] = await this.kpiRepo.query(
+			`
+			SELECT k."creatorId" AS "activityId", k."kpiId", k."name", k."kpiUnit", k."kpiType", k."baseline",
+				k."expected", k."targetDescription", ach."achieved"
+			FROM kpi k
+			LEFT JOIN achievement ach ON ach."activityId" = k."creatorId" AND ach."kpiId" = k."kpiId"
+			WHERE k."creatorType" = $1 AND k."creatorId" = ANY($2)
+			ORDER BY k."creatorId", k."kpiId"
+			`,
+			[EntityType.ACTIVITY, ids]
+		);
+		const number = (value: string | number | null | undefined) =>
+			value === null || value === undefined ? null : Number(value);
+		for (const row of rows) {
+			result.get(row.activityId)?.push({
+				activityId: row.activityId,
+				kpiId: row.kpiId,
+				name: row.name,
+				unit: row.kpiUnit,
+				kpiType: row.kpiType ?? null,
+				baseline: number(row.baseline),
+				expected: Number(row.expected),
+				targetDescription: row.targetDescription ?? null,
+				achieved: number(row.achieved),
+			});
+		}
+		return result;
 	}
 
 	async findActionById(actionId: string) {

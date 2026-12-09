@@ -28,7 +28,7 @@ export interface ClimateFinanceContext {
 	text: ReportText;
 }
 
-const INSTRUMENT_KEYS: Record<ReceivedInstrumentColumn, string> = {
+export const INSTRUMENT_KEYS: Record<ReceivedInstrumentColumn, string> = {
 	Grant: "receivedGrant",
 	"Concessional Loan": "receivedConcessionalLoan",
 	"Non-concessional Loan": "receivedNonConcessionalLoan",
@@ -41,7 +41,7 @@ const INSTRUMENT_KEYS: Record<ReceivedInstrumentColumn, string> = {
 	Other: "receivedOther",
 };
 
-const orNotApplicable = (value: ReportCell): ReportCell =>
+export const orNotApplicable = (value: ReportCell): ReportCell =>
 	value === null || value === undefined ? NOT_APPLICABLE : value;
 
 /** Investment needs not entered (null) are "Information not available"; 0 stays 0. */
@@ -122,25 +122,47 @@ export const table2Columns = (ctx: ClimateFinanceContext): ReportColumn[] => {
 	];
 };
 
-/** The 15 support columns of one record, from "Support Needed or Received" to "Amount Needed". */
-export const supportCells = (support: SupportReportRow): ReportCell[] => {
+/** The cells of one support record, by name. Shared by the Climate finance and Donor reports. */
+export const supportValues = (support: SupportReportRow) => {
 	const { amounts, international } = support;
 	const needed = support.direction === SupportDirection.NEEDED;
-	// "Amount Received – Total" is the total of the ten international instrument columns.
-	const receivedTotal = international ? amounts.receivedTotal : null;
+	return {
+		direction: support.direction as ReportCell,
+		channel: (international ? support.internationalSupportChannel : NOT_APPLICABLE) as ReportCell,
+		internationalInstrument: (international
+			? support.internationalFinancialInstrument
+			: NOT_APPLICABLE) as ReportCell,
+		nationalInstrument: (international ? NOT_APPLICABLE : support.nationalFinancialInstrument) as ReportCell,
+		internationalSource: (international ? support.internationalSource.join("; ") : NOT_APPLICABLE) as ReportCell,
+		financingStatus: (needed ? NOT_APPLICABLE : support.financingStatus) as ReportCell,
+		receivedByInstrument: RECEIVED_INSTRUMENT_COLUMNS.map((column) =>
+			orNotApplicable(amounts.receivedByInstrument[column])
+		),
+		// "Amount Received – Total" is the total of the ten international instrument columns.
+		receivedTotal: orNotApplicable(international ? amounts.receivedTotal : null),
+		nationalBudgetTotal: orNotApplicable(amounts.nationalBudgetTotal),
+		committedTotal: orNotApplicable(amounts.committedTotal),
+		pipelineStatus: (needed ? support.pipelineStatusOther || support.pipelineStatus : NOT_APPLICABLE) as ReportCell,
+		amountNeeded: orNotApplicable(amounts.needed),
+	};
+};
+
+/** The 21 support columns of one record, from "Support Needed or Received" to "Amount Needed". */
+export const supportCells = (support: SupportReportRow): ReportCell[] => {
+	const v = supportValues(support);
 	return [
-		support.direction,
-		international ? support.internationalSupportChannel : NOT_APPLICABLE,
-		international ? support.internationalFinancialInstrument : NOT_APPLICABLE,
-		international ? NOT_APPLICABLE : support.nationalFinancialInstrument,
-		international ? support.internationalSource.join("; ") : NOT_APPLICABLE,
-		needed ? NOT_APPLICABLE : support.financingStatus,
-		...RECEIVED_INSTRUMENT_COLUMNS.map((column) => orNotApplicable(amounts.receivedByInstrument[column])),
-		orNotApplicable(receivedTotal),
-		orNotApplicable(amounts.nationalBudgetTotal),
-		orNotApplicable(amounts.committedTotal),
-		needed ? support.pipelineStatusOther || support.pipelineStatus : NOT_APPLICABLE,
-		orNotApplicable(amounts.needed),
+		v.direction,
+		v.channel,
+		v.internationalInstrument,
+		v.nationalInstrument,
+		v.internationalSource,
+		v.financingStatus,
+		...v.receivedByInstrument,
+		v.receivedTotal,
+		v.nationalBudgetTotal,
+		v.committedTotal,
+		v.pipelineStatus,
+		v.amountNeeded,
 	];
 };
 

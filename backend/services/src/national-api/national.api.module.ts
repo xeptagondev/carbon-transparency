@@ -28,6 +28,7 @@ import { KpiModule } from '../kpi/kpi.module';
 import { KpiController } from './kpi.controller';
 import { ReportController } from './report.controller';
 import { ReportModule } from '../report/report.module';
+import { GeneralReportModule } from '../general-report/general-report.module';
 import { GhgEmissionModule } from '../emission/emission.module';
 import { GHGEmissionController } from './ghg.emission.controller';
 import { GhgProjectionModule } from 'src/projection/projection.module';
@@ -38,6 +39,7 @@ import { GHGCombinedReductionController } from './ghg.combined.controller';
 import { GhgCombinedReductionModule } from 'src/combined.reduction/combined.reduction.module';
 import { ReferenceDataModule } from '../reference-data/reference.data.module';
 import { ReferenceDataController } from './reference.data.controller';
+import { DashboardController } from './dashboard.controller';
 
 
 @Module({
@@ -63,6 +65,7 @@ import { ReferenceDataController } from './reference.data.controller';
 		SupportModule,
 		KpiModule,
 		ReportModule,
+		GeneralReportModule,
     GhgEmissionModule,
     GhgProjectionModule,
     GhgCombinedReductionModule,
@@ -86,7 +89,8 @@ import { ReferenceDataController } from './reference.data.controller';
     GHGProjectionController,
     GHGCombinedReductionController,
 		ResourcesController,
-    ReferenceDataController
+    ReferenceDataController,
+		DashboardController
   ],
   providers: [
     NationalAPIService, 

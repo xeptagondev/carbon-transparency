@@ -7,6 +7,8 @@ export interface ActivityKpiValue {
 	achieved: number | null;
 	/** True for the activity's own KPIs, false for those of its action, programme or project. */
 	own: boolean;
+	/** Parent KPIs: the achieved values of all the parent's activities added up (null when none). */
+	parentTotal?: number | null;
 }
 
 /** Status overall and for each type of KPI. KPIs without a type count only in the overall status. */
@@ -28,6 +30,34 @@ export interface ActivityKpiProgress {
  * the client (see TRAN-280); the answer may change this to NO_PROGRESS.
  */
 export const NO_OWN_KPIS_STATUS = KpiProgressStatus.NO_KPIS;
+
+/**
+ * How a KPI of the activity's action, programme or project counts towards the activity's status.
+ * Rule A is live (agreed 2026-12-03). The client is asked again on 2026-12-10 whether it stays (see
+ * TRAN-280); until they answer, A is the rule. B and C are ready to switch to, with one caveat for B:
+ * its parent total adds up all the parent's validated activities, whatever the user's sectors, so a
+ * sector-restricted user's status could include other sectors' achievements.
+ */
+export enum ParentKpiRule {
+	/** A: the activity's own achieved value against the parent's full target (rule agreed 2026-12-03). */
+	ACTIVITY_VALUE = "activityValue",
+	/** B: the parent's total (all its activities together) against the target. */
+	PARENT_TOTAL = "parentTotal",
+	/** C: parent KPIs do not count; only the activity's own KPIs do. */
+	OWN_ONLY = "ownOnly",
+}
+
+/** The rule in use (A). The one setting to change if the client answers differently; the reports and dashboard follow it. */
+export const PARENT_KPI_RULE: ParentKpiRule = ParentKpiRule.ACTIVITY_VALUE;
+
+/** The KPIs that count towards the status of all the activity's KPIs, under the given rule. */
+export const countedKpis = (kpis: ActivityKpiValue[], rule: ParentKpiRule): ActivityKpiValue[] => {
+	if (rule === ParentKpiRule.OWN_ONLY) return kpis.filter((kpi) => kpi.own);
+	if (rule === ParentKpiRule.PARENT_TOTAL) {
+		return kpis.map((kpi) => (kpi.own ? kpi : { ...kpi, achieved: kpi.parentTotal ?? null }));
+	}
+	return kpis;
+};
 
 /** A KPI is met when an achieved value is entered and is equal to or above the target. */
 export const isKpiMet = (kpi: Pick<ActivityKpiValue, "expected" | "achieved">): boolean =>
@@ -57,8 +87,12 @@ const progressOf = (kpis: ActivityKpiValue[], whenNoKpis: KpiProgressStatus): Kp
 };
 
 /** The progress of one activity, for both sets of KPIs. */
-export const activityKpiProgress = (activityId: string, kpis: ActivityKpiValue[]): ActivityKpiProgress => ({
+export const activityKpiProgress = (
+	activityId: string,
+	kpis: ActivityKpiValue[],
+	rule: ParentKpiRule = PARENT_KPI_RULE
+): ActivityKpiProgress => ({
 	activityId,
-	all: progressOf(kpis, KpiProgressStatus.NO_KPIS),
+	all: progressOf(countedKpis(kpis, rule), KpiProgressStatus.NO_KPIS),
 	own: progressOf(kpis.filter((kpi) => kpi.own), NO_OWN_KPIS_STATUS),
 });

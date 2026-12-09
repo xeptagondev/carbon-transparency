@@ -10,7 +10,7 @@ import {
 import { kpiCells, kpiColumns, noKpiCells } from "./reportKpiColumns.util";
 import { INSTRUMENT_KEYS, orNotApplicable, supportValues } from "./climateFinanceReport.util";
 import { ActivityReportRow, SupportReportRow } from "./generalReport.types";
-import { entityNames } from "./generalReportRows.util";
+import { entityCell } from "./generalReportRows.util";
 
 /**
  * The Donor report (TRAN-284): one sheet, laid out as in the client's sample sheet
@@ -33,18 +33,6 @@ export interface DonorReportContext {
 	currencyLine: string;
 }
 
-/** Implementing entities as one cell, e.g. "A; B", or Information not available when none. */
-const entitiesCell = (values: string[] | null | undefined, other: string | null | undefined): ReportCell => {
-	const names = entityNames(values, other);
-	return names.length > 0 ? names.join("; ") : INFORMATION_NOT_AVAILABLE;
-};
-
-/** The national and the international implementing entities, in separate columns as in the client's sample. */
-export const nationalEntities = (activity: ActivityReportRow): ReportCell =>
-	entitiesCell(activity.nationalImplementingEntity, activity.nationalImplementingEntityOther);
-export const internationalEntities = (activity: ActivityReportRow): ReportCell =>
-	entitiesCell(activity.internationalImplementingEntity, activity.internationalImplementingEntityOther);
-
 export const donorColumns = (ctx: DonorReportContext): ReportColumn[] => {
 	const t = (key: string) => ctx.text(key);
 	const s = (key: string) => ctx.shared(key);
@@ -54,7 +42,7 @@ export const donorColumns = (ctx: DonorReportContext): ReportColumn[] => {
 		{ header: s("activityTitle"), width: 40 },
 		{ header: s("typeOfSupport"), width: 18 },
 		{ header: s("sector"), width: 18 },
-		{ header: t("additionalFundingProposalNo"), width: 20 },
+		{ header: t("additionalFundingProposalNo"), width: 30 },
 		{ header: t("activityStatus"), width: 22 },
 		{ header: t("nationalEntities"), width: 36 },
 		{ header: t("internationalEntities"), width: 36 },
@@ -83,8 +71,9 @@ const activityCells = (activity: ActivityReportRow): ReportCell[] => [
 	orNotAvailable(activity.sector),
 	orNotAvailable(activity.additionalFundingProposalNo),
 	activity.status,
-	nationalEntities(activity),
-	internationalEntities(activity),
+	// separate columns, as in the client's sample
+	entityCell(activity.nationalImplementingEntity, activity.nationalImplementingEntityOther),
+	entityCell(activity.internationalImplementingEntity, activity.internationalImplementingEntityOther),
 	activity.recipientEntities.length > 0 ? activity.recipientEntities.join("; ") : INFORMATION_NOT_AVAILABLE,
 	yearOrNotAvailable(activity.startYear),
 	yearOrNotAvailable(activity.endYear),

@@ -788,7 +788,7 @@ const SupportForm: React.FC<Props> = ({ method }) => {
                             title={t('financeStatusHelp')}
                             showArrow={false}
                           >
-                            <InfoCircleOutlined className="form-help-icon" />
+<InfoCircleOutlined className="form-help-icon" tabIndex={0} aria-label={t('financeStatusHelp')} />
                           </Tooltip>
                         </>
                       }

@@ -119,6 +119,44 @@ describe("GeneralReportService (TRAN-279)", () => {
 		expect(repos.activity.createQueryBuilder).not.toHaveBeenCalled();
 	});
 
+	it("donor sources: the sources of the Donor report's support records, trimmed, without duplicates, sorted", async () => {
+		const record = (internationalSource: string[]) => ({
+			supportId: "S",
+			financeNature: "International",
+			direction: "Received",
+			internationalSource,
+		});
+		queryBuilder.getMany.mockResolvedValue([
+			Object.assign(new ActivityEntity(), {
+				activityId: "T1",
+				path: "A1._._",
+				sector: Sector.Energy,
+				support: [record(["GCF", " ADB "]), record(["gcf", "GCF", ""])],
+			}),
+			Object.assign(new ActivityEntity(), {
+				activityId: "T2",
+				path: "A1._._",
+				sector: Sector.Health,
+				support: [record(["Australia (DFAT / ACIAR)"]), record([])],
+			}),
+		]);
+		expect(await service.getDonorSources(user(Role.Root, null))).toEqual([
+			"ADB",
+			"Australia (DFAT / ACIAR)",
+			"gcf",
+			"GCF",
+		]);
+		// the report's statuses, as for the Donor report
+		expect(queryBuilder.andWhere).toHaveBeenCalledWith("activity.status IN (:...statuses)", expect.anything());
+	});
+
+	it("donor sources: refused to a sector-restricted user before loading anything", async () => {
+		await expect(service.getDonorSources(user(Role.GovernmentUser, [Sector.Energy]))).rejects.toThrow(
+			"generalReport.reportNotAllowed"
+		);
+		expect(repos.activity.createQueryBuilder).not.toHaveBeenCalled();
+	});
+
 	it("applies the user's sectors", async () => {
 		const health = user(Role.GovernmentUser, [Sector.Health]);
 		expect(await service.getActivityRows(GeneralReport.CLIMATE_FINANCE, {}, health)).toEqual([]);

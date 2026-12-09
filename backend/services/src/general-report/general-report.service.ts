@@ -12,7 +12,7 @@ import { GeneralReportFilterDto } from "../dtos/generalReportFilter.dto";
 import { HelperService } from "../util/helpers.service";
 import { ActionReportRow, ActivityReportRow, GeneralReportFilter } from "./generalReport.types";
 import { assertCanGetReport, sectorScope } from "./generalReportAccess.util";
-import { GeneralReportData, buildActionRows, buildActivityRows } from "./generalReportRows.util";
+import { GeneralReportData, buildActionRows, buildActivityRows, uniqueSorted } from "./generalReportRows.util";
 
 export interface GeneralReportOptions {
 	/** Activity statuses to include; by default the report's own (REPORT_ACTIVITY_STATUSES). */
@@ -44,6 +44,21 @@ export class GeneralReportService {
 		const activityStatuses = options.activityStatuses ?? REPORT_ACTIVITY_STATUSES[report] ?? undefined;
 		const data = await this.loadData({ activityStatuses });
 		return buildActivityRows(data, this.toFilter(filterDto), sectorScope(user, filterDto?.sectors));
+	}
+
+	/**
+	 * The international sources on the validated support records the Donor report shows (validated
+	 * activities of the report's statuses), trimmed, without duplicates and sorted. Each of them gives
+	 * a report with at least one row. For the donor dropdown: sources of records that are no longer in
+	 * the admin-managed list are here too. Same access as the Donor report (unrestricted users only).
+	 */
+	async getDonorSources(user: User): Promise<string[]> {
+		const rows = await this.getActivityRows(GeneralReport.DONOR, {}, user);
+		return uniqueSorted(
+			rows.flatMap((activity) =>
+				activity.support.flatMap((record) => record.internationalSource.map((source) => source.trim()))
+			).filter((source) => source.length > 0)
+		);
 	}
 
 	/**

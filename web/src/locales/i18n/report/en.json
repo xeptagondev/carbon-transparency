@@ -90,5 +90,23 @@
     "noData": "No data",
 
     "generalTitle": "General",
-    "reportsAreComing": "Reports are coming"
+    "general": {
+        "climateFinanceTitle": "Climate finance report",
+        "climateFinanceDescription": "Investment needs and support needed for actions, and the climate finance received, committed and in the pipeline for activities.",
+        "climateActionTitle": "Climate action progress report",
+        "climateActionDescription": "Progress of NDC actions against their KPIs, and the status of climate projects and activities.",
+        "donorTitle": "Donor report",
+        "donorDescription": "Activities supported by one international source, with their support records and KPI progress.",
+        "filterCurrency": "Currency",
+        "filterTypeOfSupport": "Type of Support",
+        "filterSector": "Sector",
+        "filterInternationalSource": "International source",
+        "filterAll": "All",
+        "selectInternationalSource": "Select a source",
+        "sourceRequired": "Choose an international source to download",
+        "donorSourcesFailed": "Some international sources could not be loaded",
+        "downloadExcel": "Download Excel",
+        "preparingReport": "Preparing your report…",
+        "downloadFailed": "The report could not be downloaded"
+    }
 }

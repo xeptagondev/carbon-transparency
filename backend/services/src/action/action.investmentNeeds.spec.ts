@@ -1,5 +1,5 @@
 import { validateSync } from "class-validator";
-import { applyInvestmentNeeds } from "./action.investmentNeeds";
+import { applyInvestmentNeeds, investmentNeedsWithinLimit, MAX_INVESTMENT_AMOUNT } from "./action.investmentNeeds";
 import { ActionDto } from "../dtos/action.dto";
 import { ActionUpdateDto } from "../dtos/actionUpdate.dto";
 
@@ -84,5 +84,36 @@ describe.each([
   it("does not require the international source", () => {
     expect(errorsFor({}, "internationalSource")).toHaveLength(0);
     expect(errorsFor({ internationalSource: "GCF" }, "internationalSource")).toHaveLength(0);
+  });
+});
+
+describe("NDC investment needs: amount limit", () => {
+  it("accepts amounts that fit in the columns", () => {
+    const action = applyInvestmentNeeds({
+      exchangeRate: 119,
+      estimatedInvestmentNeedsUsd: 80000000000,
+      conditionality: 100,
+    });
+    expect(investmentNeedsWithinLimit(action)).toBe(true);
+  });
+
+  it("refuses an entered amount that does not fit", () => {
+    expect(
+      investmentNeedsWithinLimit({ exchangeRate: 1, estimatedInvestmentNeedsUsd: MAX_INVESTMENT_AMOUNT + 1, conditionality: 0 })
+    ).toBe(false);
+  });
+
+  it("refuses a calculated VUV amount that does not fit, though the USD amount does", () => {
+    // USD 90 billion at 119 VUV per USD is about 10.7 trillion VUV
+    const action = applyInvestmentNeeds({
+      exchangeRate: 119,
+      estimatedInvestmentNeedsUsd: 90000000000,
+      conditionality: 10,
+    });
+    expect(investmentNeedsWithinLimit(action)).toBe(false);
+  });
+
+  it("ignores values that are not entered", () => {
+    expect(investmentNeedsWithinLimit({})).toBe(true);
   });
 });

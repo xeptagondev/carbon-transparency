@@ -11,6 +11,8 @@ i18n
     backend: {
       // translation file path
       loadPath: '/locales/i18n/{{ns}}/{{lng}}.json',
+      // revalidate with the server so new translations show up after a deploy
+      requestOptions: { cache: 'no-cache' },
     },
     //NOTE - Uncomment to reset the language to english once the user coming back again
     // lng: 'en',

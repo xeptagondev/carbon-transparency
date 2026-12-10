@@ -14,3 +14,10 @@ export enum AnnexType {
   TWO = '2',
   THREE = '3',
 }
+
+/** The General reports; the values are the API's report names. */
+export enum GeneralReport {
+  CLIMATE_FINANCE = 'climateFinance',
+  CLIMATE_ACTION = 'climateAction',
+  DONOR = 'donor',
+}

@@ -196,6 +196,12 @@ const ClimateActionTab = () => {
 
   const noData = t('dashboard:noChartDataAvailable');
 
+  // Activities without KPIs count as No progress (TRAN-297): say how many, under the donut and the
+  // sector chart only (they are in no type of KPI); nothing when there are none.
+  const withoutKpisNote = kpiData?.activitiesWithoutKpis
+    ? t('dashboard:kpiDonutNote', { count: kpiData.activitiesWithoutKpis })
+    : undefined;
+
   return (
     <div className="dashboard-page climate-action-tab">
       <ChartInformation
@@ -422,7 +428,7 @@ const ClimateActionTab = () => {
                     valueOnSlices
                     noDataText={noData}
                   />,
-                  `${t('dashboard:kpiDonutNote', { count: kpiData.activitiesWithoutKpis })}`
+                  withoutKpisNote
                 )}
               </Col>
 
@@ -459,7 +465,8 @@ const ClimateActionTab = () => {
                     series={progressSeries(kpiData.bySector)}
                     colors={kpiProgressColors}
                     noDataText={noData}
-                  />
+                  />,
+                  withoutKpisNote
                 )}
               </Col>
             </Row>

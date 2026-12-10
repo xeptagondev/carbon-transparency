@@ -76,14 +76,18 @@ describe("KpiService.getActivityKpiProgress (TRAN-280)", () => {
 		const [a1, a2, a3] = result;
 		expect(a1.all.overall).toBe(KpiProgressStatus.NO_PROGRESS);
 		expect(a1.all.byType[KpiType.OUTPUT]).toBe(KpiProgressStatus.NO_KPIS);
-		expect(a1.own.overall).toBe(KpiProgressStatus.NO_KPIS);
+		// only a parent KPI: no KPIs of its own, so No progress for the Donor figures (TRAN-297)
+		expect(a1.own.overall).toBe(KpiProgressStatus.NO_PROGRESS);
+		expect(a1.own.kpiCount).toBe(0);
 
 		expect(a2.all.overall).toBe(KpiProgressStatus.UNDERWAY);
 		expect(a2.all.byType[KpiType.OUTPUT]).toBe(KpiProgressStatus.TARGET_MET);
 		expect(a2.all.byType[KpiType.OUTCOME]).toBe(KpiProgressStatus.NO_PROGRESS);
 		expect(a2.own.overall).toBe(KpiProgressStatus.NO_PROGRESS);
 
-		expect(a3.all.overall).toBe(KpiProgressStatus.NO_KPIS);
+		// no KPIs at all: No progress (TRAN-297), with no KPI counted
+		expect(a3.all.overall).toBe(KpiProgressStatus.NO_PROGRESS);
+		expect(a3.all.kpiCount).toBe(0);
 	});
 
 	it("totals each parent KPI over the parent's validated activities, for the parent KPI rule", async () => {

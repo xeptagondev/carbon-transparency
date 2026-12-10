@@ -362,8 +362,10 @@ const emptyCounts = (): ProgressCounts => ({ targetMet: 0, underway: 0, noProgre
 
 /**
  * Activities by Target met / Underway / No progress, from the progress chosen for each activity
- * (all KPIs for the Climate action tab, own KPIs for the donor summary). Activities without KPIs are
- * counted apart; by KPI type, an activity counts under each type it has.
+ * (all KPIs for the Climate action tab, own KPIs for the donor summary). An activity without KPIs,
+ * or with no progress at all, counts as No progress (TRAN-297); `activitiesWithoutKpis` says how
+ * many of them have no KPIs, for the note under the charts. By KPI type, an activity counts under
+ * each type it has, and under no type when it has no KPIs.
  */
 export const buildKpiProgress = (
 	activities: ActivityReportRow[],
@@ -376,15 +378,14 @@ export const buildKpiProgress = (
 
 	for (const activity of activities) {
 		const kpis = progress.get(activity.activityId);
-		const key = kpis ? STATUS_KEY[kpis.overall] : undefined;
-		if (!key) {
-			activitiesWithoutKpis++;
-			continue;
-		}
+		// counted from the KPIs, not the status: without KPIs the status is No progress too
+		if (!kpis || !kpis.kpiCount) activitiesWithoutKpis++;
+		const key = (kpis && STATUS_KEY[kpis.overall]) ?? "noProgress";
 		overall[key]++;
 		const sector = sectorKey(activity.sector);
 		if (!bySector.has(sector)) bySector.set(sector, emptyCounts());
 		bySector.get(sector)[key]++;
+		if (!kpis) continue;
 		for (const type of Object.values(KpiType)) {
 			const typeKey = STATUS_KEY[kpis.byType[type]];
 			if (typeKey) byType.get(type)[typeKey]++;

@@ -51,7 +51,7 @@ describe("kpiProgressStatus: the ticket's examples", () => {
 		expect(kpiProgressStatus([kpi(10, null), kpi(5, null)])).toBe(KpiProgressStatus.NO_PROGRESS);
 	});
 
-	it("6. no KPIs: No KPIs", () => {
+	it("no KPIs: the function's own default stays No KPIs (the status for each type of KPI uses it)", () => {
 		expect(kpiProgressStatus([])).toBe(KpiProgressStatus.NO_KPIS);
 	});
 
@@ -69,10 +69,11 @@ describe("activityKpiProgress", () => {
 		expect(progress.own.overall).toBe(KpiProgressStatus.NO_PROGRESS);
 	});
 
-	it("6. an activity without KPIs is No KPIs everywhere", () => {
+	it("6. an activity without KPIs is No progress overall (TRAN-297), and in no type of KPI", () => {
 		const progress = activityKpiProgress("A1", []);
-		expect(progress.all.overall).toBe(KpiProgressStatus.NO_KPIS);
-		expect(progress.own.overall).toBe(KpiProgressStatus.NO_KPIS);
+		expect(progress.all.overall).toBe(KpiProgressStatus.NO_PROGRESS);
+		expect(progress.own.overall).toBe(KpiProgressStatus.NO_PROGRESS);
+		expect([progress.all.kpiCount, progress.own.kpiCount]).toEqual([0, 0]);
 		expect(Object.values(progress.all.byType)).toEqual([
 			KpiProgressStatus.NO_KPIS,
 			KpiProgressStatus.NO_KPIS,
@@ -91,11 +92,23 @@ describe("activityKpiProgress", () => {
 		expect(progress.all.overall).toBe(KpiProgressStatus.UNDERWAY);
 	});
 
-	it("only parent KPIs: the own-KPI status (Donor report) is No KPIs", () => {
+	it("only parent KPIs: the own-KPI status (Donor figures) is No progress, and in no type of KPI", () => {
 		const progress = activityKpiProgress("A1", [kpi(10, 10, false)]);
 		expect(progress.all.overall).toBe(KpiProgressStatus.TARGET_MET);
-		expect(progress.own.overall).toBe(KpiProgressStatus.NO_KPIS);
+		expect(progress.all.kpiCount).toBe(1);
+		expect(progress.own.overall).toBe(KpiProgressStatus.NO_PROGRESS);
+		expect(progress.own.kpiCount).toBe(0);
 		expect(progress.own.byType[KpiType.OUTPUT]).toBe(KpiProgressStatus.NO_KPIS);
+	});
+
+	it("only Output KPIs: Outcome and Impact stay No KPIs (not No progress), so the by-type figures are unchanged", () => {
+		const progress = activityKpiProgress("A1", [kpi(10, 1, false, KpiType.OUTPUT)]);
+		expect(progress.all.overall).toBe(KpiProgressStatus.NO_PROGRESS);
+		expect(progress.all.byType).toEqual({
+			[KpiType.OUTPUT]: KpiProgressStatus.NO_PROGRESS,
+			[KpiType.OUTCOME]: KpiProgressStatus.NO_KPIS,
+			[KpiType.IMPACT]: KpiProgressStatus.NO_KPIS,
+		});
 	});
 
 	it("a KPI without a type counts in the overall status but in no type", () => {
@@ -143,12 +156,12 @@ describe("parent KPI rule (client meeting of 2026-12-10)", () => {
 		);
 	});
 
-	it("C: only the activity's own KPIs count; with none it is No KPIs", () => {
+	it("C: only the activity's own KPIs count; with none it is No progress", () => {
 		expect(activityKpiProgress("A1", [parent, own], ParentKpiRule.OWN_ONLY).all.overall).toBe(
 			KpiProgressStatus.NO_PROGRESS
 		);
 		expect(activityKpiProgress("A1", [parent], ParentKpiRule.OWN_ONLY).all.overall).toBe(
-			KpiProgressStatus.NO_KPIS
+			KpiProgressStatus.NO_PROGRESS
 		);
 	});
 

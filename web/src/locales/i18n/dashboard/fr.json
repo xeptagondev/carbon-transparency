@@ -108,10 +108,11 @@
     "kpiUnderway": "En cours",
     "kpiNoProgress": "Aucun progrès",
     "kpiDonutTitle": "Activités par progrès des KPI",
-    "kpiDonutDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès. Objectif atteint : chaque KPI de l'activité a une valeur atteinte égale ou supérieure à sa valeur attendue (cible). Aucun progrès : aucun KPI de l'activité n'a atteint sa cible, ou les valeurs atteintes sont vides. En cours : certains KPI ont atteint leur cible, mais pas tous. Les activités sans KPI ne sont pas comptées.",
-    "kpiDonutNote": "Les activités sans KPI ne figurent pas dans ces graphiques : {{count}}",
+    "kpiDonutDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès. Objectif atteint : chaque KPI de l'activité a une valeur atteinte égale ou supérieure à sa valeur attendue (cible). Aucun progrès : aucun KPI de l'activité n'a atteint sa cible, ou les valeurs atteintes sont vides. En cours : certains KPI ont atteint leur cible, mais pas tous. Une activité sans KPI compte comme « Aucun progrès ».",
+    "kpiDonutNote_one": "Comprend {{count}} activité sans KPI, comptée comme « Aucun progrès »",
+    "kpiDonutNote_other": "Comprend {{count}} activités sans KPI, comptées comme « Aucun progrès »",
     "kpiByTypeTitle": "Activités par progrès des KPI et type de KPI",
-    "kpiByTypeDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès, pour chaque type de KPI (Produit, Résultat, Impact). Seuls les KPI de ce type sont pris en compte, et une activité ayant des KPI de plusieurs types est comptée sous chacun d'eux ; les colonnes peuvent donc totaliser plus que le nombre d'activités.",
+    "kpiByTypeDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès, pour chaque type de KPI (Produit, Résultat, Impact). Seuls les KPI de ce type sont pris en compte, et une activité ayant des KPI de plusieurs types est comptée sous chacun d'eux ; les colonnes peuvent donc totaliser plus que le nombre d'activités. Les activités sans KPI ne figurent pas dans ce graphique ; il peut donc aussi totaliser moins que les deux autres graphiques.",
     "kpiBySectorTitle": "Activités par progrès des KPI et secteur",
     "kpiBySectorDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès, pour chaque secteur concerné."
 }

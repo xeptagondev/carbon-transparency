@@ -56,7 +56,10 @@ export const reportKpis = (kpis: ActivityReportKpi[], rule: ParentKpiRule): Acti
 
 /** Status overall and for each type of KPI. KPIs without a type count only in the overall status. */
 export interface KpiProgress {
+	/** Target met, Underway or No progress; an activity with no KPIs (in this set) is No progress (TRAN-297). */
 	overall: KpiProgressStatus;
+	/** The number of KPIs the overall status is worked out from; 0 means the activity has none. */
+	kpiCount: number;
 	byType: Record<KpiType, KpiProgressStatus>;
 }
 
@@ -69,10 +72,12 @@ export interface ActivityKpiProgress {
 }
 
 /**
- * Status in the Donor report of an activity that has no KPIs of its own. Still to be confirmed by
- * the client (see TRAN-280); the answer may change this to NO_PROGRESS.
+ * Overall status of an activity that has no KPIs (for the Donor figures: no KPIs of its own): No
+ * progress (Phase 2 Clarifications 3 and 4, "blank KPIs count as no progress", confirmed 2026-12-10,
+ * TRAN-297).
  */
-export const NO_OWN_KPIS_STATUS = KpiProgressStatus.NO_KPIS;
+export const NO_KPIS_STATUS = KpiProgressStatus.NO_PROGRESS;
+export const NO_OWN_KPIS_STATUS = NO_KPIS_STATUS;
 
 /**
  * How a KPI of the activity's action, programme or project counts towards the activity's status.
@@ -108,7 +113,9 @@ export const isKpiMet = (kpi: Pick<ActivityKpiValue, "expected" | "achieved">): 
 
 /**
  * Target met when every KPI is met, No progress when none is, Underway otherwise. The baseline is
- * not used (rule agreed with the client, TRAN-280).
+ * not used (rule agreed with the client, TRAN-280). With no KPIs at all it returns `whenNoKpis`:
+ * by default No KPIs, which the status for each type of KPI keeps (an activity without KPIs of a
+ * type is not counted under it); the overall status passes No progress (TRAN-297).
  */
 export const kpiProgressStatus = (
 	kpis: Pick<ActivityKpiValue, "expected" | "achieved">[],
@@ -126,7 +133,7 @@ const progressOf = (kpis: ActivityKpiValue[], whenNoKpis: KpiProgressStatus): Kp
 	for (const type of Object.values(KpiType)) {
 		byType[type] = kpiProgressStatus(kpis.filter((kpi) => kpi.kpiType === type));
 	}
-	return { overall: kpiProgressStatus(kpis, whenNoKpis), byType };
+	return { overall: kpiProgressStatus(kpis, whenNoKpis), kpiCount: kpis.length, byType };
 };
 
 /** The progress of one activity, for both sets of KPIs. */
@@ -136,6 +143,6 @@ export const activityKpiProgress = (
 	rule: ParentKpiRule = PARENT_KPI_RULE
 ): ActivityKpiProgress => ({
 	activityId,
-	all: progressOf(countedKpis(kpis, rule), KpiProgressStatus.NO_KPIS),
+	all: progressOf(countedKpis(kpis, rule), NO_KPIS_STATUS),
 	own: progressOf(kpis.filter((kpi) => kpi.own), NO_OWN_KPIS_STATUS),
 });

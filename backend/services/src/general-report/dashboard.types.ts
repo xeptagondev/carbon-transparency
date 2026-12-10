@@ -137,7 +137,14 @@ export interface ProgressCounts {
 }
 
 export interface KpiProgressData {
+	/** Activities without KPIs are counted under No progress (TRAN-297). */
 	overall: ProgressCounts;
+	/**
+	 * How many of the No progress activities have no KPIs in the set used (for the note under the
+	 * charts): for the Climate action tab, no KPIs at all; for the donor summary, none of their own, so
+	 * an activity with only its action's, programme's or project's KPIs is counted here too. A donor
+	 * chart note (TRAN-291) should say "no KPIs of their own".
+	 */
 	activitiesWithoutKpis: number;
 	/** An activity counts under each KPI type it has, so the bars add up to more than the activities. */
 	byKpiType: ({ kpiType: KpiType } & ProgressCounts)[];

@@ -5,6 +5,7 @@ import { EntityType } from "../enums/shared.enum";
 import { KPIAction } from "../enums/shared.enum";
 import { IsReferenceValueWhen } from "../util/referenceValue.decorator";
 import { ReferenceDataList } from "../enums/reference.data.enum";
+import { OtherSpecify } from "../util/otherSpecify";
 
 export class KpiUpdateDto {
 
@@ -18,6 +19,9 @@ export class KpiUpdateDto {
     @IsReferenceValueWhen((dto) => dto.kpiAction === KPIAction.CREATED, ReferenceDataList.KPI_NAME)
     @ApiProperty()
     name: string;
+
+    @OtherSpecify("name")
+    nameOther?: string;
 
 		@IsNotEmpty()
     @ApiProperty()

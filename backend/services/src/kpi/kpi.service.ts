@@ -371,6 +371,7 @@ export class KpiService {
 			creatorType: string;
 			kpiId: number;
 			name: string;
+			nameOther: string | null;
 			kpiUnit: string;
 			kpiType: KpiType | null;
 			baseline: string | null;
@@ -380,7 +381,7 @@ export class KpiService {
 			parentTotal: string | null;
 		}[]
 	> {
-		const columns = `k."kpiId", k."creatorType", k."kpiType", k."expected", k."name", k."kpiUnit", k."baseline", k."targetDescription"`;
+		const columns = `k."kpiId", k."creatorType", k."kpiType", k."expected", k."name", k."nameOther", k."kpiUnit", k."baseline", k."targetDescription"`;
 		return this.kpiRepo.query(
 			`
 			WITH a AS (
@@ -404,7 +405,7 @@ export class KpiService {
 				SELECT a."activityId", ${columns}, 3 AS "level"
 				FROM a JOIN kpi k ON k."creatorType" = $5 AND k."creatorId" = a."projectId"
 			)
-			SELECT ak."activityId", ak."creatorType", ak."kpiId", ak."kpiType", ak."expected", ak."name",
+			SELECT ak."activityId", ak."creatorType", ak."kpiId", ak."kpiType", ak."expected", ak."name", ak."nameOther",
 				ak."kpiUnit", ak."baseline", ak."targetDescription", ach."achieved", total."parentTotal"
 			FROM ak
 			LEFT JOIN achievement ach ON ach."activityId" = ak."activityId" AND ach."kpiId" = ak."kpiId"
@@ -441,6 +442,7 @@ export class KpiService {
 			result.get(row.activityId)?.push({
 				kpiId: row.kpiId,
 				name: row.name,
+				nameOther: row.nameOther ?? null,
 				unit: row.kpiUnit,
 				kpiType: row.kpiType ?? null,
 				baseline: this.decimal(row.baseline),
@@ -470,6 +472,7 @@ export class KpiService {
 			creatorId: string;
 			kpiId: number;
 			name: string;
+			nameOther: string | null;
 			kpiUnit: string;
 			kpiType: KpiType | null;
 			baseline: string | null;
@@ -477,7 +480,7 @@ export class KpiService {
 			targetDescription: string | null;
 		}[] = await this.kpiRepo.query(
 			`
-			SELECT k."creatorId", k."kpiId", k."name", k."kpiUnit", k."kpiType", k."baseline", k."expected",
+			SELECT k."creatorId", k."kpiId", k."name", k."nameOther", k."kpiUnit", k."kpiType", k."baseline", k."expected",
 				k."targetDescription"
 			FROM kpi k
 			WHERE k."creatorType" = $1 AND k."creatorId" = ANY($2)
@@ -513,6 +516,7 @@ export class KpiService {
 			result.get(kpi.creatorId)?.push({
 				kpiId: kpi.kpiId,
 				name: kpi.name,
+				nameOther: kpi.nameOther ?? null,
 				unit: kpi.kpiUnit,
 				kpiType: kpi.kpiType ?? null,
 				baseline: this.decimal(kpi.baseline),
@@ -542,6 +546,7 @@ export class KpiService {
 			activityId: string;
 			kpiId: number;
 			name: string;
+			nameOther: string | null;
 			kpiUnit: string;
 			kpiType: KpiType | null;
 			baseline: string | null;
@@ -550,7 +555,7 @@ export class KpiService {
 			achieved: string | null;
 		}[] = await this.kpiRepo.query(
 			`
-			SELECT k."creatorId" AS "activityId", k."kpiId", k."name", k."kpiUnit", k."kpiType", k."baseline",
+			SELECT k."creatorId" AS "activityId", k."kpiId", k."name", k."nameOther", k."kpiUnit", k."kpiType", k."baseline",
 				k."expected", k."targetDescription", ach."achieved"
 			FROM kpi k
 			LEFT JOIN achievement ach ON ach."activityId" = k."creatorId" AND ach."kpiId" = k."kpiId"
@@ -566,6 +571,7 @@ export class KpiService {
 				activityId: row.activityId,
 				kpiId: row.kpiId,
 				name: row.name,
+				nameOther: row.nameOther ?? null,
 				unit: row.kpiUnit,
 				kpiType: row.kpiType ?? null,
 				baseline: number(row.baseline),

@@ -10,6 +10,18 @@
   margin-bottom: 16px;
 }
 
+// "Specify KPI name", under the name while it is "Others"; its height follows the text box
+.kpi-other-row {
+  .form-item-header {
+    color: #3a3541;
+    opacity: 0.8;
+  }
+
+  textarea.ant-input {
+    font-size: 13px;
+  }
+}
+
 .kpi-info-row {
   // ends where the Target description ends (the last column of each row is kept for the icons)
   width: calc(100% * 23 / 24);

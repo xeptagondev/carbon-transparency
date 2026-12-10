@@ -184,6 +184,29 @@ describe("PayloadValidator", () => {
 		});
 	});
 
+	describe("validateKpiPayload: the name \"Others\" (TRAN-296)", () => {
+		const others = (nameOther?: any): KpiDto => Object.assign(validKpi(), { name: "Others", nameOther });
+		const fails = (kpi: KpiDto, message: string) => {
+			expect(() => validator.validateKpiPayload(kpi, EntityType.ACTION)).toThrow(HttpException);
+			expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith(message, []);
+		};
+
+		it("needs the typed name", () => {
+			for (const text of [undefined, null, "", "   ", 5]) {
+				fails(others(text), "kpi.kpiNameOtherRequired");
+			}
+		});
+
+		it("accepts 250 characters and rejects 251", () => {
+			expect(() => validator.validateKpiPayload(others("a".repeat(250)), EntityType.ACTION)).not.toThrow();
+			fails(others("a".repeat(251)), "kpi.kpiNameOtherTooLong");
+		});
+
+		it("does not ask for it with a listed name", () => {
+			expect(() => validator.validateKpiPayload(validKpi(), EntityType.ACTION)).not.toThrow();
+		});
+	});
+
 	describe("validateAchievementDetails (TRAN-275)", () => {
 		const fails = (achieved: any, info: any, message: string) => {
 			expect(() => validator.validateAchievementDetails(achieved, info)).toThrow(HttpException);

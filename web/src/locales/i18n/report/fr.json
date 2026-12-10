@@ -75,5 +75,23 @@
     "noData": "Aucune donnée",
 
     "generalTitle": "Général",
-    "reportsAreComing": "Les rapports arrivent"
+    "general": {
+        "climateFinanceTitle": "Rapport sur le financement climatique",
+        "climateFinanceDescription": "Besoins d’investissement et appui nécessaire pour les actions, et financement climatique reçu, engagé et en préparation pour les activités.",
+        "climateActionTitle": "Rapport sur l’avancement de l’action climatique",
+        "climateActionDescription": "Avancement des actions de la CDN par rapport à leurs indicateurs clés de performance, et état des projets et activités climatiques.",
+        "donorTitle": "Rapport par bailleur",
+        "donorDescription": "Activités soutenues par une source internationale, avec leurs données d’appui et l’avancement des indicateurs clés de performance.",
+        "filterCurrency": "Devise",
+        "filterTypeOfSupport": "Type d’appui",
+        "filterSector": "Secteur",
+        "filterInternationalSource": "Source internationale",
+        "filterAll": "Tous",
+        "selectInternationalSource": "Sélectionnez une source",
+        "sourceRequired": "Choisissez une source internationale pour télécharger",
+        "donorSourcesFailed": "Certaines sources internationales n’ont pas pu être chargées",
+        "downloadExcel": "Télécharger Excel",
+        "preparingReport": "Préparation de votre rapport…",
+        "downloadFailed": "Le rapport n’a pas pu être téléchargé"
+    }
 }

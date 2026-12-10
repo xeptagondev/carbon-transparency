@@ -112,7 +112,7 @@
     "kpiDonutNote_one": "Comprend {{count}} activité sans KPI, comptée comme « Aucun progrès »",
     "kpiDonutNote_other": "Comprend {{count}} activités sans KPI, comptées comme « Aucun progrès »",
     "kpiByTypeTitle": "Activités par progrès des KPI et type de KPI",
-    "kpiByTypeDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès, pour chaque type de KPI (Produit, Résultat, Impact). Seuls les KPI de ce type sont pris en compte, et une activité ayant des KPI de plusieurs types est comptée sous chacun d'eux ; les colonnes peuvent donc totaliser plus que le nombre d'activités.",
+    "kpiByTypeDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès, pour chaque type de KPI (Produit, Résultat, Impact). Seuls les KPI de ce type sont pris en compte, et une activité ayant des KPI de plusieurs types est comptée sous chacun d'eux ; les colonnes peuvent donc totaliser plus que le nombre d'activités. Les activités sans KPI ne figurent pas dans ce graphique ; il peut donc aussi totaliser moins que les deux autres graphiques.",
     "kpiBySectorTitle": "Activités par progrès des KPI et secteur",
     "kpiBySectorDescription": "Le nombre d'activités dont l'objectif est atteint, en cours et sans progrès, pour chaque secteur concerné."
 }

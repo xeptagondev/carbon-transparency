@@ -364,7 +364,8 @@ const emptyCounts = (): ProgressCounts => ({ targetMet: 0, underway: 0, noProgre
  * Activities by Target met / Underway / No progress, from the progress chosen for each activity
  * (all KPIs for the Climate action tab, own KPIs for the donor summary). An activity without KPIs,
  * or with no progress at all, counts as No progress (TRAN-297); `activitiesWithoutKpis` says how
- * many of them have no KPIs, for the note under the charts. By KPI type, an activity counts under
+ * many of them have no KPIs in the set used (all KPIs, or for the donor summary their own), for the
+ * note under the charts. By KPI type, an activity counts under
  * each type it has, and under no type when it has no KPIs.
  */
 export const buildKpiProgress = (

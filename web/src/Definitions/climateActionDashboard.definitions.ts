@@ -42,7 +42,10 @@ export const KPI_PROGRESS_STATUSES: (keyof KpiProgressCounts)[] = [
 
 export type KpiProgressData = {
   overall: KpiProgressCounts;
-  /** Activities with no KPIs: left out of the counts. */
+  /**
+   * How many activities have no KPIs. They are counted under No progress in `overall` and
+   * `bySector` (TRAN-297), and under no type of KPI.
+   */
   activitiesWithoutKpis: number;
   /** An activity counts under each type of KPI it has. */
   byKpiType: ({ kpiType: string } & KpiProgressCounts)[];

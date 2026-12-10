@@ -27,5 +27,7 @@
   "noProjectsMessage": "අයිතියේ ක්‍රියාවලියන් සම්බන්ධ කළ නොහැක",
   "projectUpdateSuccess": "ව්‍යාපෘතිය යාවත්කාල කරන ලදි",
   "deletePrimaryMsg": "ඔබට ඉවත් කිරීම අවශ්‍ය බව ඔබට විශ්වාසද",
-  "deleteSecondaryMsg": "ඔබට මෙම ක්‍රියාව අහෝසි කළ නොහැක."
+  "deleteSecondaryMsg": "ඔබට මෙම ක්‍රියාව අහෝසි කළ නොහැක.",
+  "actionNotFound": "The parent action could not be loaded",
+  "programmeNotFound": "The parent programme could not be loaded"
 }

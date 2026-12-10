@@ -10,7 +10,8 @@ import { useConnection } from '../../../Context/ConnectionContext/connectionCont
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import { ActionStatus, ActionType } from '../../../Enums/action.enum';
 import { ActivityStatus } from '../../../Enums/activity.enum';
-import { getSectorSelectOptions } from '../../../Enums/sector.enum';
+import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
+import { userSectorOptions } from '../../../Utils/userSectorOptions';
 import { climateActionColors, kpiProgressColors } from '../../../Definitions/dashboard.definitions';
 import {
   ApexSeries,
@@ -27,6 +28,9 @@ const { Option } = Select;
 const ClimateActionTab = () => {
   const { t } = useTranslation(['dashboard', 'common', 'actionList', 'columnHeader', 'formHeader']);
   const { post } = useConnection();
+  const { userInfoState } = useUserContext();
+  // A sector-restricted user can only choose their own sectors (the server shows no others)
+  const sectorOptions = userSectorOptions(userInfoState?.userRole, userInfoState?.userSectors);
 
   const [types, setTypes] = useState<string[]>([]);
   const [sectors, setSectors] = useState<string[]>([]);
@@ -63,6 +67,9 @@ const ClimateActionTab = () => {
       }
     } catch (error: any) {
       if (requestId === requestCounter.current) {
+        // The filters have changed, so figures for the old ones must not stay on screen under them
+        setData(undefined);
+        setKpiData(undefined);
         displayErrorMessage(error);
       }
     } finally {
@@ -235,7 +242,7 @@ const ClimateActionTab = () => {
               value={sectors}
               onChange={(value) => setSectors(value)}
             >
-              {getSectorSelectOptions().map((sector) => (
+              {sectorOptions.map((sector) => (
                 <Option key={sector} value={sector}>
                   {sector}
                 </Option>

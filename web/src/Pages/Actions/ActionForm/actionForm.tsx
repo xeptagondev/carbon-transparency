@@ -67,6 +67,7 @@ import {
   formatInvestmentAmount,
   investmentNeedsToFormValue,
   investmentNeedsToPayload,
+  investmentNeedsWithinLimit,
 } from '../../../Utils/actionInvestmentNeeds';
 
 const { Option } = Select;
@@ -210,6 +211,22 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
       );
     }
   };
+
+  // The amounts entered, and the VUV amounts calculated from them, must fit in the stored columns
+  const withinAmountLimit = ({ getFieldValue }: { getFieldValue: (name: string) => unknown }) => ({
+    validator() {
+      if (
+        investmentNeedsWithinLimit(
+          getFieldValue('estimatedInvestmentNeedsUsd'),
+          getFieldValue('conditionality'),
+          getFieldValue('exchangeRate')
+        )
+      ) {
+        return Promise.resolve();
+      }
+      return Promise.reject(new Error(String(t('actionForm:investmentNeedsTooLarge'))));
+    },
+  });
 
   // Amounts and percentages are stored with two decimals (numeric(15,2) / numeric(5,2))
   const maxTwoDecimals = {
@@ -1449,7 +1466,13 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       </label>
                     }
                     name="estimatedInvestmentNeedsUsd"
-                    rules={[validation.required, nonNegativeAmount, maxTwoDecimals]}
+                    dependencies={['exchangeRate', 'conditionality']}
+                    rules={[
+                      validation.required,
+                      nonNegativeAmount,
+                      maxTwoDecimals,
+                      withinAmountLimit,
+                    ]}
                   >
                     <Input
                       type="number"

@@ -62,3 +62,22 @@ export const investmentNeedsToFormValue = (value: unknown): number | undefined =
 
 /** A form value as a number for the payload, or undefined when empty. */
 export const investmentNeedsToPayload = (value: unknown): number | undefined => toNumber(value);
+
+/** Largest amount the server stores (numeric(15,2)); larger values are refused there too. */
+export const MAX_INVESTMENT_AMOUNT = 9999999999999.99;
+
+/** True when the entered values and every amount calculated from them fit within the limit. */
+export const investmentNeedsWithinLimit = (
+  investmentUsd: unknown,
+  conditionality: unknown,
+  exchangeRate: unknown
+): boolean => {
+  const calculated = calculateInvestmentNeeds(investmentUsd, conditionality, exchangeRate);
+  return [
+    toNumber(investmentUsd),
+    toNumber(exchangeRate),
+    calculated.estimatedInvestmentNeedsVuv,
+    calculated.supportNeededUsd,
+    calculated.supportNeededVuv,
+  ].every((value) => value === undefined || Math.abs(value) <= MAX_INVESTMENT_AMOUNT);
+};

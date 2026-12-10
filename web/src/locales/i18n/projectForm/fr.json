@@ -27,5 +27,7 @@
   "noProjectsMessage": "Aucune activité attachée",
   "projectUpdateSuccess": "Projet mis à jour avec succès",
   "deletePrimaryMsg": "Êtes-vous sûr de vouloir supprimer projet",
-  "deleteSecondaryMsg": "Vous ne pouvez pas annuler cette action"
+  "deleteSecondaryMsg": "Vous ne pouvez pas annuler cette action",
+  "actionNotFound": "L'action parente n'a pas pu être chargée",
+  "programmeNotFound": "Le programme parent n'a pas pu être chargé"
 }

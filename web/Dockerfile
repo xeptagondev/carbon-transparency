@@ -39,7 +39,7 @@ ENV REACT_APP_GOVERNMENT_MINISTRY $REACT_APP_GOVERNMENT_MINISTRY
 RUN CI=false yarn build
 
 # production environment
-FROM nginx:stable-alpine
+FROM nginx:1.30-alpine
 COPY --from=build /app/build /usr/share/nginx/html
 COPY ./web/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod +x /docker-entrypoint.sh

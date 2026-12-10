@@ -4,7 +4,7 @@ import { QueryFailedError } from "typeorm";
 import { InjectEntityManager, InjectRepository } from "@nestjs/typeorm";
 import { plainToClass } from "class-transformer";
 import { applyOtherText } from "../util/otherSpecify";
-import { applyInvestmentNeeds } from "./action.investmentNeeds";
+import { applyInvestmentNeeds, investmentNeedsWithinLimit } from "./action.investmentNeeds";
 import { ActionDto } from "../dtos/action.dto";
 import { DataResponseMessageDto } from "../dtos/data.response.message";
 import { DocumentEntityDto } from "../dtos/document.entity.dto";
@@ -52,6 +52,16 @@ export class ActionService {
 		@InjectRepository(ActionViewEntity) private actionViewRepo: Repository<ActionViewEntity>,
 	) { }
 
+	/** 400 when an entered or calculated investment needs amount is too large to be stored (TRAN-273). */
+	private assertInvestmentNeedsWithinLimit(action: ActionEntity) {
+		if (!investmentNeedsWithinLimit(action)) {
+			throw new HttpException(
+				this.helperService.formatReqMessagesString("action.investmentNeedsTooLarge", []),
+				HttpStatus.BAD_REQUEST
+			);
+		}
+	}
+
 	async createAction(actionDto: ActionDto, user: User) {
 
 		const action: ActionEntity = plainToClass(ActionEntity, actionDto);
@@ -70,6 +80,8 @@ export class ActionService {
 				HttpStatus.FORBIDDEN
 			);
 		}
+
+		this.assertInvestmentNeedsWithinLimit(action);
 
 		await this.validateActionVanuatuFields(actionDto);
 
@@ -397,6 +409,8 @@ export class ActionService {
 				HttpStatus.FORBIDDEN
 			);
 		}
+
+		this.assertInvestmentNeedsWithinLimit(actionUpdate);
 
 		await this.validateActionVanuatuFields(actionUpdateDto, actionUpdateDto.actionId);
 

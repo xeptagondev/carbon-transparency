@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 import './kpiStyles.scss';
 import { KpiDetailsRow } from './kpiDetailsRow';
 import { KpiAdditionalInfoRow } from './kpiAdditionalInfoRow';
+import { KpiNameOtherRow } from './kpiNameOtherRow';
+import { otherLast } from '../../Utils/otherSpecify';
 import { CreatedKpiData } from '../../Definitions/kpiDefinitions';
 import { DeleteOutlined } from '@ant-design/icons';
 import { useReferenceOptions } from '../../Utils/useReferenceOptions';
@@ -43,7 +45,7 @@ export const EditKpi: React.FC<Props> = ({
     if (kpi?.name && !options.some((option) => option.value === kpi.name)) {
       options.push({ value: kpi.name, label: kpi.name });
     }
-    return options;
+    return otherLast(options);
   }, [kpiNameOptions, kpi?.name]);
 
   return (
@@ -162,6 +164,12 @@ export const EditKpi: React.FC<Props> = ({
           </Row>
         </Col>
       </Row>
+      <KpiNameOtherRow
+        index={index}
+        nameOther={kpi?.nameOther}
+        readOnly={isFromActivity}
+        onChange={(value) => updateKPI?.(index, 'nameOther', value, 'created')}
+      />
       <KpiDetailsRow
         index={index}
         kpi={kpi}

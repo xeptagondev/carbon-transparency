@@ -1,6 +1,9 @@
 import { KPI_VALUE_MAX, KpiType } from '../Enums/kpi.enum';
+import { isOtherSelected } from './otherSpecify';
 
 export type KpiDetails = {
+  // the typed name when the KPI name is "Others" (TRAN-296)
+  nameOther?: string;
   kpiType?: KpiType;
   baseline?: number;
   targetDescription?: string;
@@ -8,15 +11,20 @@ export type KpiDetails = {
 
 const isBlank = (value: unknown) => value === null || value === undefined || value === '';
 
-/** Type of KPI, baseline and target description as returned by the KPI endpoints. */
+/** Typed name, type of KPI, baseline and target description as returned by the KPI endpoints. */
 export const kpiDetailsFromApi = (kpi: any): KpiDetails => ({
+  nameOther: isBlank(kpi?.nameOther) ? undefined : kpi.nameOther,
   kpiType: isBlank(kpi?.kpiType) ? undefined : kpi.kpiType,
   baseline: isBlank(kpi?.baseline) ? undefined : parseFloat(kpi.baseline),
   targetDescription: isBlank(kpi?.targetDescription) ? undefined : kpi.targetDescription,
 });
 
-/** The same three fields for a create or update payload; empty fields are sent as null. */
-export const kpiDetailsPayload = (kpi: KpiDetails) => ({
+/**
+ * The same fields for a create or update payload; empty fields are sent as null. The typed name is
+ * sent only with "Others", so choosing a listed name clears it.
+ */
+export const kpiDetailsPayload = (kpi: KpiDetails & { name?: string }) => ({
+  nameOther: isOtherSelected(kpi.name) && kpi.nameOther?.trim() ? kpi.nameOther.trim() : null,
   kpiType: kpi.kpiType ?? null,
   baseline: isBlank(kpi.baseline) || Number.isNaN(kpi.baseline) ? null : kpi.baseline,
   targetDescription: isBlank(kpi.targetDescription?.trim()) ? null : kpi.targetDescription?.trim(),
@@ -86,6 +94,7 @@ const infoOrNull = (value?: string) => (isBlank(value?.trim()) ? null : (value a
 export const activityKpiPayload = (kpi: {
   id?: number;
   name: string;
+  nameOther?: string;
   unit: string;
   expected: number;
   achieved?: number;

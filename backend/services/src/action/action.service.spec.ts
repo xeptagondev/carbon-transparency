@@ -1141,6 +1141,69 @@ describe('ActionService', () => {
 		await expect(result).rejects.toMatchObject({ status: HttpStatus.CONFLICT });
 	});
 
+	// TRAN-292: NDC investment needs amounts that do not fit in the stored columns
+	const tooLargeInvestmentAction = (dto: ActionDto | ActionUpdateDto) => {
+		dto.title = "test";
+		dto.description = "test description";
+		dto.objective = "test objective";
+		dto.instrumentType = [InstrumentType.POLICY];
+		dto.status = ActionStatus.PLANNED;
+		dto.type = ActionType.MITIGATION;
+		dto.startYear = 2024;
+		dto.natAnchor = [NatAnchor.NDC];
+		applyVanuatuActionFields(dto);
+		// USD 90 billion at 119 VUV per USD is about 10.7 trillion VUV, over the column limit
+		dto.exchangeRate = 119;
+		dto.estimatedInvestmentNeedsUsd = 90000000000;
+		dto.conditionality = 10;
+		return dto;
+	};
+
+	it('should refuse a too large investment needs amount on create with 400', async () => {
+		const user = new User();
+		user.id = 2;
+		const actionDto = tooLargeInvestmentAction(new ActionDto()) as ActionDto;
+
+		jest.spyOn(helperServiceMock, 'doesUserHaveSectorPermission').mockReturnValueOnce(true);
+		jest.spyOn(helperServiceMock, 'formatReqMessagesString').mockReturnValue("action.investmentNeedsTooLarge");
+		entityManagerMock.transaction = jest.fn();
+
+		const result = service.createAction(actionDto, user);
+		await expect(result).rejects.toMatchObject({ status: HttpStatus.BAD_REQUEST });
+		expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith("action.investmentNeedsTooLarge", []);
+		expect(entityManagerMock.transaction).not.toHaveBeenCalled();
+	});
+
+	it('should check the sector permission before the investment needs limit on create', async () => {
+		const user = new User();
+		user.id = 2;
+		const actionDto = tooLargeInvestmentAction(new ActionDto()) as ActionDto;
+
+		jest.spyOn(helperServiceMock, 'doesUserHaveSectorPermission').mockReturnValueOnce(false);
+		jest.spyOn(helperServiceMock, 'formatReqMessagesString').mockReturnValue("activity.cannotCreateNotRelatedAction");
+
+		await expect(service.createAction(actionDto, user)).rejects.toMatchObject({ status: HttpStatus.FORBIDDEN });
+	});
+
+	it('should refuse a too large investment needs amount on update with 400', async () => {
+		const user = new User();
+		user.id = 2;
+		const actionUpdateDto = tooLargeInvestmentAction(new ActionUpdateDto()) as ActionUpdateDto;
+		actionUpdateDto.actionId = 'A001';
+
+		const currentAction = new ActionEntity();
+		currentAction.actionId = 'A001';
+		jest.spyOn(service, 'findActionById').mockResolvedValueOnce(currentAction);
+		jest.spyOn(helperServiceMock, 'doesUserHaveSectorPermission').mockReturnValue(true);
+		jest.spyOn(helperServiceMock, 'formatReqMessagesString').mockReturnValue("action.investmentNeedsTooLarge");
+		entityManagerMock.transaction = jest.fn();
+
+		const result = service.updateAction(actionUpdateDto, user);
+		await expect(result).rejects.toMatchObject({ status: HttpStatus.BAD_REQUEST });
+		expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith("action.investmentNeedsTooLarge", []);
+		expect(entityManagerMock.transaction).not.toHaveBeenCalled();
+	});
+
 	it('should throw an exception if action is not found when user update action', async () => {
 		const user = new User();
 		user.id = 2;

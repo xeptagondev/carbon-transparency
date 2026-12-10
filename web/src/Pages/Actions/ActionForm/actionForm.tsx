@@ -67,6 +67,7 @@ import {
   formatInvestmentAmount,
   investmentNeedsToFormValue,
   investmentNeedsToPayload,
+  investmentNeedsWithinLimit,
 } from '../../../Utils/actionInvestmentNeeds';
 
 const { Option } = Select;
@@ -210,6 +211,23 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
       );
     }
   };
+
+  // The amounts entered, and the VUV amounts calculated from them, must fit in the stored columns.
+  // Checked on the investment needs (USD) and on the exchange rate, as either can be the cause.
+  const withinAmountLimit = ({ getFieldValue }: { getFieldValue: (name: string) => unknown }) => ({
+    validator() {
+      if (
+        investmentNeedsWithinLimit(
+          getFieldValue('estimatedInvestmentNeedsUsd'),
+          getFieldValue('conditionality'),
+          getFieldValue('exchangeRate')
+        )
+      ) {
+        return Promise.resolve();
+      }
+      return Promise.reject(new Error(String(t('actionForm:investmentNeedsTooLarge'))));
+    },
+  });
 
   // Amounts and percentages are stored with two decimals (numeric(15,2) / numeric(5,2))
   const maxTwoDecimals = {
@@ -566,6 +584,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
     }
     const updatedValues = {
       [`kpi_name_${kpiIndex}`]: undefined,
+      [`kpi_other_${kpiIndex}`]: undefined,
       [`kpi_unit_${kpiIndex}`]: undefined,
       [`kpi_exp_${kpiIndex}`]: undefined,
       [`kpi_type_${kpiIndex}`]: undefined,
@@ -1427,7 +1446,13 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       </label>
                     }
                     name="exchangeRate"
-                    rules={[validation.required, positiveExchangeRate, maxTwoDecimals]}
+                    dependencies={['estimatedInvestmentNeedsUsd', 'conditionality']}
+                    rules={[
+                      validation.required,
+                      positiveExchangeRate,
+                      maxTwoDecimals,
+                      withinAmountLimit,
+                    ]}
                   >
                     <Input
                       type="number"
@@ -1449,7 +1474,13 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       </label>
                     }
                     name="estimatedInvestmentNeedsUsd"
-                    rules={[validation.required, nonNegativeAmount, maxTwoDecimals]}
+                    dependencies={['exchangeRate', 'conditionality']}
+                    rules={[
+                      validation.required,
+                      nonNegativeAmount,
+                      maxTwoDecimals,
+                      withinAmountLimit,
+                    ]}
                   >
                     <Input
                       type="number"

@@ -433,6 +433,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
     setIsSaveButtonDisabled(false);
     form.setFieldsValue({
       [`kpi_name_${kpiIndex}`]: undefined,
+      [`kpi_other_${kpiIndex}`]: undefined,
       [`kpi_unit_${kpiIndex}`]: undefined,
       [`kpi_exp_${kpiIndex}`]: undefined,
       [`kpi_ach_${kpiIndex}`]: undefined,

@@ -339,9 +339,14 @@ describe("buildFinanceFlows", () => {
 	});
 });
 
-const progress = (overall: KpiProgressStatus, byType: Partial<Record<KpiType, KpiProgressStatus>> = {}) =>
+const progress = (
+	overall: KpiProgressStatus,
+	byType: Partial<Record<KpiType, KpiProgressStatus>> = {},
+	kpiCount = 1
+) =>
 	({
 		overall,
+		kpiCount,
 		byType: {
 			[KpiType.OUTPUT]: KpiProgressStatus.NO_KPIS,
 			[KpiType.OUTCOME]: KpiProgressStatus.NO_KPIS,
@@ -368,12 +373,13 @@ describe("buildKpiProgress", () => {
 				}),
 			],
 			["T2", progress(KpiProgressStatus.TARGET_MET, { [KpiType.OUTPUT]: KpiProgressStatus.TARGET_MET })],
-			["T3", progress(KpiProgressStatus.NO_KPIS)],
+			// T3 has no KPIs (No progress, no KPI counted); T4 has no progress entry at all
+			["T3", progress(KpiProgressStatus.NO_PROGRESS, {}, 0)],
 		])
 	);
 
-	it("overall, with activities without KPIs (or without progress) counted apart", () => {
-		expect(result.overall).toEqual({ targetMet: 1, underway: 1, noProgress: 0 });
+	it("overall: activities without KPIs (or without a progress entry) count as No progress, and are counted for the note", () => {
+		expect(result.overall).toEqual({ targetMet: 1, underway: 1, noProgress: 2 });
 		expect(result.activitiesWithoutKpis).toBe(2);
 	});
 
@@ -385,11 +391,49 @@ describe("buildKpiProgress", () => {
 		]);
 	});
 
-	it("by sector", () => {
+	it("by sector: activities without KPIs in No progress for their sector", () => {
 		expect(result.bySector).toEqual([
-			{ sector: Sector.Energy, targetMet: 0, underway: 1, noProgress: 0 },
+			{ sector: Sector.Energy, targetMet: 0, underway: 1, noProgress: 2 },
 			{ sector: Sector.Health, targetMet: 1, underway: 0, noProgress: 0 },
 		]);
+	});
+
+	it("the ticket's example: 2 Target met, 3 Underway, 1 No progress and 4 without KPIs give 2 / 3 / 5 (10 activities)", () => {
+		const statuses = [
+			...Array(2).fill(KpiProgressStatus.TARGET_MET),
+			...Array(3).fill(KpiProgressStatus.UNDERWAY),
+			KpiProgressStatus.NO_PROGRESS,
+		];
+		const list = Array.from({ length: 10 }, (_, i) => activity(`E${i}`));
+		const map = new Map(
+			list.map((a, i) =>
+				i < statuses.length
+					? [a.activityId, progress(statuses[i], { [KpiType.OUTPUT]: statuses[i] })]
+					: [a.activityId, progress(KpiProgressStatus.NO_PROGRESS, {}, 0)]
+			)
+		);
+		const example = buildKpiProgress(list, map);
+		expect(example.overall).toEqual({ targetMet: 2, underway: 3, noProgress: 5 });
+		const total = example.overall.targetMet + example.overall.underway + example.overall.noProgress;
+		expect(total).toBe(10);
+		expect(example.activitiesWithoutKpis).toBe(4);
+		expect(example.bySector).toEqual([{ sector: Sector.Energy, targetMet: 2, underway: 3, noProgress: 5 }]);
+		// by type of KPI: only the 6 activities with Output KPIs, unchanged
+		expect(example.byKpiType[0]).toEqual({ kpiType: KpiType.OUTPUT, targetMet: 2, underway: 3, noProgress: 1 });
+		expect(example.byKpiType.slice(1).every((t) => t.targetMet + t.underway + t.noProgress === 0)).toBe(true);
+	});
+
+	it("an activity with only Output KPIs counts under Output only in the by-type figures", () => {
+		const only = buildKpiProgress(
+			[activity("O1")],
+			new Map([["O1", progress(KpiProgressStatus.NO_PROGRESS, { [KpiType.OUTPUT]: KpiProgressStatus.NO_PROGRESS })]])
+		);
+		expect(only.byKpiType).toEqual([
+			{ kpiType: KpiType.OUTPUT, targetMet: 0, underway: 0, noProgress: 1 },
+			{ kpiType: KpiType.OUTCOME, targetMet: 0, underway: 0, noProgress: 0 },
+			{ kpiType: KpiType.IMPACT, targetMet: 0, underway: 0, noProgress: 0 },
+		]);
+		expect(only.activitiesWithoutKpis).toBe(0);
 	});
 });
 
@@ -443,8 +487,8 @@ describe("buildDonorSummary", () => {
 		});
 		expect(means(ImpleMeans.CAPACITY_BUILD)).toMatchObject({ activities: 1, received: 0 });
 		expect(means(DashboardGroup.NOT_ENTERED)).toMatchObject({ activities: 1, received: 5 });
-		// Chart 6
-		expect(summary.kpiProgress.overall.noProgress).toBe(1);
+		// Chart 6: T1 No progress; T2 and T3 have no KPIs of their own, so No progress too (TRAN-297)
+		expect(summary.kpiProgress.overall).toEqual({ targetMet: 0, underway: 0, noProgress: 3 });
 		expect(summary.kpiProgress.activitiesWithoutKpis).toBe(2);
 	});
 });

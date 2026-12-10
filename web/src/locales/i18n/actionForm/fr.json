@@ -38,5 +38,6 @@
     "exchangeRatePositive": "Le taux de change doit être supérieur à 0",
     "conditionalityRange": "La conditionnalité doit être comprise entre 0 et 100",
     "maxTwoDecimals": "Saisissez une valeur avec au plus deux décimales",
+    "investmentNeedsTooLarge": "Le montant est trop élevé : les besoins d'investissement et les montants en VUV calculés avec le taux de change ne doivent pas dépasser 9 999 999 999 999,99. Vérifiez le montant et le taux de change.",
     "requiredFieldsEmpty": "Veuillez remplir les champs obligatoire(s) : {{fields}}"
 }

@@ -7,6 +7,8 @@ import { useUserContext } from '../../Context/UserInformationContext/userInforma
 import { displayErrorMessage } from '../../Utils/errorMessageHandler';
 import { clearReferenceOptionsCache } from '../../Utils/useReferenceOptions';
 import { Role } from '../../Enums/role.enum';
+import { ReferenceDataList } from '../../Enums/referenceData.enum';
+import { isOtherSelected } from '../../Utils/otherSpecify';
 import './nationalConfigurations.scss';
 
 const { Panel } = Collapse;
@@ -182,11 +184,18 @@ const NationalConfigurations = () => {
                 >
                   {t('nationalConfiguration:rename')}
                 </Button>
-                <Button type="link" onClick={() => setStatus(value, list.listKey)}>
-                  {value.isActive
-                    ? t('nationalConfiguration:disable')
-                    : t('nationalConfiguration:enable')}
-                </Button>
+                {/* the KPI forms rely on "Others", so it cannot be disabled (TRAN-296) */}
+                {!(
+                  value.isActive &&
+                  list.listKey === ReferenceDataList.KPI_NAME &&
+                  isOtherSelected(value.code)
+                ) && (
+                  <Button type="link" onClick={() => setStatus(value, list.listKey)}>
+                    {value.isActive
+                      ? t('nationalConfiguration:disable')
+                      : t('nationalConfiguration:enable')}
+                  </Button>
+                )}
               </Space>
             ),
           },

@@ -48,3 +48,23 @@ export function applyInvestmentNeeds<T extends ActionInvestmentNeeds>(action: T)
   }
   return action;
 }
+
+/**
+ * Largest amount the investment needs columns hold (numeric(15,2)). A larger value would make the
+ * database reject the save with an overflow error, so it is refused first with a clear message.
+ */
+export const MAX_INVESTMENT_AMOUNT = 9999999999999.99;
+
+/**
+ * True when every investment needs value of the action, entered or calculated, fits in its column.
+ * Call it after applyInvestmentNeeds, so the calculated VUV amounts are checked too.
+ */
+export function investmentNeedsWithinLimit(action: ActionInvestmentNeeds): boolean {
+  return [
+    action.exchangeRate,
+    action.estimatedInvestmentNeedsUsd,
+    action.estimatedInvestmentNeedsVuv,
+    action.supportNeededUsd,
+    action.supportNeededVuv,
+  ].every((value) => !isNumber(value) || Math.abs(Number(value)) <= MAX_INVESTMENT_AMOUNT);
+}

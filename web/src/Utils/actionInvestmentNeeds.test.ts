@@ -2,6 +2,8 @@ import {
   calculateInvestmentNeeds,
   formatInvestmentAmount,
   investmentNeedsToPayload,
+  investmentNeedsWithinLimit,
+  MAX_INVESTMENT_AMOUNT,
 } from './actionInvestmentNeeds';
 
 describe('NDC investment needs on the Action form', () => {
@@ -31,5 +33,24 @@ describe('NDC investment needs on the Action form', () => {
     expect(investmentNeedsToPayload('')).toBeUndefined();
     expect(investmentNeedsToPayload('12.5')).toBe(12.5);
     expect(investmentNeedsToPayload(0)).toBe(0);
+  });
+});
+
+describe('NDC investment needs: amount limit', () => {
+  it('accepts amounts that fit', () => {
+    expect(investmentNeedsWithinLimit(80000000000, 100, 119)).toBe(true);
+  });
+
+  it('refuses an entered amount over the limit', () => {
+    expect(investmentNeedsWithinLimit(MAX_INVESTMENT_AMOUNT + 1, 0, 1)).toBe(false);
+  });
+
+  it('refuses a calculated VUV amount over the limit', () => {
+    // USD 90 billion at 119 VUV per USD is about 10.7 trillion VUV
+    expect(investmentNeedsWithinLimit(90000000000, 10, 119)).toBe(false);
+  });
+
+  it('accepts empty values', () => {
+    expect(investmentNeedsWithinLimit(undefined, undefined, undefined)).toBe(true);
   });
 });

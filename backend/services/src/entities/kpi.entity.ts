@@ -11,6 +11,10 @@ export class KpiEntity {
   @Column()
   name: string;
 
+  // the KPI name the user typed when the name is "Others" (TRAN-296)
+  @Column({ nullable: true })
+  nameOther?: string;
+
 	@Column()
   kpiUnit: string;
 

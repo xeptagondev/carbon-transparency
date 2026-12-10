@@ -10,7 +10,8 @@ import { useConnection } from '../../../Context/ConnectionContext/connectionCont
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import { ActionStatus, ActionType } from '../../../Enums/action.enum';
 import { ActivityStatus } from '../../../Enums/activity.enum';
-import { getSectorSelectOptions } from '../../../Enums/sector.enum';
+import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
+import { getAllowedSectorOptions } from '../../../Utils/sectorAccess';
 import { climateActionColors, kpiProgressColors } from '../../../Definitions/dashboard.definitions';
 import {
   ApexSeries,
@@ -27,6 +28,12 @@ const { Option } = Select;
 const ClimateActionTab = () => {
   const { t } = useTranslation(['dashboard', 'common', 'actionList', 'columnHeader', 'formHeader']);
   const { post } = useConnection();
+  const { userInfoState } = useUserContext();
+  // A sector-restricted user can only choose their own sectors (the server shows no others)
+  const sectorOptions = getAllowedSectorOptions(
+    userInfoState?.userRole,
+    userInfoState?.userSectors
+  );
 
   const [types, setTypes] = useState<string[]>([]);
   const [sectors, setSectors] = useState<string[]>([]);
@@ -63,6 +70,9 @@ const ClimateActionTab = () => {
       }
     } catch (error: any) {
       if (requestId === requestCounter.current) {
+        // The filters have changed, so figures for the old ones must not stay on screen under them
+        setData(undefined);
+        setKpiData(undefined);
         displayErrorMessage(error);
       }
     } finally {
@@ -196,6 +206,12 @@ const ClimateActionTab = () => {
 
   const noData = t('dashboard:noChartDataAvailable');
 
+  // Activities without KPIs count as No progress (TRAN-297): say how many, under the donut and the
+  // sector chart only (they are in no type of KPI); nothing when there are none.
+  const withoutKpisNote = kpiData?.activitiesWithoutKpis
+    ? t('dashboard:kpiDonutNote', { count: kpiData.activitiesWithoutKpis })
+    : undefined;
+
   return (
     <div className="dashboard-page climate-action-tab">
       <ChartInformation
@@ -235,7 +251,7 @@ const ClimateActionTab = () => {
               value={sectors}
               onChange={(value) => setSectors(value)}
             >
-              {getSectorSelectOptions().map((sector) => (
+              {sectorOptions.map((sector) => (
                 <Option key={sector} value={sector}>
                   {sector}
                 </Option>
@@ -422,7 +438,7 @@ const ClimateActionTab = () => {
                     valueOnSlices
                     noDataText={noData}
                   />,
-                  `${t('dashboard:kpiDonutNote', { count: kpiData.activitiesWithoutKpis })}`
+                  withoutKpisNote
                 )}
               </Col>
 
@@ -459,7 +475,8 @@ const ClimateActionTab = () => {
                     series={progressSeries(kpiData.bySector)}
                     colors={kpiProgressColors}
                     noDataText={noData}
-                  />
+                  />,
+                  withoutKpisNote
                 )}
               </Col>
             </Row>

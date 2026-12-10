@@ -14,3 +14,9 @@ export const isOtherSelected = (value: unknown): boolean => {
   const values = Array.isArray(value) ? value : [value];
   return values.some((v) => typeof v === 'string' && OTHER_CODES.includes(v));
 };
+
+/** The options with the Other value moved to the end; the others keep their order. */
+export const otherLast = <T extends { value: string }>(options: T[]): T[] => [
+  ...options.filter((option) => !isOtherSelected(option.value)),
+  ...options.filter((option) => isOtherSelected(option.value)),
+];

@@ -12,6 +12,8 @@
     "kpiAchievedHeader": "ඇතුල් (value)",
     "kpiUnit" : "KPI ඒකකය",
     "kpiName": "KPI නම",
+    "kpiNameOtherHeader": "Specify KPI name",
+    "kpiNameOtherRequired": "Please specify the KPI name",
     "updatesInfoTitle": "යාවත්කාලීන කිරීම්",
     "attachActivity": "සම්බන්ධ ක්‍රියාවලිය",
     "supportTypeTitle": "සහාය වර්ගය",

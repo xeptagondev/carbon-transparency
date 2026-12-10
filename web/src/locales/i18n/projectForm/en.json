@@ -29,5 +29,7 @@
     "projectDeleteSuccess": "Project Deleted Successfully",
     "noProjectsMessage": "No Activities Attached",
     "deletePrimaryMsg": "Are you sure you want to remove the Project",
-    "deleteSecondaryMsg": "You can’t undo this action"
+    "deleteSecondaryMsg": "You can’t undo this action",
+    "actionNotFound": "The parent action could not be loaded",
+    "programmeNotFound": "The parent programme could not be loaded"
   }

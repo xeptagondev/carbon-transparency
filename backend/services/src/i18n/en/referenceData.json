@@ -3,5 +3,6 @@
     "valueNotFound": "List value with id {} is not found",
     "labelRequired": "The value cannot be empty",
     "duplicateValue": "\"{}\" already exists in this list",
-    "addOnlyList": "Existing values of this list cannot be renamed or disabled"
+    "addOnlyList": "Existing values of this list cannot be renamed or disabled",
+    "otherCannotBeDisabled": "\"{}\" cannot be disabled in this list"
 }

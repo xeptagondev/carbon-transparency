@@ -37,6 +37,6 @@
     "exchangeRatePositive": "Exchange rate must be greater than 0",
     "conditionalityRange": "Conditionality must be between 0 and 100",
     "maxTwoDecimals": "Enter a value with at most two decimal places",
-    "investmentNeedsTooLarge": "The amount is too large: the investment needs and the VUV amounts calculated from it must be at most 9,999,999,999,999.99",
+    "investmentNeedsTooLarge": "The amount is too large: the investment needs and the VUV amounts calculated from it with the exchange rate must be at most 9,999,999,999,999.99. Check the amount and the exchange rate.",
     "requiredFieldsEmpty": "Please fill the required field(s): {{fields}}"
 }

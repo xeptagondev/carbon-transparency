@@ -212,7 +212,8 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
     }
   };
 
-  // The amounts entered, and the VUV amounts calculated from them, must fit in the stored columns
+  // The amounts entered, and the VUV amounts calculated from them, must fit in the stored columns.
+  // Checked on the investment needs (USD) and on the exchange rate, as either can be the cause.
   const withinAmountLimit = ({ getFieldValue }: { getFieldValue: (name: string) => unknown }) => ({
     validator() {
       if (
@@ -1444,7 +1445,13 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       </label>
                     }
                     name="exchangeRate"
-                    rules={[validation.required, positiveExchangeRate, maxTwoDecimals]}
+                    dependencies={['estimatedInvestmentNeedsUsd', 'conditionality']}
+                    rules={[
+                      validation.required,
+                      positiveExchangeRate,
+                      maxTwoDecimals,
+                      withinAmountLimit,
+                    ]}
                   >
                     <Input
                       type="number"

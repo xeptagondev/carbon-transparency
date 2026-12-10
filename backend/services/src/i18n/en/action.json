@@ -15,5 +15,5 @@
     "actionDeletionFailed": "Action deletion failed due to {}",
     "ndcReferenceAlreadyUsed": "This NDC reference is already used by another action",
     "targetYearBeforeStartYear": "Target Year cannot be earlier than Start Year",
-    "investmentNeedsTooLarge": "The investment needs amounts are too large: each amount, including the calculated VUV amounts, must be at most 9,999,999,999,999.99"
+    "investmentNeedsTooLarge": "The investment needs amounts are too large: each amount, including the VUV amounts calculated with the exchange rate, must be at most 9,999,999,999,999.99. Check the amounts and the exchange rate."
 }

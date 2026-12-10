@@ -126,6 +126,18 @@ describe("ReferenceDataService", () => {
     });
   });
 
+  it("does not disable \"Others\" in the KPI names, but does in other lists (TRAN-296)", async () => {
+    store.push(
+      row({ id: 1, listKey: ReferenceDataList.KPI_NAME, code: "Others", label: "Others" }),
+      row({ id: 2, listKey: ReferenceDataList.POLICY_REFERENCE, code: "Others", label: "Others" })
+    );
+    await expect(service.setValueStatus(1, false)).rejects.toMatchObject({
+      status: HttpStatus.BAD_REQUEST,
+    });
+    expect(store[0].isActive).toBe(true);
+    await expect(service.setValueStatus(2, false)).resolves.toMatchObject({ isActive: false });
+  });
+
   it("sorts numbers inside the text as numbers", async () => {
     store.push(
       row({ id: 1, listKey: ReferenceDataList.NDC_REFERENCE, code: "A10", label: "A10" }),

@@ -15,6 +15,8 @@ export interface ActivityKpiValue {
 export interface ReportKpi {
 	kpiId: number;
 	name: string;
+	/** The typed name of a KPI named "Others" (TRAN-296); null for any other name. */
+	nameOther?: string | null;
 	unit: string;
 	/** Null for KPIs created before the type, baseline and description existed (TRAN-274). */
 	kpiType: KpiType | null;

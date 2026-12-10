@@ -12,6 +12,8 @@
   "kpiUnitCannotBeNull": "KPI unit field cannot be null or empty",
   "expectedCannotBeNull": "KPI expected field cannot be null or empty",
   "kpiNameCannotBeNull": "KPI name field cannot be null or empty",
+  "kpiNameOtherRequired": "Specify the KPI name when \"Others\" is selected",
+  "kpiNameOtherTooLong": "The specified KPI name cannot be longer than 250 characters",
   "expectCanHaveOnlyTwoDecimals": "KPI expected value must be a number with at most two decimal points",
   "achievedCanHaveOnlyTwoDecimals": "KPI achieved value must be a number with at most two decimal points",
   "kpiTypeCannotBeNull": "Type of KPI is required",

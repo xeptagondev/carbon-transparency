@@ -350,6 +350,7 @@ export const VANUATU_REFERENCE_DATA: Record<string, string[]> = {
     "S11.3: Loss and damage finance delivered to affected people",
     "S11.7: Share of people in climate-vulnerable areas covered by adaptive social protection",
     "S2.7: Share of provinces with emergency nutrition supplies prepositioned",
+    "Others",
   ],
   NDC_REFERENCE: [
     "M1",

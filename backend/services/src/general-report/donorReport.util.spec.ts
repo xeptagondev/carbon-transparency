@@ -155,6 +155,11 @@ describe("Donor report (TRAN-284)", () => {
 		expect(second["KPI Unit"]).toBe("people");
 	});
 
+	it("follows \"Others\" with the typed KPI name (TRAN-296)", () => {
+		const [row] = donorRows(activity(), [kpi({ name: "Others", nameOther: "Rainwater tanks" })]).map(byHeading);
+		expect(row["KPI Name"]).toBe("Others – Rainwater tanks");
+	});
+
 	it("the amounts are shown once per support record, on its first KPI row, so a column adds up correctly", () => {
 		const act = activity({ support: [received("S1", 100), received("S2", 50)] });
 		const rows = donorRows(act, [kpi(), kpi({ kpiId: 2 }), kpi({ kpiId: 3 })]);

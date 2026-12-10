@@ -8,6 +8,7 @@ import { ACHIEVEMENT_INFO_MAX_LENGTH, KPI_DESCRIPTION_MAX_LENGTH, KPI_VALUE_MAX,
 import { mitigationTimelineDto } from "../dtos/mitigationTimeline.dto";
 import { expectedMitigationTimelineProperties, actualMitigationTimelineProperties } from "../enums/mitigationTimeline.enum";
 import { ActivityDto } from "../dtos/activity.dto";
+import { OTHER_TEXT_MAX_LENGTH, includesOther } from "../util/otherSpecify";
 
 @Injectable()
 export class PayloadValidator {
@@ -25,7 +26,7 @@ export class PayloadValidator {
 		else if (!kpi.name) msg = "kpi.kpiNameCannotBeNull";
 		else if (kpi.creatorType != parentType) msg = "kpi.kpiCreatorTypeMismatch";
 		else if (!this.validateKpiValues(kpi.expected)) msg = "kpi.expectCanHaveOnlyTwoDecimals"
-		else msg = this.validateKpiDetails(kpi, stored);
+		else msg = this.validateKpiNameOther(kpi) ?? this.validateKpiDetails(kpi, stored);
 
 		if (msg) {
 			throw new HttpException(
@@ -133,6 +134,16 @@ export class PayloadValidator {
 		}
 	}
 
+	// The name "Others" needs the typed KPI name (TRAN-296). Checked here because the DTO decorators
+	// do not run for the KPIs nested in an action, programme, project or activity.
+	private validateKpiNameOther(kpi: KpiDto | KpiUpdateDto): string | undefined {
+		if (!includesOther(kpi.name)) return undefined;
+		const text = typeof kpi.nameOther === 'string' ? kpi.nameOther.trim() : '';
+		if (!text) return "kpi.kpiNameOtherRequired";
+		if (text.length > OTHER_TEXT_MAX_LENGTH) return "kpi.kpiNameOtherTooLong";
+		return undefined;
+	}
+
 	// Type of KPI is required on new and changed KPIs, and a type once saved cannot be removed.
 	// Only a KPI created before the field existed (saved without a type) and sent back with its
 	// saved values may still have none. Decided from the saved KPI, not from what the client says.
@@ -181,6 +192,7 @@ export class PayloadValidator {
 		const sameText = (sent: any, saved: any) =>
 			sent === undefined || (blank(sent) ? blank(saved) : String(sent).trim() === saved);
 		return kpi.name === stored.name
+			&& sameText(kpi.nameOther, stored.nameOther)
 			&& kpi.kpiUnit === stored.kpiUnit
 			&& Number(kpi.expected) === Number(stored.expected)
 			&& sameNumber(kpi.baseline, stored.baseline)

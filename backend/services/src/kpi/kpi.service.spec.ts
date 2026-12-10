@@ -294,7 +294,8 @@ describe("KpiService.getOwnKpisOfActivities (TRAN-284)", () => {
 			{
 				activityId: "A1",
 				kpiId: 6,
-				name: "Training",
+				name: "Others",
+				nameOther: "Training",
 				kpiUnit: "people",
 				kpiType: null,
 				baseline: null,
@@ -310,6 +311,7 @@ describe("KpiService.getOwnKpisOfActivities (TRAN-284)", () => {
 				activityId: "A1",
 				kpiId: 5,
 				name: "Panels",
+				nameOther: null,
 				unit: "units",
 				kpiType: KpiType.OUTPUT,
 				baseline: 10,
@@ -320,7 +322,8 @@ describe("KpiService.getOwnKpisOfActivities (TRAN-284)", () => {
 			{
 				activityId: "A1",
 				kpiId: 6,
-				name: "Training",
+				name: "Others",
+				nameOther: "Training",
 				unit: "people",
 				kpiType: null,
 				baseline: null,

@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import './kpiStyles.scss';
 import { KpiDetailsRow } from './kpiDetailsRow';
 import { KpiAdditionalInfoRow } from './kpiAdditionalInfoRow';
+import { KpiNameOtherRow } from './kpiNameOtherRow';
+import { otherLast } from '../../Utils/otherSpecify';
 import { useReferenceOptions } from '../../Utils/useReferenceOptions';
 import { ReferenceDataList } from '../../Enums/referenceData.enum';
 
@@ -31,7 +33,7 @@ export const NewKpi: React.FC<Props> = ({
   const kpiNameOptions = useReferenceOptions(ReferenceDataList.KPI_NAME);
 
   const nameSelectOptions = useMemo(
-    () => kpiNameOptions.map((option) => ({ value: option.value, label: option.label })),
+    () => otherLast(kpiNameOptions.map((option) => ({ value: option.value, label: option.label }))),
     [kpiNameOptions]
   );
 
@@ -134,6 +136,11 @@ export const NewKpi: React.FC<Props> = ({
           </Row>
         </Col>
       </Row>
+      <KpiNameOtherRow
+        index={index}
+        readOnly={false}
+        onChange={(value) => updateKPI?.(index, 'nameOther', value, 'new')}
+      />
       <KpiDetailsRow
         index={index}
         readOnly={false}

@@ -18,7 +18,8 @@ interface KpiField {
 }
 
 const KPI_FIELDS: KpiField[] = [
-	{ key: "kpiName", width: 30, cell: (kpi) => kpi.name },
+	// "Others" is followed by the typed name (TRAN-296)
+	{ key: "kpiName", width: 30, cell: (kpi) => (kpi.nameOther ? `${kpi.name} – ${kpi.nameOther}` : kpi.name) },
 	{ key: "kpiUnit", width: 16, cell: (kpi) => kpi.unit },
 	{ key: "kpiType", width: 22, cell: (kpi) => orNotAvailable(kpi.kpiType) },
 	{ key: "kpiBaseline", type: ReportColumnType.AMOUNT, cell: (kpi) => orNotAvailable(kpi.baseline) },

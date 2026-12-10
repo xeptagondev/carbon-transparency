@@ -24,6 +24,17 @@ describe("applyKpiDetails", () => {
 		expect(kpi.targetDescription).toBeNull();
 	});
 
+	it("keeps the typed name with \"Others\", trimmed, and clears it with a listed name (TRAN-296)", () => {
+		const saved = (name: string, nameOther?: string) =>
+			applyKpiDetails(
+				Object.assign(new KpiEntity(), { name }),
+				Object.assign(new KpiUpdateDto(), { name, nameOther })
+			).nameOther;
+		expect(saved("Others", "  Rainwater tanks  ")).toBe("Rainwater tanks");
+		expect(saved("S10.3: Renewable energy capacity installed", "Rainwater tanks")).toBeNull();
+		expect(saved("S10.3: Renewable energy capacity installed")).toBeNull();
+	});
+
 	it("leaves fields that are not in the payload untouched, so saving keeps them", () => {
 		const kpi = applyKpiDetails(new KpiEntity(), new KpiUpdateDto());
 		expect(kpi.kpiType).toBeUndefined();

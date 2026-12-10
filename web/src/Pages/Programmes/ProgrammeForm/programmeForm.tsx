@@ -396,6 +396,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
     }
     const updatedValues = {
       [`kpi_name_${kpiIndex}`]: undefined,
+      [`kpi_other_${kpiIndex}`]: undefined,
       [`kpi_unit_${kpiIndex}`]: undefined,
       [`kpi_exp_${kpiIndex}`]: undefined,
       [`kpi_type_${kpiIndex}`]: undefined,

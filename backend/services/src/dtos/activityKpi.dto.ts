@@ -13,6 +13,9 @@ export class ActivityKpiDto {
 	@ApiProperty()
 	name: string;
 
+	@ApiPropertyOptional({ description: "Required when name is Others" })
+	nameOther?: string;
+
 	@ApiProperty()
 	kpiUnit: string;
 

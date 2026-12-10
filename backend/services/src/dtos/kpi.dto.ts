@@ -5,6 +5,7 @@ import { KPI_DESCRIPTION_MAX_LENGTH, KpiType } from "../enums/kpi.enum";
 import { IsTwoDecimalPoints } from "../util/twoDecimalPointNumber.decorator";
 import { IsReferenceValue } from "../util/referenceValue.decorator";
 import { ReferenceDataList } from "../enums/reference.data.enum";
+import { OtherSpecify } from "../util/otherSpecify";
 
 export class KpiDto {
     @IsNotEmpty()
@@ -12,6 +13,9 @@ export class KpiDto {
     @IsReferenceValue(ReferenceDataList.KPI_NAME)
     @ApiProperty()
     name: string;
+
+    @OtherSpecify("name")
+    nameOther?: string;
 
 		@IsNotEmpty()
     @ApiProperty()

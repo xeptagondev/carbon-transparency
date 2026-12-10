@@ -8,6 +8,7 @@ import {
   ReferenceDataList,
 } from "../enums/reference.data.enum";
 import { HelperService } from "../util/helpers.service";
+import { includesOther } from "../util/otherSpecify";
 
 @Injectable()
 export class ReferenceDataService {
@@ -63,6 +64,13 @@ export class ReferenceDataService {
   async setValueStatus(id: number, isActive: boolean): Promise<ReferenceDataEntity> {
     const row = await this.getRow(id);
     this.assertFullEdit(row.listKey);
+    // the KPI forms rely on "Others" for KPIs that are not in the list (TRAN-296)
+    if (!isActive && row.listKey === ReferenceDataList.KPI_NAME && includesOther(row.code)) {
+      throw new HttpException(
+        this.helperService.formatReqMessagesString("referenceData.otherCannotBeDisabled", [row.label]),
+        HttpStatus.BAD_REQUEST
+      );
+    }
 
     row.isActive = isActive;
     return await this.referenceDataRepo.save(row);

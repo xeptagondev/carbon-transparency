@@ -2,6 +2,7 @@ import { Form, Input, Row, Col, Tooltip } from 'antd';
 import './kpiStyles.scss';
 import { KpiDetailsRow } from './kpiDetailsRow';
 import { KpiAdditionalInfoRow } from './kpiAdditionalInfoRow';
+import { KpiNameOtherRow } from './kpiNameOtherRow';
 import { CreatedKpiData } from '../../Definitions/kpiDefinitions';
 import { UserOutlined, UserSwitchOutlined } from '@ant-design/icons';
 
@@ -88,6 +89,7 @@ export const ViewKpi: React.FC<Props> = ({
           </Row>
         </Col>
       </Row>
+      <KpiNameOtherRow index={index} nameOther={kpi?.nameOther} readOnly={true} />
       <KpiDetailsRow index={index} kpi={kpi} readOnly={true} required={false} />
       {showAdditionalInfo && (
         <KpiAdditionalInfoRow index={index} additionalInfo={kpi?.additionalInfo} readOnly={true} />

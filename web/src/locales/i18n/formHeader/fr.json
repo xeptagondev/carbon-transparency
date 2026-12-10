@@ -11,6 +11,8 @@
     "kpiAchievedHeader": "Atteint (valeur)",
     "kpiUnit": "Unité de KPI",
     "kpiName": "Nom du KPI",
+    "kpiNameOtherHeader": "Précisez le nom du KPI",
+    "kpiNameOtherRequired": "Veuillez préciser le nom du KPI",
     "updatesInfoTitle": "Mises à jour",
     "attachProgramme": "Joindre des programmes",
     "attachActivity": "Joindre des activités",

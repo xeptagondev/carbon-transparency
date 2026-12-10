@@ -12,6 +12,8 @@
     "achievedAlt": "Achieved (Alternative)",
     "kpiUnit" : "KPI Unit",
     "kpiName": "KPI Name",
+    "kpiNameOtherHeader": "Specify KPI name",
+    "kpiNameOtherRequired": "Please specify the KPI name",
     "updatesInfoTitle": "Updates",
     "attachActivity": "Attach Activities",
     "supportTypeTitle": "Type of Support",

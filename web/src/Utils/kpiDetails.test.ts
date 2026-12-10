@@ -31,15 +31,24 @@ describe('kpiDetails', () => {
 
   it('sends empty fields as null and trims the description', () => {
     expect(kpiDetailsPayload({ kpiType: KpiType.IMPACT, targetDescription: '  text  ' })).toEqual({
+      nameOther: null,
       kpiType: KpiType.IMPACT,
       baseline: null,
       targetDescription: 'text',
     });
     expect(kpiDetailsPayload({ baseline: 0, targetDescription: '   ' })).toEqual({
+      nameOther: null,
       kpiType: null,
       baseline: 0,
       targetDescription: null,
     });
+  });
+
+  it('sends the typed name only with "Others" (TRAN-296)', () => {
+    expect(kpiDetailsPayload({ name: 'Others', nameOther: '  Tanks  ' }).nameOther).toBe('Tanks');
+    expect(kpiDetailsPayload({ name: 'Others', nameOther: '   ' }).nameOther).toBeNull();
+    expect(kpiDetailsPayload({ name: 'S10.1', nameOther: 'Tanks' }).nameOther).toBeNull();
+    expect(kpiDetailsFromApi({ nameOther: 'Tanks' }).nameOther).toBe('Tanks');
   });
 
   it('parses typed values', () => {
@@ -105,6 +114,7 @@ describe('kpiDetails', () => {
         kpiUnit: 'ha',
         creatorType: 'activity',
         expected: 40,
+        nameOther: null,
         kpiType: KpiType.OUTPUT,
         baseline: null,
         targetDescription: null,

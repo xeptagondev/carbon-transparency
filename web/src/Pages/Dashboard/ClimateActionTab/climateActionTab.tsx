@@ -11,7 +11,7 @@ import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import { ActionStatus, ActionType } from '../../../Enums/action.enum';
 import { ActivityStatus } from '../../../Enums/activity.enum';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
-import { userSectorOptions } from '../../../Utils/userSectorOptions';
+import { getAllowedSectorOptions } from '../../../Utils/sectorAccess';
 import { climateActionColors, kpiProgressColors } from '../../../Definitions/dashboard.definitions';
 import {
   ApexSeries,
@@ -30,7 +30,10 @@ const ClimateActionTab = () => {
   const { post } = useConnection();
   const { userInfoState } = useUserContext();
   // A sector-restricted user can only choose their own sectors (the server shows no others)
-  const sectorOptions = userSectorOptions(userInfoState?.userRole, userInfoState?.userSectors);
+  const sectorOptions = getAllowedSectorOptions(
+    userInfoState?.userRole,
+    userInfoState?.userSectors
+  );
 
   const [types, setTypes] = useState<string[]>([]);
   const [sectors, setSectors] = useState<string[]>([]);

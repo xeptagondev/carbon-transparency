@@ -69,7 +69,6 @@ export class ActionService {
 		applyOtherText(action, "institutionResponsible", "institutionResponsibleOther", "create");
 		applyOtherText(action, "policyReference", "policyReferenceOther", "create");
 		applyInvestmentNeeds(action);
-		this.assertInvestmentNeedsWithinLimit(action);
 		const eventLog = [];
 
 		if (!this.helperService.doesUserHaveSectorPermission(user, action.sector)) {
@@ -81,6 +80,8 @@ export class ActionService {
 				HttpStatus.FORBIDDEN
 			);
 		}
+
+		this.assertInvestmentNeedsWithinLimit(action);
 
 		await this.validateActionVanuatuFields(actionDto);
 
@@ -374,7 +375,6 @@ export class ActionService {
 		applyOtherText(actionUpdate, "institutionResponsible", "institutionResponsibleOther");
 		applyOtherText(actionUpdate, "policyReference", "policyReferenceOther");
 		applyInvestmentNeeds(actionUpdate);
-		this.assertInvestmentNeedsWithinLimit(actionUpdate);
 		const eventLog = [];
 
 		this.addEventLogEntry(eventLog, LogEventType.ACTION_UPDATED, EntityType.ACTION, actionUpdate.actionId, user.id, actionUpdateDto);
@@ -409,6 +409,8 @@ export class ActionService {
 				HttpStatus.FORBIDDEN
 			);
 		}
+
+		this.assertInvestmentNeedsWithinLimit(actionUpdate);
 
 		await this.validateActionVanuatuFields(actionUpdateDto, actionUpdateDto.actionId);
 

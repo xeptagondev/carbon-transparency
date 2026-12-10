@@ -7,7 +7,7 @@ import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import { ActionType } from '../../../Enums/action.enum';
 import { ReportCurrency } from '../../../Enums/reportCurrency.enum';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
-import { userSectorOptions } from '../../../Utils/userSectorOptions';
+import { getAllowedSectorOptions } from '../../../Utils/sectorAccess';
 import {
   FinanceFilter,
   FinanceFlowsData,
@@ -31,7 +31,10 @@ const ClimateFinanceTab = () => {
   const { post } = useConnection();
   const { userInfoState } = useUserContext();
   // A sector-restricted user can only choose their own sectors (the server shows no others)
-  const sectorOptions = userSectorOptions(userInfoState?.userRole, userInfoState?.userSectors);
+  const sectorOptions = getAllowedSectorOptions(
+    userInfoState?.userRole,
+    userInfoState?.userSectors
+  );
 
   const [currency, setCurrency] = useState<ReportCurrency>(ReportCurrency.USD);
   const [types, setTypes] = useState<string[]>([]);

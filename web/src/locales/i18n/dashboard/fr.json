@@ -1,6 +1,9 @@
 {
     "actionChartTitle": "Action climatique",
     "actionChartDescription": "Description de l'action climatique",
+    "overviewActionChartTitle": "Nombre d'actions par secteur",
+    "overviewActivityChartTitle": "Nombre d'activités par secteur",
+    "overviewActivityChartDescription": "Le nombre d'activités dans chaque secteur.",
     "projectChartTitle": "Projets",
     "projectChartDescription": "Description des projets climatiques",
     "supportChartTitle": "Activités soutenues",

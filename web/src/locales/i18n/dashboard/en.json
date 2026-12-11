@@ -1,6 +1,9 @@
 {
     "actionChartTitle" : "Climate Action",
     "actionChartDescription": "Climate Action Description",
+    "overviewActionChartTitle": "Number of Actions by Sector",
+    "overviewActivityChartTitle": "Number of Activities by Sector",
+    "overviewActivityChartDescription": "The number of activities in each sector.",
     "projectChartTitle" : "Projects",
     "projectChartDescription": "Climate Projects Description",
     "supportChartTitle" : "Activities Supported",

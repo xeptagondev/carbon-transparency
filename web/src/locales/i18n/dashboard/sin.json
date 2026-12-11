@@ -1,6 +1,9 @@
 {
     "actionChartTitle": "කාමර ක්‍රියාකාරිත්වය",
     "actionChartDescription": "කාමර ක්‍රියාකාරිත්වයේ විස්තරය",
+    "overviewActionChartTitle": "අංශය අනුව ක්‍රියාමාර්ග ගණන",
+    "overviewActivityChartTitle": "අංශය අනුව ක්‍රියාකාරකම් ගණන",
+    "overviewActivityChartDescription": "එක් එක් අංශයේ ඇති ක්‍රියාකාරකම් ගණන.",
     "projectChartTitle": "ව්‍යාපාර",
     "projectChartDescription": "කාමර ව්‍යාපාර විස්තරය",
     "supportChartTitle": "සහාය කළ ක්‍රියාකාරිත්වය",

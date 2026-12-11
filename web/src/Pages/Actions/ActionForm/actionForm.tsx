@@ -52,6 +52,7 @@ import {
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import InfoKpi from '../../../Components/KPI/InfoKpi';
 import { useReferenceOptions } from '../../../Utils/useReferenceOptions';
+import { useTwoDecimalsRule } from '../../../Utils/useTwoDecimalsRule';
 import OtherSpecify from '../../../Components/OtherSpecify/otherSpecify';
 import { ReferenceDataList } from '../../../Enums/referenceData.enum';
 import {
@@ -230,15 +231,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
   });
 
   // Amounts and percentages are stored with two decimals (numeric(15,2) / numeric(5,2))
-  const maxTwoDecimals = {
-    validator(_: unknown, value: number | string | undefined) {
-      const decimals = String(value ?? '').split('.')[1];
-      if (!decimals || decimals.length <= 2) {
-        return Promise.resolve();
-      }
-      return Promise.reject(new Error(String(t('actionForm:maxTwoDecimals'))));
-    },
-  };
+  const maxTwoDecimals = useTwoDecimalsRule();
 
   const blockNonNumericKeys = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === '-' || e.key === 'e' || e.key === '+') {
@@ -1457,7 +1450,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     <Input
                       type="number"
                       min={0}
-                      step={0.01}
+                      step="any"
                       className="form-input-box"
                       onKeyDown={blockNonNumericKeys}
                       disabled={isView}
@@ -1485,7 +1478,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     <Input
                       type="number"
                       min={0}
-                      step={0.01}
+                      step="any"
                       className="form-input-box"
                       onKeyDown={blockNonNumericKeys}
                       disabled={isView}
@@ -1506,7 +1499,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       type="number"
                       min={0}
                       max={100}
-                      step={0.01}
+                      step="any"
                       className="form-input-box"
                       onKeyDown={blockNonNumericKeys}
                       disabled={isView}

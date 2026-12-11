@@ -22,6 +22,7 @@ import { useUserContext } from '../../../Context/UserInformationContext/userInfo
 import ConfirmPopup from '../../../Components/Popups/Confirmation/confirmPopup';
 import { DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { useReferenceOptions } from '../../../Utils/useReferenceOptions';
+import { useTwoDecimalsRule } from '../../../Utils/useTwoDecimalsRule';
 import OtherSpecify from '../../../Components/OtherSpecify/otherSpecify';
 import { ReferenceDataList } from '../../../Enums/referenceData.enum';
 import { INFORMATION_NOT_AVAILABLE } from '../../../Utils/informationNotAvailable';
@@ -72,6 +73,7 @@ const budgetField = (year: number) => `budget_${year}`;
 const SupportForm: React.FC<Props> = ({ method }) => {
   const [form] = Form.useForm();
   const { t } = useTranslation(['supportForm', 'entityAction', 'error', 'formHeader']);
+  const twoDecimals = useTwoDecimalsRule();
 
   const isView: boolean = method === 'view' ? true : false;
   const formTitle = getFormTitle('Support', method);
@@ -455,7 +457,7 @@ const SupportForm: React.FC<Props> = ({ method }) => {
           <Input
             type="number"
             min={0}
-            step={0.01}
+            step="any"
             className="form-input-box"
             onKeyDown={blockNonNumericKeys}
             onBlur={(event) => {
@@ -823,12 +825,12 @@ const SupportForm: React.FC<Props> = ({ method }) => {
                   <Form.Item
                     label={<label className="form-item-header">{t('exchangeRateTitle')}</label>}
                     name="exchangeRate"
-                    rules={[validation.required, validation.greaterThanZero]}
+                    rules={[validation.required, validation.greaterThanZero, twoDecimals]}
                   >
                     <Input
                       type="number"
                       min={0}
-                      step={0.01}
+                      step="any"
                       className="form-input-box"
                       onKeyDown={blockNonNumericKeys}
                       disabled={isView}
@@ -862,7 +864,7 @@ const SupportForm: React.FC<Props> = ({ method }) => {
                           <Input
                             type="number"
                             min={0}
-                            step={0.01}
+                            step="any"
                             className="form-input-box"
                             onKeyDown={blockNonNumericKeys}
                             onBlur={(event) => {

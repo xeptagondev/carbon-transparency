@@ -8,6 +8,7 @@ import { otherLast } from '../../Utils/otherSpecify';
 import { CreatedKpiData } from '../../Definitions/kpiDefinitions';
 import { DeleteOutlined } from '@ant-design/icons';
 import { useReferenceOptions } from '../../Utils/useReferenceOptions';
+import { useTwoDecimalsRule } from '../../Utils/useTwoDecimalsRule';
 import { ReferenceDataList } from '../../Enums/referenceData.enum';
 
 const { Option } = Select;
@@ -36,6 +37,7 @@ export const EditKpi: React.FC<Props> = ({
   activityOwned = false,
 }) => {
   const kpiNameOptions = useReferenceOptions(isFromActivity ? '' : ReferenceDataList.KPI_NAME);
+  const twoDecimals = useTwoDecimalsRule();
 
   const nameSelectOptions = useMemo(() => {
     const options = kpiNameOptions.map((option) => ({
@@ -111,11 +113,12 @@ export const EditKpi: React.FC<Props> = ({
                 name={`kpi_ach_${index}`}
                 initialValue={kpi?.achieved}
                 // optional: an activity may give additional information without a value (TRAN-275)
+                rules={!isFromActivity && !activityOwned ? [] : [twoDecimals]}
               >
                 <Input
                   type="number"
                   min={0}
-                  step={0.01}
+                  step="any"
                   className="form-input-box"
                   onChange={(e) => {
                     if (updateKPI) {
@@ -130,13 +133,13 @@ export const EditKpi: React.FC<Props> = ({
               <Form.Item
                 label={<label className="form-item-header">{headerNames[3]}</label>}
                 name={`kpi_exp_${index}`}
-                rules={isFromActivity ? [] : rules}
+                rules={isFromActivity ? [] : [...rules, twoDecimals]}
                 initialValue={kpi?.expected}
               >
                 <Input
                   type="number"
                   min={0}
-                  step={0.01}
+                  step="any"
                   className="form-input-box"
                   onChange={(e) => {
                     if (updateKPI) {

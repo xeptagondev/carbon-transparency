@@ -7,6 +7,7 @@ import { KpiAdditionalInfoRow } from './kpiAdditionalInfoRow';
 import { KpiNameOtherRow } from './kpiNameOtherRow';
 import { otherLast } from '../../Utils/otherSpecify';
 import { useReferenceOptions } from '../../Utils/useReferenceOptions';
+import { useTwoDecimalsRule } from '../../Utils/useTwoDecimalsRule';
 import { ReferenceDataList } from '../../Enums/referenceData.enum';
 
 const { Option } = Select;
@@ -31,6 +32,7 @@ export const NewKpi: React.FC<Props> = ({
   activityOwned = false,
 }) => {
   const kpiNameOptions = useReferenceOptions(ReferenceDataList.KPI_NAME);
+  const twoDecimals = useTwoDecimalsRule();
 
   const nameSelectOptions = useMemo(
     () => otherLast(kpiNameOptions.map((option) => ({ value: option.value, label: option.label }))),
@@ -91,11 +93,12 @@ export const NewKpi: React.FC<Props> = ({
               <Form.Item
                 label={<label className="form-item-header">{headerNames[2]}</label>}
                 name={`kpi_ach_${index}`}
+                rules={activityOwned ? [twoDecimals] : []}
               >
                 <Input
                   type="number"
                   min={0}
-                  step={0.01}
+                  step="any"
                   className="form-input-box"
                   disabled={!activityOwned}
                   onChange={(e) => updateKPI?.(index, 'achieved', e.target.value, 'new')}
@@ -106,12 +109,12 @@ export const NewKpi: React.FC<Props> = ({
               <Form.Item
                 label={<label className="form-item-header">{headerNames[3]}</label>}
                 name={`kpi_exp_${index}`}
-                rules={rules}
+                rules={[...rules, twoDecimals]}
               >
                 <Input
                   type="number"
                   min={0}
-                  step={0.01}
+                  step="any"
                   className="form-input-box"
                   onChange={(e) => {
                     if (updateKPI) {

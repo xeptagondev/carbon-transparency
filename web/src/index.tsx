@@ -44,5 +44,22 @@ const Root = () => {
   );
 };
 
+// Browsers step a focused number input's value on mouse scroll. Removing focus first
+// keeps the value unchanged and still lets the page scroll.
+document.addEventListener(
+  'wheel',
+  (event) => {
+    const input = event.target;
+    if (
+      input instanceof HTMLInputElement &&
+      input.type === 'number' &&
+      input === document.activeElement
+    ) {
+      input.blur();
+    }
+  },
+  { capture: true, passive: true }
+);
+
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 root.render(<Root />);

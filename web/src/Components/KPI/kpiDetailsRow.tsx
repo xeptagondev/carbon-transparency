@@ -85,7 +85,7 @@ export const KpiDetailsRow: React.FC<Props> = ({ index, kpi, readOnly, required,
               <Input
                 type="number"
                 min={0}
-                step={0.01}
+                step="any"
                 className="form-input-box"
                 disabled={readOnly}
                 onChange={(e) => onChange?.('baseline', e.target.value)}

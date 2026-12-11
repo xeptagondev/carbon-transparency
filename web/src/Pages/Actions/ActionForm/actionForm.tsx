@@ -1457,7 +1457,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     <Input
                       type="number"
                       min={0}
-                      step={0.01}
+                      step="any"
                       className="form-input-box"
                       onKeyDown={blockNonNumericKeys}
                       disabled={isView}
@@ -1485,7 +1485,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                     <Input
                       type="number"
                       min={0}
-                      step={0.01}
+                      step="any"
                       className="form-input-box"
                       onKeyDown={blockNonNumericKeys}
                       disabled={isView}
@@ -1506,7 +1506,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
                       type="number"
                       min={0}
                       max={100}
-                      step={0.01}
+                      step="any"
                       className="form-input-box"
                       onKeyDown={blockNonNumericKeys}
                       disabled={isView}

@@ -87,6 +87,7 @@
     "gapsTotalTitle": "Écart total de financement climatique ({{currency}})",
     "gapsTotalDescription": "Le soutien total nécessaire pour la CDN (la ligne rouge foncé) comparé au soutien reçu, engagé et en pipeline (la barre). Le bloc hachuré est l'écart qui manque encore entre la barre et la ligne. La barre ne compte le financement de chaque action que jusqu'à son besoin, ses montants peuvent donc être inférieurs à ceux des graphiques des flux ; le financement au-delà du besoin d'une action n'est pas dans la barre et s'affiche au survol.",
     "gapsTargetLabel": "Cible : {{amount}}",
+    "gapsWithinNeed": "{{name}} (dans la limite du besoin)",
     "gapsAboveNeed": "Plus {{amount}} au-delà du besoin de certaines actions, non montré dans la barre",
     "gapsNoReceivedTitle": "Actions sans soutien international reçu",
     "gapsNoCommittedTitle": "Actions sans soutien international engagé",

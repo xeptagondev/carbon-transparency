@@ -22,10 +22,13 @@ const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
+  // The bar counts the funding of each action only up to its own need, so its amounts can be lower
+  // than the received, committed and needed totals elsewhere: the names say so
+  const withinNeed = (name: string) => t('dashboard:gapsWithinNeed', { name });
   const names = {
-    received: t('dashboard:seriesReceived'),
-    committed: t('dashboard:seriesCommitted'),
-    needed: t('dashboard:seriesPipeline'),
+    received: withinNeed(t('dashboard:seriesReceived')),
+    committed: withinNeed(t('dashboard:seriesCommitted')),
+    needed: withinNeed(t('dashboard:seriesAmountNeeded')),
     gap: t('dashboard:seriesGap'),
   };
 

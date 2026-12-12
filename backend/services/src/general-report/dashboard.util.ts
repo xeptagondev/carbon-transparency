@@ -210,17 +210,20 @@ export const gapFigures = (actions: ActionReportRow[]): GapFigures => {
 	const supportNeeded = total("supportNeeded");
 	const received = total("received");
 	const committed = total("committed");
+	const withinNeed = {
+		received: total("receivedWithinNeed"),
+		committed: total("committedWithinNeed"),
+		needed: total("neededWithinNeed"),
+	};
 	return {
 		supportNeeded,
 		received,
 		committed,
 		needed: total("needed"),
-		withinNeed: {
-			received: total("receivedWithinNeed"),
-			committed: total("committedWithinNeed"),
-			needed: total("neededWithinNeed"),
-		},
-		gap: total("gap"),
+		withinNeed,
+		// The sum of each action's own gap. Worked out from the rounded figures, so that the rounded
+		// within-need amounts and the gap always add up to the rounded support needed to the cent.
+		gap: Math.max(0, round2(supportNeeded - withinNeed.received - withinNeed.committed - withinNeed.needed)),
 		overfunded: total("overfunded"),
 		receivedAndCommittedPercent: percentOf(received + committed, supportNeeded),
 	};

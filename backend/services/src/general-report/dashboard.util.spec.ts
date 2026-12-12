@@ -251,6 +251,17 @@ describe("buildFinanceGaps", () => {
 		});
 	});
 
+	it("within need and the gap add up to the support needed to the cent, with cent amounts", () => {
+		const actions = [
+			action("A1", { supportNeeded: 100.1, intl: totals(33.33, 33.33, 33.33) }),
+			action("A2", { supportNeeded: 0.1, intl: totals(0.05, 0.02, 0) }),
+			action("A3", { supportNeeded: 10.07, intl: totals(0.01, 0, 0.02) }),
+		];
+		const total = gapFigures(actions);
+		const { received, committed, needed } = total.withinNeed;
+		expect(Math.round((received + committed + needed + total.gap) * 100)).toBe(Math.round(total.supportNeeded * 100));
+	});
+
 	it("support needed of 0: all funding is overfunded; no percentage", () => {
 		const gaps = gapFigures([action("A1", { supportNeeded: 0, intl: totals(5) })]);
 		expect(gaps).toMatchObject({ gap: 0, overfunded: 5, receivedAndCommittedPercent: null });

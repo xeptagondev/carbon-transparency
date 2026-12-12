@@ -422,10 +422,15 @@ const ApexChart: React.FC<Props> = ({
           // Dark text on stacked segments: the white default is hard to read on the pale colours
           ...(stacked ? { style: { colors: ['#3b3b3b'] } } : {}),
           // On a pale pill (ApexCharts fills it with the style colour and draws the text in the
-          // foreColor), so that a label stays readable over a hatched block
+          // foreColor), so that a label stays readable over a hatched block. Only that series has a
+          // white pill: the pill of the other series is transparent.
           ...(hatchedSeries.length > 0
             ? {
-                style: { colors: ['#ffffff'] },
+                style: {
+                  colors: seriesIndexes.map((index) =>
+                    isHatched(index) ? '#ffffff' : 'transparent'
+                  ),
+                },
                 background: {
                   enabled: true,
                   foreColor: '#3b3b3b',
@@ -460,8 +465,10 @@ const ApexChart: React.FC<Props> = ({
           categories,
           ...(horizontal ? countScale : {}),
           // The ranges below are for amount charts: countScale is empty there
+          // The widest of the ranges that apply, so that none of them is cut short (the target line
+          // must stay on the axis next to the labels and totals after the bars)
           ...(outsideMax || totalMax || targetMax
-            ? { max: outsideMax ?? totalMax ?? targetMax, min: 0 }
+            ? { max: Math.max(outsideMax ?? 0, totalMax ?? 0, targetMax ?? 0), min: 0 }
             : {}),
           ...(valueTicks ? { tickAmount: valueTicks } : {}),
           labels: {

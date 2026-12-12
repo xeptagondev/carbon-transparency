@@ -87,6 +87,7 @@
     "gapsTotalTitle": "Total climate finance gap ({{currency}})",
     "gapsTotalDescription": "The total support needed for the NDC (the dark red line) against the support received, committed and in the pipeline (the bar). The hatched block is the gap still missing between the bar and the line. The bar counts the funding of each action only up to that action's need, so its amounts can be lower than in the flows charts; funding above an action's need is not in the bar and is shown when you hover over it.",
     "gapsTargetLabel": "Target: {{amount}}",
+    "gapsWithinNeed": "{{name}} (within need)",
     "gapsAboveNeed": "Plus {{amount}} above the need of some actions, not shown in the bar",
     "gapsNoReceivedTitle": "Actions with no international support received",
     "gapsNoCommittedTitle": "Actions with no international support committed",

@@ -1,6 +1,7 @@
 import { Empty } from 'antd';
 import Chart from 'react-apexcharts';
 import { ApexSeries } from '../../../Definitions/climateActionDashboard.definitions';
+import { wrapLabel } from '../../../Utils/chartLabels';
 
 interface Props {
   id: string;
@@ -16,6 +17,15 @@ interface Props {
   showLegend?: boolean;
   /** Full labels for the tooltip when the axis labels are shortened. */
   fullLabels?: string[];
+  /**
+   * Horizontal charts: smaller category labels, always written in full: a long label is wrapped onto
+   * as many lines as it needs, and the label column and the chart are made wide and tall enough.
+   */
+  wrapAxisLabels?: boolean;
+  /** With wrapAxisLabels: least width of the label column, in pixels (the default fits the labels). */
+  axisLabelMinWidth?: number;
+  /** With wrapAxisLabels: most characters on a line (narrower charts need shorter lines). */
+  axisLabelLineLength?: number;
   /** Wrap a long tooltip title onto several lines instead of running past the card. */
   wrapTooltip?: boolean;
   /** Stack every bar to 100% (the axis then shows percentages). */
@@ -23,18 +33,28 @@ interface Props {
   /** Formats the value axis; also the bar labels and tooltip unless they have their own formatter. */
   valueFormatter?: (value: number) => string;
   /** Text of a bar's label; an empty text hides it. */
-  labelFormatter?: (value: number, dataPointIndex: number) => string;
+  labelFormatter?: (value: number, dataPointIndex: number, seriesIndex: number) => string;
   /** Text of the tooltip line of a bar. */
-  tooltipFormatter?: (value: number, dataPointIndex: number) => string;
+  tooltipFormatter?: (value: number, dataPointIndex: number, seriesIndex: number) => string;
   /** Bar labels; on by default except on stacked charts. */
   showDataLabels?: boolean;
   /** Column charts: the label above the bar instead of inside it (for narrow or short bars). */
   labelsOutside?: boolean;
   /** Text of a legend entry (for example with the series' amount and share). */
   legendFormatter?: (seriesName: string, seriesIndex: number) => string;
+  /** Show the legend even when there is a single series (ApexCharts hides it then). */
+  showLegendForSingleSeries?: boolean;
+  /** Stacked charts: write the total of each bar after the bar, with this formatter. */
+  totalFormatter?: (value: number) => string;
+  /** Series (by position) drawn as a hatched block with a dashed border, for what is still missing. */
+  hatchedSeries?: number[];
+  /** Horizontal charts: a bold vertical line at a value of the value axis, with its label. */
+  targetLine?: { value: number; label: string; color?: string };
 }
 
 const SHORT_LABEL_LENGTH = 22;
+
+const DEFAULT_TARGET_COLOUR = '#9B1C1C';
 
 /** Number of intervals on the value axis of a horizontal amount chart. */
 const VALUE_TICKS = 5;
@@ -55,6 +75,43 @@ const COMPACT_NUMBER = new Intl.NumberFormat('en-US', {
 
 const shorten = (label: string) =>
   label.length > SHORT_LABEL_LENGTH ? `${label.slice(0, SHORT_LABEL_LENGTH)}...` : label;
+
+/** Longest line of a wrapped category label (a longer single word is cut into lines of this length). */
+const WRAPPED_LINE_LENGTH = 56;
+const WRAPPED_LABEL_FONT_SIZE = 10;
+/** Width of a character of a wrapped label (10px text), in pixels. */
+const WRAPPED_CHARACTER_WIDTH = 6;
+/** The widest the label column of a chart with wrapped labels may be. */
+const WRAPPED_MAX_LABEL_WIDTH = 440;
+
+/** Distance between the lines of a wrapped label, as a multiple of its font size. */
+const LINE_SPACING = 1.3;
+/** Space above and below the lines of a wrapped label in its row, in pixels. */
+const WRAPPED_ROW_PADDING = 14;
+/** Space for the value axis and one row of the legend under the rows of a chart with wrapped labels. */
+const WRAPPED_CHART_MARGIN = 90;
+/** What the legend adds for each further row, and how many entries a row holds (estimated). */
+const LEGEND_ROW_HEIGHT = 24;
+const LEGEND_ENTRIES_PER_ROW = 5;
+
+/**
+ * Centres wrapped labels on their bar. ApexCharts moves such a label up by half a font size per
+ * line, which is more than its lines need, so it ends up above the centre; this moves it back down.
+ */
+const centreWrappedLabels = (chartContext: any, fullLabels: string[]) => {
+  const root: HTMLElement | undefined = chartContext?.el;
+  if (!root) return;
+  root.querySelectorAll('.apexcharts-yaxis-label').forEach((label, index) => {
+    // The hover title of a cut label must still hold its full text (the labels run in category order)
+    const title = label.querySelector('title');
+    if (title && fullLabels[index] !== undefined) title.textContent = fullLabels[index];
+    const lines = label.querySelectorAll('tspan').length;
+    if (lines < 2) return;
+    const movedUp = (lines * WRAPPED_LABEL_FONT_SIZE) / 2;
+    const needed = ((lines - 1) * WRAPPED_LABEL_FONT_SIZE * LINE_SPACING) / 2;
+    label.setAttribute('transform', `translate(0 ${movedUp - needed})`);
+  });
+};
 
 /** Most intervals on the count axis (each one gets a whole-number label). */
 const MAX_COUNT_TICKS = 5;
@@ -151,6 +208,9 @@ const ApexChart: React.FC<Props> = ({
   distributed = false,
   showLegend = true,
   fullLabels,
+  wrapAxisLabels = false,
+  axisLabelMinWidth = 80,
+  axisLabelLineLength = WRAPPED_LINE_LENGTH,
   wrapTooltip = false,
   stackType,
   valueFormatter,
@@ -159,6 +219,10 @@ const ApexChart: React.FC<Props> = ({
   showDataLabels,
   labelsOutside = false,
   legendFormatter,
+  showLegendForSingleSeries = false,
+  totalFormatter,
+  hatchedSeries = [],
+  targetLine,
 }) => {
   const hasData = categories.length > 0 && series.some((s) => s.data.some((value) => value > 0));
 
@@ -196,6 +260,49 @@ const ApexChart: React.FC<Props> = ({
       : undefined;
   // Few ticks on the value axis of a horizontal amount chart, so that its labels do not touch.
   const valueTicks = horizontal && valueFormatter && stackType !== '100%' ? VALUE_TICKS : undefined;
+  // Wrapped labels: every line is shown. The label column is as wide as the longest line (ApexCharts
+  // would size it from the unwrapped text and cut the start of a wider line), and each row is as
+  // tall as the longest label needs, so that the lines of one label never run into the next one.
+  const wrappedAxis = wrapAxisLabels && horizontal;
+  const wrappedLines = wrappedAxis
+    ? categories.map((name) => wrapLabel(name, axisLabelLineLength))
+    : [];
+  const longestLine = Math.max(0, ...wrappedLines.flatMap((lines) => lines.map((l) => l.length)));
+  const labelColumnWidth = wrappedAxis
+    ? Math.min(
+        WRAPPED_MAX_LABEL_WIDTH,
+        Math.max(axisLabelMinWidth, longestLine * WRAPPED_CHARACTER_WIDTH + 10)
+      )
+    : undefined;
+  const mostLines = Math.max(1, ...wrappedLines.map((lines) => lines.length));
+  // A legend with an entry for each series (sectors, types) wraps onto more rows when there are many
+  const legendExtraHeight =
+    showLegend && series.length > 1
+      ? (Math.ceil(series.length / LEGEND_ENTRIES_PER_ROW) - 1) * LEGEND_ROW_HEIGHT
+      : 0;
+  const chartHeight = wrappedAxis
+    ? Math.max(
+        height,
+        categories.length *
+          (mostLines * WRAPPED_LABEL_FONT_SIZE * LINE_SPACING + WRAPPED_ROW_PADDING) +
+          WRAPPED_CHART_MARGIN +
+          legendExtraHeight
+      )
+    : height;
+
+  // Room after the longest stacked bar for its total, which would be cut off at the edge
+  const totalMax =
+    totalFormatter && stacked && horizontal && tallestBar > 0
+      ? niceAxisMax(tallestBar * 1.25, VALUE_TICKS)
+      : undefined;
+  // A target line: the axis reaches past the line and the longest bar
+  const targetMax =
+    targetLine && horizontal && Math.max(tallestBar, targetLine.value) > 0
+      ? niceAxisMax(Math.max(tallestBar, targetLine.value) * 1.1, VALUE_TICKS)
+      : undefined;
+  const targetColour = targetLine?.color ?? DEFAULT_TARGET_COLOUR;
+  const isHatched = (seriesIndex: number) => hatchedSeries.includes(seriesIndex);
+  const seriesIndexes = Array.from(series.keys());
   const valueOf = (seriesIndex: number, dataPointIndex: number) =>
     series[seriesIndex]?.data[dataPointIndex] ?? 0;
 
@@ -210,7 +317,7 @@ const ApexChart: React.FC<Props> = ({
   const chart = (
     <Chart
       type="bar"
-      height={height}
+      height={chartHeight}
       series={series}
       options={{
         chart: {
@@ -224,21 +331,87 @@ const ApexChart: React.FC<Props> = ({
             mounted: (chartContext: any) => {
               addAxisLabelTitles(chartContext, fullLabels ?? categories);
               if (labelsOutside && horizontal) placeLabelsInsideLongBars(chartContext);
+              if (wrapAxisLabels && horizontal) {
+                centreWrappedLabels(chartContext, fullLabels ?? categories);
+              }
             },
             updated: (chartContext: any) => {
               addAxisLabelTitles(chartContext, fullLabels ?? categories);
               if (labelsOutside && horizontal) placeLabelsInsideLongBars(chartContext);
+              if (wrapAxisLabels && horizontal) {
+                centreWrappedLabels(chartContext, fullLabels ?? categories);
+              }
             },
           },
         },
         colors,
+        // A hatched series: slanted lines in its colour and a dashed border of the same colour
+        ...(hatchedSeries.length > 0
+          ? {
+              fill: {
+                type: seriesIndexes.map((index) => (isHatched(index) ? 'pattern' : 'solid')),
+                pattern: { style: 'slantedLines', width: 6, height: 6, strokeWidth: 2 },
+              },
+              stroke: {
+                show: true,
+                width: seriesIndexes.map((index) => (isHatched(index) ? 1.5 : 0)),
+                dashArray: seriesIndexes.map((index) => (isHatched(index) ? 4 : 0)),
+                colors,
+              },
+            }
+          : {}),
+        // The target line, over the value axis of a horizontal chart
+        ...(targetLine
+          ? {
+              annotations: {
+                xaxis: [
+                  {
+                    x: targetLine.value,
+                    borderColor: targetColour,
+                    strokeDashArray: 0,
+                    borderWidth: 3,
+                    label: {
+                      text: targetLine.label,
+                      orientation: 'horizontal',
+                      textAnchor: 'middle',
+                      borderColor: targetColour,
+                      style: {
+                        color: '#ffffff',
+                        background: targetColour,
+                        fontSize: '11px',
+                        fontWeight: 600,
+                      },
+                    },
+                  },
+                ],
+              },
+            }
+          : {}),
         plotOptions: {
           bar: {
             horizontal,
             distributed,
             borderRadius: 2,
             columnWidth: '55%',
-            ...(labelsOutside ? { dataLabels: { position: 'top' } } : {}),
+            // One object: the outside position and the total after a stacked bar both live here
+            ...(labelsOutside || (totalFormatter && stacked)
+              ? {
+                  dataLabels: {
+                    ...(labelsOutside ? { position: 'top' } : {}),
+                    ...(totalFormatter && stacked
+                      ? {
+                          total: {
+                            enabled: true,
+                            offsetX: 6,
+                            style: { fontWeight: 600, color: '#3b3b3b' },
+                            formatter: (value?: number | string) =>
+                              totalFormatter(Number(value ?? 0)),
+                          },
+                        }
+                      : {}),
+                  },
+                }
+              : {}),
           },
         },
         // Room for the last value on the horizontal axis, which would be cut off at the edge. The key
@@ -248,6 +421,26 @@ const ApexChart: React.FC<Props> = ({
           enabled: showDataLabels ?? !stacked,
           // Dark text on stacked segments: the white default is hard to read on the pale colours
           ...(stacked ? { style: { colors: ['#3b3b3b'] } } : {}),
+          // On a pale pill (ApexCharts fills it with the style colour and draws the text in the
+          // foreColor), so that a label stays readable over a hatched block. Only that series has a
+          // white pill: the pill of the other series is transparent.
+          ...(hatchedSeries.length > 0
+            ? {
+                style: {
+                  colors: seriesIndexes.map((index) =>
+                    isHatched(index) ? '#ffffff' : 'transparent'
+                  ),
+                },
+                background: {
+                  enabled: true,
+                  foreColor: '#3b3b3b',
+                  opacity: 0.85,
+                  borderWidth: 0,
+                  borderRadius: 3,
+                  padding: 3,
+                },
+              }
+            : {}),
           // Outside the bar: above a column, after a horizontal bar
           ...(labelsOutside
             ? horizontal
@@ -259,7 +452,7 @@ const ApexChart: React.FC<Props> = ({
                 formatter: (value: number, opts: any) => {
                   const actual = valueOf(opts?.seriesIndex, opts?.dataPointIndex);
                   return labelFormatter
-                    ? labelFormatter(actual, opts.dataPointIndex)
+                    ? labelFormatter(actual, opts.dataPointIndex, opts.seriesIndex)
                     : valueFormatter
                     ? valueFormatter(actual)
                     : String(value);
@@ -272,7 +465,11 @@ const ApexChart: React.FC<Props> = ({
           categories,
           ...(horizontal ? countScale : {}),
           // The ranges below are for amount charts: countScale is empty there
-          ...(outsideMax ? { max: outsideMax, min: 0 } : {}),
+          // The widest of the ranges that apply, so that none of them is cut short (the target line
+          // must stay on the axis next to the labels and totals after the bars)
+          ...(outsideMax || totalMax || targetMax
+            ? { max: Math.max(outsideMax ?? 0, totalMax ?? 0, targetMax ?? 0), min: 0 }
+            : {}),
           ...(valueTicks ? { tickAmount: valueTicks } : {}),
           labels: {
             rotate: horizontal ? 0 : -45,
@@ -290,8 +487,19 @@ const ApexChart: React.FC<Props> = ({
         yaxis: horizontal
           ? {
               labels: {
-                maxWidth: 220,
-                formatter: (value: any) => shorten(String(value)),
+                // Room for a full wrapped line
+                maxWidth: wrapAxisLabels ? WRAPPED_MAX_LABEL_WIDTH : 220,
+                formatter: (value: any) => {
+                  if (!wrapAxisLabels) return shorten(String(value));
+                  const lines = wrapLabel(String(value), axisLabelLineLength);
+                  return (lines.length > 1 ? lines : String(value)) as any;
+                },
+                ...(labelColumnWidth
+                  ? {
+                      minWidth: labelColumnWidth,
+                      style: { fontSize: `${WRAPPED_LABEL_FONT_SIZE}px` },
+                    }
+                  : {}),
               },
             }
           : { ...countScale, labels: { formatter: (value: number) => axisValue(value) } },
@@ -307,7 +515,7 @@ const ApexChart: React.FC<Props> = ({
                 y: {
                   formatter: (value: number, opts: any) =>
                     tooltipFormatter
-                      ? tooltipFormatter(value, opts?.dataPointIndex)
+                      ? tooltipFormatter(value, opts?.dataPointIndex, opts?.seriesIndex)
                       : (valueFormatter as (value: number) => string)(value),
                 },
               }
@@ -315,6 +523,7 @@ const ApexChart: React.FC<Props> = ({
         },
         legend: {
           show: showLegend,
+          showForSingleSeries: showLegendForSingleSeries,
           position: 'bottom',
           ...(legendFormatter
             ? {

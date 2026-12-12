@@ -54,6 +54,8 @@ export type GapFigures = {
   received: number;
   committed: number;
   needed: number;
+  /** The funding of each action counted only up to its own need (bar + gap = support needed). */
+  withinNeed: { received: number; committed: number; needed: number };
   gap: number;
   overfunded: number;
   receivedAndCommittedPercent: number | null;

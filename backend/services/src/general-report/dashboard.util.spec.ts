@@ -221,6 +221,47 @@ describe("buildFinanceGaps", () => {
 		expect(total.receivedAndCommittedPercent).toBe(90);
 	});
 
+	it("within need: each action's funding up to its own need, so that it plus the gap is the support needed", () => {
+		// A needs 100 and has 150 (received 90, committed 60); B needs 100 and has nothing
+		const a = action("A1", { supportNeeded: 100, intl: totals(90, 60, 0) });
+		const b = action("A2", { supportNeeded: 100, intl: totals(0, 0, 0) });
+		expect(actionGap(a)).toMatchObject({
+			receivedWithinNeed: 90,
+			committedWithinNeed: 10,
+			neededWithinNeed: 0,
+			overfunded: 50,
+		});
+		const total = gapFigures([a, b]);
+		expect(total).toMatchObject({ supportNeeded: 200, gap: 100, overfunded: 50 });
+		expect(total.withinNeed).toEqual({ received: 90, committed: 10, needed: 0 });
+		const { received, committed, needed } = total.withinNeed;
+		expect(received + committed + needed + total.gap).toBe(total.supportNeeded);
+		// The existing figures are as before
+		expect(total).toMatchObject({ received: 90, committed: 60, needed: 0 });
+	});
+
+	it("within need: the pipeline fills what received and committed leave, and no more", () => {
+		const a = action("A1", { supportNeeded: 100, intl: totals(40, 30, 50) }); // 20 of the pipeline is over
+		expect(actionGap(a)).toMatchObject({
+			receivedWithinNeed: 40,
+			committedWithinNeed: 30,
+			neededWithinNeed: 30,
+			gap: 0,
+			overfunded: 20,
+		});
+	});
+
+	it("within need and the gap add up to the support needed to the cent, with cent amounts", () => {
+		const actions = [
+			action("A1", { supportNeeded: 100.1, intl: totals(33.33, 33.33, 33.33) }),
+			action("A2", { supportNeeded: 0.1, intl: totals(0.05, 0.02, 0) }),
+			action("A3", { supportNeeded: 10.07, intl: totals(0.01, 0, 0.02) }),
+		];
+		const total = gapFigures(actions);
+		const { received, committed, needed } = total.withinNeed;
+		expect(Math.round((received + committed + needed + total.gap) * 100)).toBe(Math.round(total.supportNeeded * 100));
+	});
+
 	it("support needed of 0: all funding is overfunded; no percentage", () => {
 		const gaps = gapFigures([action("A1", { supportNeeded: 0, intl: totals(5) })]);
 		expect(gaps).toMatchObject({ gap: 0, overfunded: 5, receivedAndCommittedPercent: null });

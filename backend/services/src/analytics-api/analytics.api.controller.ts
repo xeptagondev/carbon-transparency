@@ -28,6 +28,12 @@ export class AnalyticsController {
     return this.analyticsService.getProjectSummaryChart();
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Get('/activitySummary')
+  getActivitySummaryChart() {
+    return this.analyticsService.getActivitySummaryChart();
+  }
+
 	@UseGuards(JwtAuthGuard)
   @Get('/supportSummary')
   getSupportChart() {

@@ -89,13 +89,17 @@ export interface FinanceFlowsData {
 /**
  * Gap and overfunded amount are worked out for each action, then added up, so one action's
  * overfunding does not hide another's shortfall:
- * received + committed + needed + gap = supportNeeded + overfunded (the 100% of the bar).
+ * received + committed + needed + gap = supportNeeded + overfunded.
+ * `withinNeed` is the funding of each action counted only up to its own need (received first, then
+ * committed, then pipeline), added up: withinNeed.received + committed + needed + gap = supportNeeded.
+ * What is above an action's need is `overfunded`; it is not in `withinNeed`.
  */
 export interface GapFigures {
 	supportNeeded: number;
 	received: number;
 	committed: number;
 	needed: number;
+	withinNeed: { received: number; committed: number; needed: number };
 	gap: number;
 	overfunded: number;
 	/** (received + committed) as a % of support needed; null when no support is needed. */

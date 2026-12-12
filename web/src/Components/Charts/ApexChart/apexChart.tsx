@@ -33,9 +33,9 @@ interface Props {
   /** Formats the value axis; also the bar labels and tooltip unless they have their own formatter. */
   valueFormatter?: (value: number) => string;
   /** Text of a bar's label; an empty text hides it. */
-  labelFormatter?: (value: number, dataPointIndex: number) => string;
+  labelFormatter?: (value: number, dataPointIndex: number, seriesIndex: number) => string;
   /** Text of the tooltip line of a bar. */
-  tooltipFormatter?: (value: number, dataPointIndex: number) => string;
+  tooltipFormatter?: (value: number, dataPointIndex: number, seriesIndex: number) => string;
   /** Bar labels; on by default except on stacked charts. */
   showDataLabels?: boolean;
   /** Column charts: the label above the bar instead of inside it (for narrow or short bars). */
@@ -46,9 +46,15 @@ interface Props {
   showLegendForSingleSeries?: boolean;
   /** Stacked charts: write the total of each bar after the bar, with this formatter. */
   totalFormatter?: (value: number) => string;
+  /** Series (by position) drawn as a hatched block with a dashed border, for what is still missing. */
+  hatchedSeries?: number[];
+  /** Horizontal charts: a bold vertical line at a value of the value axis, with its label. */
+  targetLine?: { value: number; label: string; color?: string };
 }
 
 const SHORT_LABEL_LENGTH = 22;
+
+const DEFAULT_TARGET_COLOUR = '#9B1C1C';
 
 /** Number of intervals on the value axis of a horizontal amount chart. */
 const VALUE_TICKS = 5;
@@ -215,6 +221,8 @@ const ApexChart: React.FC<Props> = ({
   legendFormatter,
   showLegendForSingleSeries = false,
   totalFormatter,
+  hatchedSeries = [],
+  targetLine,
 }) => {
   const hasData = categories.length > 0 && series.some((s) => s.data.some((value) => value > 0));
 
@@ -287,6 +295,14 @@ const ApexChart: React.FC<Props> = ({
     totalFormatter && stacked && horizontal && tallestBar > 0
       ? niceAxisMax(tallestBar * 1.25, VALUE_TICKS)
       : undefined;
+  // A target line: the axis reaches past the line and the longest bar
+  const targetMax =
+    targetLine && horizontal && Math.max(tallestBar, targetLine.value) > 0
+      ? niceAxisMax(Math.max(tallestBar, targetLine.value) * 1.1, VALUE_TICKS)
+      : undefined;
+  const targetColour = targetLine?.color ?? DEFAULT_TARGET_COLOUR;
+  const isHatched = (seriesIndex: number) => hatchedSeries.includes(seriesIndex);
+  const seriesIndexes = Array.from(series.keys());
   const valueOf = (seriesIndex: number, dataPointIndex: number) =>
     series[seriesIndex]?.data[dataPointIndex] ?? 0;
 
@@ -329,6 +345,48 @@ const ApexChart: React.FC<Props> = ({
           },
         },
         colors,
+        // A hatched series: slanted lines in its colour and a dashed border of the same colour
+        ...(hatchedSeries.length > 0
+          ? {
+              fill: {
+                type: seriesIndexes.map((index) => (isHatched(index) ? 'pattern' : 'solid')),
+                pattern: { style: 'slantedLines', width: 6, height: 6, strokeWidth: 2 },
+              },
+              stroke: {
+                show: true,
+                width: seriesIndexes.map((index) => (isHatched(index) ? 1.5 : 0)),
+                dashArray: seriesIndexes.map((index) => (isHatched(index) ? 4 : 0)),
+                colors,
+              },
+            }
+          : {}),
+        // The target line, over the value axis of a horizontal chart
+        ...(targetLine
+          ? {
+              annotations: {
+                xaxis: [
+                  {
+                    x: targetLine.value,
+                    borderColor: targetColour,
+                    strokeDashArray: 0,
+                    borderWidth: 3,
+                    label: {
+                      text: targetLine.label,
+                      orientation: 'horizontal',
+                      textAnchor: 'middle',
+                      borderColor: targetColour,
+                      style: {
+                        color: '#ffffff',
+                        background: targetColour,
+                        fontSize: '11px',
+                        fontWeight: 600,
+                      },
+                    },
+                  },
+                ],
+              },
+            }
+          : {}),
         plotOptions: {
           bar: {
             horizontal,
@@ -363,6 +421,21 @@ const ApexChart: React.FC<Props> = ({
           enabled: showDataLabels ?? !stacked,
           // Dark text on stacked segments: the white default is hard to read on the pale colours
           ...(stacked ? { style: { colors: ['#3b3b3b'] } } : {}),
+          // On a pale pill (ApexCharts fills it with the style colour and draws the text in the
+          // foreColor), so that a label stays readable over a hatched block
+          ...(hatchedSeries.length > 0
+            ? {
+                style: { colors: ['#ffffff'] },
+                background: {
+                  enabled: true,
+                  foreColor: '#3b3b3b',
+                  opacity: 0.85,
+                  borderWidth: 0,
+                  borderRadius: 3,
+                  padding: 3,
+                },
+              }
+            : {}),
           // Outside the bar: above a column, after a horizontal bar
           ...(labelsOutside
             ? horizontal
@@ -374,7 +447,7 @@ const ApexChart: React.FC<Props> = ({
                 formatter: (value: number, opts: any) => {
                   const actual = valueOf(opts?.seriesIndex, opts?.dataPointIndex);
                   return labelFormatter
-                    ? labelFormatter(actual, opts.dataPointIndex)
+                    ? labelFormatter(actual, opts.dataPointIndex, opts.seriesIndex)
                     : valueFormatter
                     ? valueFormatter(actual)
                     : String(value);
@@ -387,7 +460,9 @@ const ApexChart: React.FC<Props> = ({
           categories,
           ...(horizontal ? countScale : {}),
           // The ranges below are for amount charts: countScale is empty there
-          ...(outsideMax || totalMax ? { max: outsideMax ?? totalMax, min: 0 } : {}),
+          ...(outsideMax || totalMax || targetMax
+            ? { max: outsideMax ?? totalMax ?? targetMax, min: 0 }
+            : {}),
           ...(valueTicks ? { tickAmount: valueTicks } : {}),
           labels: {
             rotate: horizontal ? 0 : -45,
@@ -433,7 +508,7 @@ const ApexChart: React.FC<Props> = ({
                 y: {
                   formatter: (value: number, opts: any) =>
                     tooltipFormatter
-                      ? tooltipFormatter(value, opts?.dataPointIndex)
+                      ? tooltipFormatter(value, opts?.dataPointIndex, opts?.seriesIndex)
                       : (valueFormatter as (value: number) => string)(value),
                 },
               }

@@ -185,11 +185,19 @@ export const actionGap = (action: ActionReportRow) => {
 	const supportNeeded = action.investmentNeeds.supportNeeded ?? 0;
 	const { received, committed, needed } = action.internationalSupportTotals;
 	const funded = received + committed + needed;
+	// The funding up to the need, filled in the order received, committed, pipeline, so that
+	// within-need funding + gap = support needed for the action.
+	const receivedWithinNeed = Math.min(received, supportNeeded);
+	const committedWithinNeed = Math.min(committed, supportNeeded - receivedWithinNeed);
+	const neededWithinNeed = Math.min(needed, supportNeeded - receivedWithinNeed - committedWithinNeed);
 	return {
 		supportNeeded,
 		received,
 		committed,
 		needed,
+		receivedWithinNeed,
+		committedWithinNeed,
+		neededWithinNeed,
 		gap: Math.max(0, supportNeeded - funded),
 		overfunded: Math.max(0, funded - supportNeeded),
 	};
@@ -207,6 +215,11 @@ export const gapFigures = (actions: ActionReportRow[]): GapFigures => {
 		received,
 		committed,
 		needed: total("needed"),
+		withinNeed: {
+			received: total("receivedWithinNeed"),
+			committed: total("committedWithinNeed"),
+			needed: total("neededWithinNeed"),
+		},
 		gap: total("gap"),
 		overfunded: total("overfunded"),
 		receivedAndCommittedPercent: percentOf(received + committed, supportNeeded),

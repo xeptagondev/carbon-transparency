@@ -18,6 +18,8 @@ interface Props {
   fullLabels?: string[];
   /** Horizontal charts: smaller category labels, shown in full and wrapped when long. */
   wrapAxisLabels?: boolean;
+  /** With wrapAxisLabels: least width of the label column, in pixels (the default fits the labels). */
+  axisLabelMinWidth?: number;
   /** Wrap a long tooltip title onto several lines instead of running past the card. */
   wrapTooltip?: boolean;
   /** Stack every bar to 100% (the axis then shows percentages). */
@@ -202,6 +204,7 @@ const ApexChart: React.FC<Props> = ({
   showLegend = true,
   fullLabels,
   wrapAxisLabels = false,
+  axisLabelMinWidth = 80,
   wrapTooltip = false,
   stackType,
   valueFormatter,
@@ -353,7 +356,10 @@ const ApexChart: React.FC<Props> = ({
                   wrapAxisLabels ? wrapLabel(String(value)) : shorten(String(value)),
                 // The width is measured from the longest label only, so keep room for a full line
                 ...(wrapAxisLabels
-                  ? { minWidth: 80, style: { fontSize: `${WRAPPED_LABEL_FONT_SIZE}px` } }
+                  ? {
+                      minWidth: axisLabelMinWidth,
+                      style: { fontSize: `${WRAPPED_LABEL_FONT_SIZE}px` },
+                    }
                   : {}),
               },
             }

@@ -466,6 +466,7 @@ const ClimateActionTab = () => {
                     horizontal
                     stacked
                     wrapAxisLabels
+                    axisLabelMinWidth={150}
                     height={Math.max(320, kpiData.bySector.length * 50 + 80)}
                     categories={kpiData.bySector.map((entry) => sectorLabel(entry.sector))}
                     fullLabels={kpiData.bySector.map((entry) => sectorLabel(entry.sector))}

@@ -16,6 +16,8 @@ interface Props {
   showLegend?: boolean;
   /** Full labels for the tooltip when the axis labels are shortened. */
   fullLabels?: string[];
+  /** Horizontal charts: smaller category labels, shown in full and wrapped when long. */
+  wrapAxisLabels?: boolean;
   /** Wrap a long tooltip title onto several lines instead of running past the card. */
   wrapTooltip?: boolean;
   /** Stack every bar to 100% (the axis then shows percentages). */
@@ -55,6 +57,54 @@ const COMPACT_NUMBER = new Intl.NumberFormat('en-US', {
 
 const shorten = (label: string) =>
   label.length > SHORT_LABEL_LENGTH ? `${label.slice(0, SHORT_LABEL_LENGTH)}...` : label;
+
+/** Longest line of a wrapped category label (a longer single word keeps its own line). */
+const WRAPPED_LINE_LENGTH = 56;
+const WRAPPED_LABEL_FONT_SIZE = 10;
+/** Most lines of a wrapped label; the rest is cut with "…" (the full text is in the hover title). */
+const WRAPPED_MAX_LINES = 3;
+
+/** Splits a label between its words; ApexCharts draws each entry on its own line. */
+const wrapLabel = (label: string): string | string[] => {
+  const lines: string[] = [];
+  label.split(' ').forEach((word) => {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && `${last} ${word}`.length <= WRAPPED_LINE_LENGTH) {
+      lines[lines.length - 1] = `${last} ${word}`;
+    } else {
+      lines.push(word);
+    }
+  });
+  if (lines.length > WRAPPED_MAX_LINES) {
+    const shown = lines.slice(0, WRAPPED_MAX_LINES);
+    const last = shown[WRAPPED_MAX_LINES - 1];
+    shown[WRAPPED_MAX_LINES - 1] = `${last.slice(0, WRAPPED_LINE_LENGTH - 1)}…`;
+    return shown;
+  }
+  return lines.length > 1 ? lines : label;
+};
+
+/** Distance between the lines of a wrapped label, as a multiple of its font size. */
+const LINE_SPACING = 1.3;
+
+/**
+ * Centres wrapped labels on their bar. ApexCharts moves such a label up by half a font size per
+ * line, which is more than its lines need, so it ends up above the centre; this moves it back down.
+ */
+const centreWrappedLabels = (chartContext: any, fullLabels: string[]) => {
+  const root: HTMLElement | undefined = chartContext?.el;
+  if (!root) return;
+  root.querySelectorAll('.apexcharts-yaxis-label').forEach((label, index) => {
+    // The hover title of a cut label must still hold its full text (the labels run in category order)
+    const title = label.querySelector('title');
+    if (title && fullLabels[index] !== undefined) title.textContent = fullLabels[index];
+    const lines = label.querySelectorAll('tspan').length;
+    if (lines < 2) return;
+    const movedUp = (lines * WRAPPED_LABEL_FONT_SIZE) / 2;
+    const needed = ((lines - 1) * WRAPPED_LABEL_FONT_SIZE * LINE_SPACING) / 2;
+    label.setAttribute('transform', `translate(0 ${movedUp - needed})`);
+  });
+};
 
 /** Most intervals on the count axis (each one gets a whole-number label). */
 const MAX_COUNT_TICKS = 5;
@@ -151,6 +201,7 @@ const ApexChart: React.FC<Props> = ({
   distributed = false,
   showLegend = true,
   fullLabels,
+  wrapAxisLabels = false,
   wrapTooltip = false,
   stackType,
   valueFormatter,
@@ -224,10 +275,16 @@ const ApexChart: React.FC<Props> = ({
             mounted: (chartContext: any) => {
               addAxisLabelTitles(chartContext, fullLabels ?? categories);
               if (labelsOutside && horizontal) placeLabelsInsideLongBars(chartContext);
+              if (wrapAxisLabels && horizontal) {
+                centreWrappedLabels(chartContext, fullLabels ?? categories);
+              }
             },
             updated: (chartContext: any) => {
               addAxisLabelTitles(chartContext, fullLabels ?? categories);
               if (labelsOutside && horizontal) placeLabelsInsideLongBars(chartContext);
+              if (wrapAxisLabels && horizontal) {
+                centreWrappedLabels(chartContext, fullLabels ?? categories);
+              }
             },
           },
         },
@@ -290,8 +347,14 @@ const ApexChart: React.FC<Props> = ({
         yaxis: horizontal
           ? {
               labels: {
-                maxWidth: 220,
-                formatter: (value: any) => shorten(String(value)),
+                // Room for a full wrapped line (about 6px a character)
+                maxWidth: wrapAxisLabels ? 440 : 220,
+                formatter: (value: any) =>
+                  wrapAxisLabels ? wrapLabel(String(value)) : shorten(String(value)),
+                // The width is measured from the longest label only, so keep room for a full line
+                ...(wrapAxisLabels
+                  ? { minWidth: 80, style: { fontSize: `${WRAPPED_LABEL_FONT_SIZE}px` } }
+                  : {}),
               },
             }
           : { ...countScale, labels: { formatter: (value: number) => axisValue(value) } },

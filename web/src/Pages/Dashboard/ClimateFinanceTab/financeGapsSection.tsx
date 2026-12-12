@@ -3,33 +3,17 @@ import { Col, Row, Statistic } from 'antd';
 import { useTranslation } from 'react-i18next';
 import ApexChart from '../../../Components/Charts/ApexChart/apexChart';
 import LayoutTable from '../../../Components/common/Table/layout.table';
-import {
-  FinanceGapsData,
-  GapFigures,
-} from '../../../Definitions/climateFinanceDashboard.definitions';
+import { FinanceGapsData } from '../../../Definitions/climateFinanceDashboard.definitions';
 import { climateFinanceColors } from '../../../Definitions/dashboard.definitions';
-import { formatAmount, formatChartAmount, formatPercent } from '../../../Utils/financeFormat';
-import {
-  FinanceCard,
-  gapSeries,
-  OnInfo,
-  sectorLabel,
-  shareFormatters,
-} from './financeChartHelpers';
+import { formatChartAmount, formatPercent } from '../../../Utils/financeFormat';
+import { bulletChartFigures } from '../../../Utils/financeGap';
+import { FinanceCard, OnInfo, sectorLabel } from './financeChartHelpers';
 
 interface Props {
   data: FinanceGapsData;
   currency: string;
   onInfo: OnInfo;
 }
-
-/** A bar of every category with something to show (support needed or funding). */
-const hasFigures = (row: GapFigures) =>
-  row.supportNeeded > 0 ||
-  row.received > 0 ||
-  row.committed > 0 ||
-  row.needed > 0 ||
-  row.overfunded > 0;
 
 const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
   const { t } = useTranslation(['dashboard', 'common', 'actionList', 'columnHeader']);
@@ -38,10 +22,13 @@ const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
 
+  // The bar counts the funding of each action only up to its own need, so its amounts can be lower
+  // than the received, committed and needed totals elsewhere: the names say so
+  const withinNeed = (name: string) => t('dashboard:gapsWithinNeed', { name });
   const names = {
-    received: t('dashboard:seriesReceived'),
-    committed: t('dashboard:seriesCommitted'),
-    needed: t('dashboard:seriesPipeline'),
+    received: withinNeed(t('dashboard:seriesReceived')),
+    committed: withinNeed(t('dashboard:seriesCommitted')),
+    needed: withinNeed(t('dashboard:seriesAmountNeeded')),
     gap: t('dashboard:seriesGap'),
   };
 
@@ -59,32 +46,36 @@ const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
     </>
   );
 
-  /** A 100% stacked chart with one bar for each row. */
-  const renderGapBars = (id: string, categories: string[], rows: GapFigures[], height: number) => {
-    const { series, colors } = gapSeries(rows, names);
-    return (
-      <ApexChart
-        id={id}
-        horizontal
-        stacked
-        stackType="100%"
-        showDataLabels
-        height={height}
-        categories={categories}
-        fullLabels={categories}
-        series={series}
-        colors={colors}
-        noDataText={noData}
-        {...shareFormatters(series, currency)}
-      />
-    );
-  };
+  // 1. The bullet chart: a bar of received, committed and pipeline against a line at the support
+  // needed. The gap is the space between the end of the bar and the line.
+  const bullet = bulletChartFigures(data.total);
+  const gapSeriesIndex = 3;
+  const bulletSeries = [
+    { name: names.received, data: [bullet.received] },
+    { name: names.committed, data: [bullet.committed] },
+    { name: names.needed, data: [bullet.pipeline] },
+    { name: names.gap, data: [bullet.gap] },
+  ];
+  // Whole amounts with the currency (the cents of formatAmount are noise on these totals)
+  const amountText = (value: number) => `${formatChartAmount(value)} ${currency}`;
+  const gapText = (value: number) => `${amountText(value)} (${formatPercent(bullet.gapPercent)})`;
+  // On the bar: the gap with its share, the other segments as short amounts (the currency is in
+  // the title). The tooltip and the legend have the amounts with the currency.
+  const segmentLabel = (value: number, seriesIndex: number) =>
+    seriesIndex === gapSeriesIndex
+      ? `${names.gap}: ${formatChartAmount(value)} (${formatPercent(bullet.gapPercent)})`
+      : formatChartAmount(value);
+  const segmentTooltip = (value: number, seriesIndex: number) =>
+    seriesIndex === gapSeriesIndex ? gapText(value) : amountText(value);
+  // The hover also says what the bar leaves out: funding above the need of some actions
+  const hoverText = (value: number, seriesIndex: number) =>
+    bullet.aboveNeed > 0
+      ? `${segmentTooltip(value, seriesIndex)}<br/>${t('dashboard:gapsAboveNeed', {
+          amount: amountText(bullet.aboveNeed),
+        })}`
+      : segmentTooltip(value, seriesIndex);
 
-  const typeRows = data.byType.filter(hasFigures);
-  const sectorRows = data.bySector.filter(hasFigures);
-  const barsHeight = (count: number) => Math.max(240, count * 52 + 110);
-
-  // 4. Actions without international support received, committed or needed
+  // 2. Actions without international support received, committed or needed
   const without = data.withoutInternationalSupport;
   const cards = [
     { key: 'noReceived', title: t('dashboard:gapsNoReceivedTitle'), ...without.noReceived },
@@ -127,9 +118,6 @@ const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
     noNeeded: yesNo(action.noNeeded),
   }));
 
-  // 5. Gap by sector, largest first
-  const ranked = [...data.bySector].filter(hasFigures).sort((a, b) => b.gap - a.gap);
-
   return (
     <Row gutter={30}>
       <Col span={24}>
@@ -139,42 +127,45 @@ const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
           onInfo={onInfo}
           note={note}
         >
-          {renderGapBars(
-            'climate_finance_gaps_total',
-            [t('dashboard:gapsTotalCategory')],
-            [data.total],
-            240
-          )}
-        </FinanceCard>
-      </Col>
-      <Col span={24}>
-        <FinanceCard
-          title={t('dashboard:gapsByTypeTitle', { currency })}
-          description={t('dashboard:gapsByTypeDescription')}
-          onInfo={onInfo}
-          note={note}
-        >
-          {renderGapBars(
-            'climate_finance_gaps_by_type',
-            typeRows.map((row) => row.type),
-            typeRows,
-            barsHeight(typeRows.length)
-          )}
-        </FinanceCard>
-      </Col>
-      <Col span={24}>
-        <FinanceCard
-          title={t('dashboard:gapsBySectorTitle', { currency })}
-          description={t('dashboard:gapsBySectorDescription')}
-          onInfo={onInfo}
-          note={note}
-        >
-          {renderGapBars(
-            'climate_finance_gaps_by_sector',
-            sectorRows.map((row) => sectorLabel(t, row.sector)),
-            sectorRows,
-            barsHeight(sectorRows.length)
-          )}
+          <ApexChart
+            id="climate_finance_gaps_total"
+            horizontal
+            stacked
+            showDataLabels
+            wrapAxisLabels
+            height={260}
+            categories={[t('dashboard:gapsTotalCategory')]}
+            series={bulletSeries}
+            colors={[
+              climateFinanceColors.received,
+              climateFinanceColors.committed,
+              climateFinanceColors.needed,
+              climateFinanceColors.gap,
+            ]}
+            hatchedSeries={[gapSeriesIndex]}
+            targetLine={
+              bullet.target > 0
+                ? {
+                    value: bullet.target,
+                    label: t('dashboard:gapsTargetLabel', {
+                      amount: amountText(bullet.target),
+                    }),
+                    color: climateFinanceColors.target,
+                  }
+                : undefined
+            }
+            noDataText={noData}
+            valueFormatter={formatChartAmount}
+            labelFormatter={(...[value, , seriesIndex]: [number, number, number]) =>
+              value > 0 ? segmentLabel(value, seriesIndex) : ''
+            }
+            tooltipFormatter={(...[value, , seriesIndex]: [number, number, number]) =>
+              hoverText(value, seriesIndex)
+            }
+            legendFormatter={(name, seriesIndex) =>
+              `${name}: ${segmentTooltip(bulletSeries[seriesIndex].data[0], seriesIndex)}`
+            }
+          />
         </FinanceCard>
       </Col>
 
@@ -216,44 +207,6 @@ const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
               setPageSize(pagination.pageSize);
             }}
             emptyMessage={t('dashboard:noActionsAvailable')}
-          />
-        </FinanceCard>
-      </Col>
-
-      <Col span={24}>
-        <FinanceCard
-          title={t('dashboard:gapsRankTitle', { currency })}
-          description={t('dashboard:gapsRankDescription')}
-          onInfo={onInfo}
-          note={
-            <>
-              <div>{t('dashboard:gapsRankNote')}</div>
-              {note}
-            </>
-          }
-        >
-          <ApexChart
-            id="climate_finance_gaps_rank"
-            horizontal
-            height={barsHeight(ranked.length)}
-            categories={ranked.map((row) => sectorLabel(t, row.sector))}
-            fullLabels={ranked.map((row) => sectorLabel(t, row.sector))}
-            series={[{ name: t('dashboard:seriesGap'), data: ranked.map((row) => row.gap) }]}
-            colors={[climateFinanceColors.gapRank]}
-            showLegend={false}
-            labelsOutside
-            noDataText={noData}
-            valueFormatter={formatChartAmount}
-            labelFormatter={(value, index) =>
-              `${formatChartAmount(value)} (${formatPercent(
-                ranked[index]?.receivedAndCommittedPercent
-              )})`
-            }
-            tooltipFormatter={(value, index) =>
-              `${formatAmount(value, currency)} (${t('dashboard:gapsRankLabel', {
-                percent: formatPercent(ranked[index]?.receivedAndCommittedPercent),
-              })})`
-            }
           />
         </FinanceCard>
       </Col>

@@ -1,11 +1,7 @@
 import { Col, Row } from 'antd';
 import { InfoCircleOutlined } from '@ant-design/icons';
 import { ApexSeries, NOT_ENTERED } from '../../../Definitions/climateActionDashboard.definitions';
-import { GapFigures } from '../../../Definitions/climateFinanceDashboard.definitions';
-import {
-  chartColorMappings,
-  climateFinanceColors,
-} from '../../../Definitions/dashboard.definitions';
+import { chartColorMappings } from '../../../Definitions/dashboard.definitions';
 import { ActionType } from '../../../Enums/action.enum';
 import { Sector } from '../../../Enums/sector.enum';
 import {
@@ -103,33 +99,4 @@ export const shareFormatters = (
     tooltipFormatter: (value: number, dataPointIndex: number) =>
       `${formatAmount(value, currency)} (${formatPercent(shareOf(value, dataPointIndex))})`,
   };
-};
-
-/**
- * The segments of a gap bar: received, committed, pipeline and gap. Per action they add up to the
- * support needed plus any amount above the need (that amount stays inside received, committed and
- * pipeline), and the bar is that whole sum, so it adds up to 100% without a segment of its own.
- */
-export const gapSeries = (
-  rows: GapFigures[],
-  names: {
-    received: string;
-    committed: string;
-    needed: string;
-    gap: string;
-  }
-): { series: ApexSeries[]; colors: string[] } => {
-  const series: ApexSeries[] = [
-    { name: names.received, data: rows.map((row) => row.received) },
-    { name: names.committed, data: rows.map((row) => row.committed) },
-    { name: names.needed, data: rows.map((row) => row.needed) },
-    { name: names.gap, data: rows.map((row) => row.gap) },
-  ];
-  const colors = [
-    climateFinanceColors.received,
-    climateFinanceColors.committed,
-    climateFinanceColors.needed,
-    climateFinanceColors.gap,
-  ];
-  return { series, colors };
 };

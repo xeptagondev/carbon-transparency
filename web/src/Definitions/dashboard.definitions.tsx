@@ -77,5 +77,5 @@ export const climateFinanceColors = {
   gap: '#FF8183',
   aboveNeed: '#B7A4FE',
   pipeline: '#0468B1',
-  gapRank: '#FF8183',
+  target: '#9B1C1C',
 };

@@ -151,6 +151,15 @@
     }
 }
 
+// Climate action tab: the cards do not wrap text by default, so a long action title kept the table
+// on one line and made it scroll sideways. Table cells here wrap instead.
+.dashboard-page.climate-action-tab {
+    .ant-table-cell {
+        white-space: normal;
+        word-break: break-word;
+    }
+}
+
 // Climate finance tab (TRAN-288)
 
 .dashboard-page.climate-finance-tab {

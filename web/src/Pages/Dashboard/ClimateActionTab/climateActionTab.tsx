@@ -171,12 +171,13 @@ const ClimateActionTab = () => {
     sector: sectorLabel(action.sector),
   }));
 
+  // All text of this table, headers included, is left-aligned
   const columns = [
-    { title: t('actionList:actionId'), dataIndex: 'actionId', key: 'actionId', width: 100 },
-    { title: t('actionList:titleOfAction'), dataIndex: 'title', key: 'title', width: 200 },
-    { title: t('columnHeader:type'), dataIndex: 'type', key: 'type', width: 120 },
+    { title: t('actionList:actionId'), dataIndex: 'actionId', key: 'actionId', width: 60 },
+    { title: t('actionList:titleOfAction'), dataIndex: 'title', key: 'title', width: 270 },
+    { title: t('columnHeader:type'), dataIndex: 'type', key: 'type', width: 90 },
     { title: t('columnHeader:sectorAffected'), dataIndex: 'sector', key: 'sector', width: 120 },
-  ];
+  ].map((column) => ({ ...column, align: 'left' as const }));
 
   const handleTableChange = (pagination: any) => {
     setCurrentPage(pagination.current);
@@ -299,42 +300,51 @@ const ClimateActionTab = () => {
             </Col>
 
             {/* 2. By sector, stacked by status: actions by Action status, activities by Activity status */}
-            <Col xs={24} xl={12}>
+            <Col span={24}>
               {renderCard(
                 t('dashboard:actionsBySectorChartTitle'),
                 t('dashboard:actionsBySectorChartDescription'),
                 <ApexChart
                   id="climate_action_actions_by_sector"
+                  horizontal
+                  stacked
+                  wrapAxisLabels
+                  height={Math.max(320, sectorCategories.length * 40 + 80)}
                   categories={sectorCategories}
                   series={actionsByStatus.series}
                   colors={actionsByStatus.colors}
-                  stacked
                   noDataText={noData}
                 />
               )}
             </Col>
-            <Col xs={24} xl={12}>
+            <Col span={24}>
               {renderCard(
                 t('dashboard:activitiesBySectorChartTitle'),
                 t('dashboard:activitiesBySectorChartDescription'),
                 <ApexChart
                   id="climate_action_activities_by_sector"
+                  horizontal
+                  stacked
+                  wrapAxisLabels
+                  height={Math.max(320, sectorCategories.length * 40 + 80)}
                   categories={sectorCategories}
                   series={activitiesByStatus.series}
                   colors={activitiesByStatus.colors}
-                  stacked
                   noDataText={noData}
                 />
               )}
             </Col>
 
             {/* 3. By type of support */}
-            <Col xs={24} xl={12}>
+            <Col span={24}>
               {renderCard(
                 t('dashboard:byTypeChartTitle'),
                 t('dashboard:byTypeChartDescription'),
                 <ApexChart
                   id="climate_action_by_type"
+                  horizontal
+                  wrapAxisLabels
+                  height={Math.max(320, data.byType.length * 70 + 80)}
                   categories={data.byType.map((entry) => typeLabel(entry.type))}
                   series={[
                     { name: actionsLabel, data: data.byType.map((entry) => entry.actions) },
@@ -347,12 +357,15 @@ const ClimateActionTab = () => {
             </Col>
 
             {/* 7. Activities by means of implementation */}
-            <Col xs={24} xl={12}>
+            <Col span={24}>
               {renderCard(
                 t('dashboard:meansChartTitle'),
                 t('dashboard:meansChartDescription'),
                 <ApexChart
                   id="climate_action_means"
+                  horizontal
+                  wrapAxisLabels
+                  height={Math.max(320, data.activitiesByMeansOfImplementation.length * 40 + 80)}
                   categories={data.activitiesByMeansOfImplementation.map((entry) =>
                     meansLabel(entry.meansOfImplementation)
                   )}
@@ -377,8 +390,9 @@ const ClimateActionTab = () => {
                 <ApexChart
                   id="climate_action_top_actions"
                   horizontal
+                  wrapAxisLabels
                   wrapTooltip
-                  height={Math.max(320, data.topActionsByActivities.length * 40 + 60)}
+                  height={Math.max(320, data.topActionsByActivities.length * 60 + 60)}
                   categories={data.topActionsByActivities.map((entry) => entry.title)}
                   fullLabels={data.topActionsByActivities.map((entry) => entry.title)}
                   series={[
@@ -442,25 +456,7 @@ const ClimateActionTab = () => {
                 )}
               </Col>
 
-              {/* 2. By type of KPI */}
-              <Col xs={24} xl={12}>
-                {renderCard(
-                  t('dashboard:kpiByTypeTitle'),
-                  t('dashboard:kpiByTypeDescription'),
-                  <ApexChart
-                    id="climate_action_kpi_by_type"
-                    categories={kpiData.byKpiType.map((entry) =>
-                      t(`formHeader:kpiType${entry.kpiType}`)
-                    )}
-                    series={progressSeries(kpiData.byKpiType)}
-                    colors={kpiProgressColors}
-                    stacked
-                    noDataText={noData}
-                  />
-                )}
-              </Col>
-
-              {/* 3. By sector */}
+              {/* 2. By sector */}
               <Col span={24}>
                 {renderCard(
                   t('dashboard:kpiBySectorTitle'),
@@ -469,6 +465,8 @@ const ClimateActionTab = () => {
                     id="climate_action_kpi_by_sector"
                     horizontal
                     stacked
+                    wrapAxisLabels
+                    axisLabelMinWidth={150}
                     height={Math.max(320, kpiData.bySector.length * 50 + 80)}
                     categories={kpiData.bySector.map((entry) => sectorLabel(entry.sector))}
                     fullLabels={kpiData.bySector.map((entry) => sectorLabel(entry.sector))}

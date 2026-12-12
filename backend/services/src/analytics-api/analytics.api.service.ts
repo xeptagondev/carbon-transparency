@@ -90,6 +90,39 @@ export class AnalyticsService {
 		}
 	}
 
+	async getActivitySummaryChart(): Promise<DataCountResponseDto> {
+		try {
+			const queryBuilder = this.activityRepo.createQueryBuilder('activity')
+				.select('sector, COUNT("activityId") as count, MAX(activity.updatedTime) as "latestTime"')
+				.where('sector IS NOT NULL')
+				.groupBy('sector')
+				.orderBy('MAX(activity.updatedTime)', 'DESC');
+
+			const result = await queryBuilder.getRawMany();
+
+			// Extract sectors and counts into separate arrays
+			const sectors = result.map(row => row.sector);
+			const counts = result.map(row => row.count);
+
+			// Get the latest time from the first row if result is not empty
+			const latestTime = result.length ? new Date(result[0].latestTime) : null;
+
+			// Convert latestTime to epoch if it's not null
+			const latestEpoch = latestTime ? Math.floor(latestTime.getTime() / 1000) : 0;
+
+			return new DataCountResponseDto({ sectors, counts }, latestEpoch);
+		} catch (err) {
+			console.log(err);
+			throw new HttpException(
+				this.helperService.formatReqMessagesString(
+					"common.unableToGetStats",
+					[]
+				),
+				HttpStatus.INTERNAL_SERVER_ERROR
+			);
+		}
+	}
+
 	async getActivitiesSupported() {
 		try {
 			const results = await this.activityRepo.createQueryBuilder('activity')

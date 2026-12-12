@@ -1,6 +1,9 @@
 {
     "actionChartTitle": "Action climatique",
     "actionChartDescription": "Description de l'action climatique",
+    "overviewActionChartTitle": "Nombre d'actions par secteur",
+    "overviewActivityChartTitle": "Nombre d'activités par secteur",
+    "overviewActivityChartDescription": "Le nombre d'activités dans chaque secteur.",
     "projectChartTitle": "Projets",
     "projectChartDescription": "Description des projets climatiques",
     "supportChartTitle": "Activités soutenues",
@@ -38,7 +41,7 @@
     "byTypeChartDescription": "Le nombre d'actions et le nombre d'activités pour chaque type de soutien. Une activité prend le type de son action ; les activités sans action sont affichées séparément.",
     "meansChartTitle": "Activités par moyen de mise en œuvre",
     "meansChartDescription": "Le nombre d'activités pour chaque moyen de mise en œuvre auquel elles contribuent.",
-    "topActionsChartTitle": "Les 10 actions avec le plus d'activités",
+    "topActionsChartTitle": "Les 10 Actions avec le plus d'Activités",
     "topActionsChartDescription": "Les dix actions comptant le plus d'activités, de la plus grande à la plus petite. Les activités liées directement ou par des programmes et des projets sont comptées.",
     "noChildrenTableTitle": "Actions sans programmes, projets ni activités",
     "noChildrenTableDescription": "Les actions auxquelles aucun programme, aucun projet et aucune activité n'est lié.",

@@ -86,14 +86,15 @@ Change by environment variable `FILE_SERVICE`. Supported types are `LOCAL` (defa
 
 #### Email Service
 
-Implemented 2 options for sending email.
+Implemented 3 options for sending email.
 
 1. SMTP, using nodemailer against an SMTP relay such as AWS SES.
 2. Microsoft Graph, using application (app-only) permissions.
+3. SMTP with OAuth2, using nodemailer against Microsoft 365 SMTP with an app-only token instead of a password.
 
 Can add more options by implementing [email handler interface](./backend/services/src/email/email.interface.ts)
 
-Change by environment variable `EMAIL_SERVICE`. Supported types are `SMTP` (default) and `GRAPH`. The value is case insensitive. An unrecognised value stops the service starting rather than falling back to another transport, so a typo cannot send over credentials you believed you had replaced.
+Change by environment variable `EMAIL_SERVICE`. Supported types are `SMTP` (default), `GRAPH` and `SMTP_OAUTH`. The value is case insensitive. An unrecognised value stops the service starting rather than falling back to another transport, so a typo cannot send over credentials you believed you had replaced.
 
 `SMTP` reads `SMTP_ENDPOINT`, `SMTP_USERNAME` and `SMTP_PASSWORD`.
 
@@ -117,7 +118,33 @@ Optional Graph settings, shown with their defaults:
 | `EMAIL_SERVICE_GRAPH_LOGIN_HOST` | `https://login.microsoftonline.com` | Token authority host |
 | `EMAIL_SERVICE_GRAPH_API_HOST` | `https://graph.microsoft.com` | Graph API host |
 
-Both transports honour `IS_EMAIL_DISABLED` and `DISABLE_LOW_PRIORITY_EMAIL`.
+##### SMTP with OAuth2 (`SMTP_OAUTH`)
+
+`SMTP_OAUTH` is the choice when a Microsoft 365 tenant must keep real SMTP semantics but cannot use a password, because Microsoft has disabled SMTP basic auth. It talks SMTP on port 587 with STARTTLS (TLS 1.2 minimum) and authenticates with an Azure AD app-only token as `XOAUTH2`. Unlike `GRAPH`, which is an HTTP API, this stays on the SMTP path, so attachments are fetched by URL by nodemailer exactly as under `SMTP`.
+
+It reads the three credentials below and ignores the `SMTP_*` ones. They are required while this backend is selected; the service validates them at startup and refuses to boot if any is missing or malformed, including when email is disabled. Each falls back to its `EMAIL_SERVICE_GRAPH_*` equivalent, since one app registration normally serves both Microsoft backends.
+
+* `EMAIL_SERVICE_SMTP_OAUTH_TENANT_ID` (falls back to `EMAIL_SERVICE_GRAPH_TENANT_ID`)
+* `EMAIL_SERVICE_SMTP_OAUTH_CLIENT_ID` (falls back to `EMAIL_SERVICE_GRAPH_CLIENT_ID`)
+* `EMAIL_SERVICE_SMTP_OAUTH_CLIENT_SECRET` (falls back to `EMAIL_SERVICE_GRAPH_CLIENT_SECRET`)
+
+`SOURCE_EMAIL` is both the SMTP login and the From address here, so it must be a real licensed mailbox, not just a header. Two tenant-side settings differ from Graph and are the usual cause of a `535 5.7.3 Authentication unsuccessful`:
+
+* The Azure app registration needs the **application** `SMTP.SendAsApp` permission with admin consent granted — not Graph's `Mail.Send`. The token is requested for the `https://outlook.office365.com/.default` scope.
+* SMTP AUTH must be enabled both tenant-wide and on the individual mailbox; it is off by default on new tenants. As with Graph, scope the app to the one mailbox with an [ApplicationAccessPolicy](https://learn.microsoft.com/en-us/graph/auth-limit-mailbox-access).
+
+A rejected token is retried exactly once with a freshly acquired, uncached token before the send fails.
+
+Optional SMTP OAuth settings, shown with their defaults:
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `EMAIL_SERVICE_SMTP_OAUTH_HOST` | `smtp.office365.com` | SMTP host |
+| `EMAIL_SERVICE_SMTP_OAUTH_PORT` | `587` | SMTP port; STARTTLS is required |
+| `EMAIL_SERVICE_SMTP_OAUTH_REQUEST_TIMEOUT_MS` | `20000` | Connection, greeting and socket timeout |
+| `EMAIL_SERVICE_SMTP_OAUTH_LOGIN_HOST` | `https://login.microsoftonline.com` | Token authority host |
+
+All three transports honour `IS_EMAIL_DISABLED` and `DISABLE_LOW_PRIORITY_EMAIL`.
 
 <a name="structure"></a>
 
@@ -149,9 +176,10 @@ Both transports honour `IS_EMAIL_DISABLED` and `DISABLE_LOW_PRIORITY_EMAIL`.
   * Add / update following environment variables to enable email functionality.
     * `IS_EMAIL_DISABLED`=false
     * `SOURCE_EMAIL` (Sender email address)
-    * `EMAIL_SERVICE`=`SMTP` (default) or `GRAPH` — see [Email Service](#email-service)
+    * `EMAIL_SERVICE`=`SMTP` (default), `GRAPH` or `SMTP_OAUTH` — see [Email Service](#email-service)
     * For `SMTP`: `SMTP_ENDPOINT`, `SMTP_USERNAME`, `SMTP_PASSWORD`
     * For `GRAPH`: `EMAIL_SERVICE_GRAPH_TENANT_ID`, `EMAIL_SERVICE_GRAPH_CLIENT_ID`, `EMAIL_SERVICE_GRAPH_CLIENT_SECRET`
+    * For `SMTP_OAUTH`: `EMAIL_SERVICE_SMTP_OAUTH_TENANT_ID`, `EMAIL_SERVICE_SMTP_OAUTH_CLIENT_ID`, `EMAIL_SERVICE_SMTP_OAUTH_CLIENT_SECRET`
   * Note the compose files set `IS_EMAIL_DISABLED` in the service's `environment:` block, which overrides any value in an env file. Change it there, not in `.env`.
   * Use `DB_PASSWORD` env variable to change PostgreSQL database password
   * Configure system root account email by updating environment variable `ROOT EMAIL`. If the email service is enabled, on the first docker start, this email address will receive a new email with the root user password.

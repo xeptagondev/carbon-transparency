@@ -73,7 +73,7 @@
     "needsByTypeDescription": "Les trois montants en trois barres, chacune répartie par type de soutien. Survolez un segment pour voir son montant et sa part de la barre.",
     "flowsOverviewTitle": "Soutien international reçu, engagé et nécessaire (pipeline)",
     "flowsOverviewDescription": "Les montants internationaux reçus, engagés et nécessaires, chacun en montant et en part des trois réunis. Les montants sont dans la devise choisie ci-dessus.",
-    "flowsPipelineTitle": "Soutien international reçu, engagé et nécessaire (pipeline)",
+    "flowsPipelineTitle": "Soutien nécessaire par statut du pipeline (international et national)",
     "flowsPipelineDescription": "Le montant nécessaire pour chaque statut du pipeline (international et national ensemble), en montant et en part du total nécessaire. Survolez une part pour voir les parts internationale et nationale.",
     "flowsChannelTitle": "Soutien reçu et engagé par canal de soutien ({{currency}})",
     "flowsChannelDescription": "Le soutien international reçu plus engagé, pour chaque canal de soutien.",

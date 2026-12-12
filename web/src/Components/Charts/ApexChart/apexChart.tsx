@@ -82,8 +82,11 @@ const WRAPPED_MAX_LABEL_WIDTH = 440;
 const LINE_SPACING = 1.3;
 /** Space above and below the lines of a wrapped label in its row, in pixels. */
 const WRAPPED_ROW_PADDING = 14;
-/** Space for the value axis and the legend under the rows of a chart with wrapped labels. */
+/** Space for the value axis and one row of the legend under the rows of a chart with wrapped labels. */
 const WRAPPED_CHART_MARGIN = 90;
+/** What the legend adds for each further row, and how many entries a row holds (estimated). */
+const LEGEND_ROW_HEIGHT = 24;
+const LEGEND_ENTRIES_PER_ROW = 5;
 
 /**
  * Centres wrapped labels on their bar. ApexCharts moves such a label up by half a font size per
@@ -264,12 +267,18 @@ const ApexChart: React.FC<Props> = ({
       )
     : undefined;
   const mostLines = Math.max(1, ...wrappedLines.map((lines) => lines.length));
+  // A legend with an entry for each series (sectors, types) wraps onto more rows when there are many
+  const legendExtraHeight =
+    showLegend && series.length > 1
+      ? (Math.ceil(series.length / LEGEND_ENTRIES_PER_ROW) - 1) * LEGEND_ROW_HEIGHT
+      : 0;
   const chartHeight = wrappedAxis
     ? Math.max(
         height,
         categories.length *
           (mostLines * WRAPPED_LABEL_FONT_SIZE * LINE_SPACING + WRAPPED_ROW_PADDING) +
-          WRAPPED_CHART_MARGIN
+          WRAPPED_CHART_MARGIN +
+          legendExtraHeight
       )
     : height;
 
@@ -326,16 +335,22 @@ const ApexChart: React.FC<Props> = ({
             distributed,
             borderRadius: 2,
             columnWidth: '55%',
-            ...(labelsOutside ? { dataLabels: { position: 'top' } } : {}),
-            ...(totalFormatter && stacked
+            // One object: the outside position and the total after a stacked bar both live here
+            ...(labelsOutside || (totalFormatter && stacked)
               ? {
                   dataLabels: {
-                    total: {
-                      enabled: true,
-                      offsetX: 6,
-                      style: { fontWeight: 600, color: '#3b3b3b' },
-                      formatter: (value?: number | string) => totalFormatter(Number(value ?? 0)),
-                    },
+                    ...(labelsOutside ? { position: 'top' } : {}),
+                    ...(totalFormatter && stacked
+                      ? {
+                          total: {
+                            enabled: true,
+                            offsetX: 6,
+                            style: { fontWeight: 600, color: '#3b3b3b' },
+                            formatter: (value?: number | string) =>
+                              totalFormatter(Number(value ?? 0)),
+                          },
+                        }
+                      : {}),
                   },
                 }
               : {}),

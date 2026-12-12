@@ -58,6 +58,8 @@ const FinanceFlowsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
               climateFinanceColors.needed,
             ]}
             totalLabel={t('dashboard:total')}
+            // Needed is a target, not an amount to add to received and committed: no total
+            showTotal={false}
             valueFormatter={formatChartAmount}
             fullValueFormatter={donutAmount}
             noDataText={noData}

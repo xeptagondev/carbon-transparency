@@ -72,7 +72,7 @@
     "needsByTypeTitle": "Total Estimated Investment Needs, Support Needed, and Support Received and Committed ({{currency}}) by Type of Support",
     "needsByTypeDescription": "The three amounts as three bars, each split by type of support. Hover a piece to see its amount and its share of the bar.",
     "flowsOverviewTitle": "International Support Received, Committed, and Needed (pipeline)",
-    "flowsOverviewDescription": "The international amounts received, committed and needed, each as an amount and as a share of the three together. The amounts are in the currency chosen above.",
+    "flowsOverviewDescription": "The international amounts received, committed and needed, each as an amount and as a share of the three together. There is no total: the amount needed is a target, not an amount to add to what is received and committed. The amounts are in the currency chosen above.",
     "flowsPipelineTitle": "Support Needed by Pipeline Status (International and National)",
     "flowsPipelineDescription": "The amount needed for each pipeline status (international and national together), as an amount and as a share of the total needed. Hover a slice to see the international and national parts.",
     "flowsChannelTitle": "Support received and committed by channel of support ({{currency}})",

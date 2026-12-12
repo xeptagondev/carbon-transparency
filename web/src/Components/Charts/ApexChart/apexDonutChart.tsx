@@ -8,6 +8,8 @@ interface Props {
   noDataText: string;
   /** Text of the centre total label. */
   totalLabel: string;
+  /** Show the total in the centre. Off when the slices are not parts of one total. */
+  showTotal?: boolean;
   height?: number;
   colors?: string[];
   /** Formats an amount in the legend, the tooltip and the centre. */
@@ -27,6 +29,7 @@ const ApexDonutChart: React.FC<Props> = ({
   values,
   noDataText,
   totalLabel,
+  showTotal = true,
   height = 340,
   colors,
   valueFormatter,
@@ -86,7 +89,7 @@ const ApexDonutChart: React.FC<Props> = ({
                   formatter: (value: string) => fullValue(Number(value)),
                 },
                 total: {
-                  show: true,
+                  show: showTotal,
                   label: totalLabel,
                   formatter: () => fullValue(total),
                 },

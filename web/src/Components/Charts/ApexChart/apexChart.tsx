@@ -1,6 +1,7 @@
 import { Empty } from 'antd';
 import Chart from 'react-apexcharts';
 import { ApexSeries } from '../../../Definitions/climateActionDashboard.definitions';
+import { wrapLabel } from '../../../Utils/chartLabels';
 
 interface Props {
   id: string;
@@ -16,10 +17,15 @@ interface Props {
   showLegend?: boolean;
   /** Full labels for the tooltip when the axis labels are shortened. */
   fullLabels?: string[];
-  /** Horizontal charts: smaller category labels, shown in full and wrapped when long. */
+  /**
+   * Horizontal charts: smaller category labels, always written in full: a long label is wrapped onto
+   * as many lines as it needs, and the label column and the chart are made wide and tall enough.
+   */
   wrapAxisLabels?: boolean;
   /** With wrapAxisLabels: least width of the label column, in pixels (the default fits the labels). */
   axisLabelMinWidth?: number;
+  /** With wrapAxisLabels: most characters on a line (narrower charts need shorter lines). */
+  axisLabelLineLength?: number;
   /** Wrap a long tooltip title onto several lines instead of running past the card. */
   wrapTooltip?: boolean;
   /** Stack every bar to 100% (the axis then shows percentages). */
@@ -36,6 +42,10 @@ interface Props {
   labelsOutside?: boolean;
   /** Text of a legend entry (for example with the series' amount and share). */
   legendFormatter?: (seriesName: string, seriesIndex: number) => string;
+  /** Show the legend even when there is a single series (ApexCharts hides it then). */
+  showLegendForSingleSeries?: boolean;
+  /** Stacked charts: write the total of each bar after the bar, with this formatter. */
+  totalFormatter?: (value: number) => string;
 }
 
 const SHORT_LABEL_LENGTH = 22;
@@ -60,34 +70,20 @@ const COMPACT_NUMBER = new Intl.NumberFormat('en-US', {
 const shorten = (label: string) =>
   label.length > SHORT_LABEL_LENGTH ? `${label.slice(0, SHORT_LABEL_LENGTH)}...` : label;
 
-/** Longest line of a wrapped category label (a longer single word keeps its own line). */
+/** Longest line of a wrapped category label (a longer single word is cut into lines of this length). */
 const WRAPPED_LINE_LENGTH = 56;
 const WRAPPED_LABEL_FONT_SIZE = 10;
-/** Most lines of a wrapped label; the rest is cut with "…" (the full text is in the hover title). */
-const WRAPPED_MAX_LINES = 3;
-
-/** Splits a label between its words; ApexCharts draws each entry on its own line. */
-const wrapLabel = (label: string): string | string[] => {
-  const lines: string[] = [];
-  label.split(' ').forEach((word) => {
-    const last = lines[lines.length - 1];
-    if (last !== undefined && `${last} ${word}`.length <= WRAPPED_LINE_LENGTH) {
-      lines[lines.length - 1] = `${last} ${word}`;
-    } else {
-      lines.push(word);
-    }
-  });
-  if (lines.length > WRAPPED_MAX_LINES) {
-    const shown = lines.slice(0, WRAPPED_MAX_LINES);
-    const last = shown[WRAPPED_MAX_LINES - 1];
-    shown[WRAPPED_MAX_LINES - 1] = `${last.slice(0, WRAPPED_LINE_LENGTH - 1)}…`;
-    return shown;
-  }
-  return lines.length > 1 ? lines : label;
-};
+/** Width of a character of a wrapped label (10px text), in pixels. */
+const WRAPPED_CHARACTER_WIDTH = 6;
+/** The widest the label column of a chart with wrapped labels may be. */
+const WRAPPED_MAX_LABEL_WIDTH = 440;
 
 /** Distance between the lines of a wrapped label, as a multiple of its font size. */
 const LINE_SPACING = 1.3;
+/** Space above and below the lines of a wrapped label in its row, in pixels. */
+const WRAPPED_ROW_PADDING = 14;
+/** Space for the value axis and the legend under the rows of a chart with wrapped labels. */
+const WRAPPED_CHART_MARGIN = 90;
 
 /**
  * Centres wrapped labels on their bar. ApexCharts moves such a label up by half a font size per
@@ -205,6 +201,7 @@ const ApexChart: React.FC<Props> = ({
   fullLabels,
   wrapAxisLabels = false,
   axisLabelMinWidth = 80,
+  axisLabelLineLength = WRAPPED_LINE_LENGTH,
   wrapTooltip = false,
   stackType,
   valueFormatter,
@@ -213,6 +210,8 @@ const ApexChart: React.FC<Props> = ({
   showDataLabels,
   labelsOutside = false,
   legendFormatter,
+  showLegendForSingleSeries = false,
+  totalFormatter,
 }) => {
   const hasData = categories.length > 0 && series.some((s) => s.data.some((value) => value > 0));
 
@@ -250,6 +249,35 @@ const ApexChart: React.FC<Props> = ({
       : undefined;
   // Few ticks on the value axis of a horizontal amount chart, so that its labels do not touch.
   const valueTicks = horizontal && valueFormatter && stackType !== '100%' ? VALUE_TICKS : undefined;
+  // Wrapped labels: every line is shown. The label column is as wide as the longest line (ApexCharts
+  // would size it from the unwrapped text and cut the start of a wider line), and each row is as
+  // tall as the longest label needs, so that the lines of one label never run into the next one.
+  const wrappedAxis = wrapAxisLabels && horizontal;
+  const wrappedLines = wrappedAxis
+    ? categories.map((name) => wrapLabel(name, axisLabelLineLength))
+    : [];
+  const longestLine = Math.max(0, ...wrappedLines.flatMap((lines) => lines.map((l) => l.length)));
+  const labelColumnWidth = wrappedAxis
+    ? Math.min(
+        WRAPPED_MAX_LABEL_WIDTH,
+        Math.max(axisLabelMinWidth, longestLine * WRAPPED_CHARACTER_WIDTH + 10)
+      )
+    : undefined;
+  const mostLines = Math.max(1, ...wrappedLines.map((lines) => lines.length));
+  const chartHeight = wrappedAxis
+    ? Math.max(
+        height,
+        categories.length *
+          (mostLines * WRAPPED_LABEL_FONT_SIZE * LINE_SPACING + WRAPPED_ROW_PADDING) +
+          WRAPPED_CHART_MARGIN
+      )
+    : height;
+
+  // Room after the longest stacked bar for its total, which would be cut off at the edge
+  const totalMax =
+    totalFormatter && stacked && horizontal && tallestBar > 0
+      ? niceAxisMax(tallestBar * 1.25, VALUE_TICKS)
+      : undefined;
   const valueOf = (seriesIndex: number, dataPointIndex: number) =>
     series[seriesIndex]?.data[dataPointIndex] ?? 0;
 
@@ -264,7 +292,7 @@ const ApexChart: React.FC<Props> = ({
   const chart = (
     <Chart
       type="bar"
-      height={height}
+      height={chartHeight}
       series={series}
       options={{
         chart: {
@@ -299,6 +327,18 @@ const ApexChart: React.FC<Props> = ({
             borderRadius: 2,
             columnWidth: '55%',
             ...(labelsOutside ? { dataLabels: { position: 'top' } } : {}),
+            ...(totalFormatter && stacked
+              ? {
+                  dataLabels: {
+                    total: {
+                      enabled: true,
+                      offsetX: 6,
+                      style: { fontWeight: 600, color: '#3b3b3b' },
+                      formatter: (value?: number | string) => totalFormatter(Number(value ?? 0)),
+                    },
+                  },
+                }
+              : {}),
           },
         },
         // Room for the last value on the horizontal axis, which would be cut off at the edge. The key
@@ -332,7 +372,7 @@ const ApexChart: React.FC<Props> = ({
           categories,
           ...(horizontal ? countScale : {}),
           // The ranges below are for amount charts: countScale is empty there
-          ...(outsideMax ? { max: outsideMax, min: 0 } : {}),
+          ...(outsideMax || totalMax ? { max: outsideMax ?? totalMax, min: 0 } : {}),
           ...(valueTicks ? { tickAmount: valueTicks } : {}),
           labels: {
             rotate: horizontal ? 0 : -45,
@@ -350,14 +390,16 @@ const ApexChart: React.FC<Props> = ({
         yaxis: horizontal
           ? {
               labels: {
-                // Room for a full wrapped line (about 6px a character)
-                maxWidth: wrapAxisLabels ? 440 : 220,
-                formatter: (value: any) =>
-                  wrapAxisLabels ? wrapLabel(String(value)) : shorten(String(value)),
-                // The width is measured from the longest label only, so keep room for a full line
-                ...(wrapAxisLabels
+                // Room for a full wrapped line
+                maxWidth: wrapAxisLabels ? WRAPPED_MAX_LABEL_WIDTH : 220,
+                formatter: (value: any) => {
+                  if (!wrapAxisLabels) return shorten(String(value));
+                  const lines = wrapLabel(String(value), axisLabelLineLength);
+                  return (lines.length > 1 ? lines : String(value)) as any;
+                },
+                ...(labelColumnWidth
                   ? {
-                      minWidth: axisLabelMinWidth,
+                      minWidth: labelColumnWidth,
                       style: { fontSize: `${WRAPPED_LABEL_FONT_SIZE}px` },
                     }
                   : {}),
@@ -384,6 +426,7 @@ const ApexChart: React.FC<Props> = ({
         },
         legend: {
           show: showLegend,
+          showForSingleSeries: showLegendForSingleSeries,
           position: 'bottom',
           ...(legendFormatter
             ? {

@@ -2,7 +2,12 @@ import { Col, Row } from 'antd';
 import { InfoCircleOutlined } from '@ant-design/icons';
 import { ApexSeries, NOT_ENTERED } from '../../../Definitions/climateActionDashboard.definitions';
 import { GapFigures } from '../../../Definitions/climateFinanceDashboard.definitions';
-import { climateFinanceColors } from '../../../Definitions/dashboard.definitions';
+import {
+  chartColorMappings,
+  climateFinanceColors,
+} from '../../../Definitions/dashboard.definitions';
+import { ActionType } from '../../../Enums/action.enum';
+import { Sector } from '../../../Enums/sector.enum';
 import {
   formatAmount,
   formatChartAmount,
@@ -52,6 +57,24 @@ export const sectorLabel = (t: any, sector: string | null | undefined) =>
 
 export const notEnteredLabel = (t: any, value: string) =>
   value === NOT_ENTERED ? t('dashboard:notEntered') : value;
+
+const NO_SECTOR_COLOUR = '#B0B7C3';
+
+/** A sector keeps its colour on every chart and filter: the colour of its place in the sector list. */
+export const sectorColour = (sector: string | null | undefined): string => {
+  const index = Object.values(Sector).indexOf(sector as Sector);
+  return index < 0
+    ? NO_SECTOR_COLOUR
+    : chartColorMappings.sectors[index % chartColorMappings.sectors.length];
+};
+
+/** A type of support keeps its colour: the colour of its place in the type list. */
+export const typeColour = (type: string): string => {
+  const index = Object.values(ActionType).indexOf(type as ActionType);
+  return index < 0
+    ? NO_SECTOR_COLOUR
+    : chartColorMappings.sectors[index % chartColorMappings.sectors.length];
+};
 
 const sumAt = (series: ApexSeries[], dataPointIndex: number) =>
   series.reduce((total, entry) => total + (entry.data[dataPointIndex] ?? 0), 0);

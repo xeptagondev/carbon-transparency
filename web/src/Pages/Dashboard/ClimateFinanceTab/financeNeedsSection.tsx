@@ -5,9 +5,15 @@ import {
   FinanceNeedsData,
   FinanceNeedsFigures,
 } from '../../../Definitions/climateFinanceDashboard.definitions';
-import { climateFinanceColors } from '../../../Definitions/dashboard.definitions';
-import { formatAmount, formatChartAmount } from '../../../Utils/financeFormat';
-import { FinanceCard, OnInfo, sectorLabel } from './financeChartHelpers';
+import { formatChartAmount } from '../../../Utils/financeFormat';
+import {
+  FinanceCard,
+  OnInfo,
+  sectorColour,
+  sectorLabel,
+  shareFormatters,
+  typeColour,
+} from './financeChartHelpers';
 
 interface Props {
   data: FinanceNeedsData;
@@ -24,18 +30,36 @@ const FinanceNeedsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
     supportNeeded: t('dashboard:seriesSupportNeeded'),
     receivedAndCommitted: t('dashboard:seriesReceivedAndCommitted'),
   };
-  const colors = [
-    climateFinanceColors.investmentNeeds,
-    climateFinanceColors.supportNeeded,
-    climateFinanceColors.receivedAndCommitted,
-  ];
+  const bars = [names.investmentNeeds, names.supportNeeded, names.receivedAndCommitted];
 
-  /** The three figures as three series, one value for each category. */
-  const clustered = (rows: FinanceNeedsFigures[]) => [
-    { name: names.investmentNeeds, data: rows.map((row) => row.investmentNeeds) },
-    { name: names.supportNeeded, data: rows.map((row) => row.supportNeeded) },
-    { name: names.receivedAndCommitted, data: rows.map((row) => row.receivedAndCommitted) },
-  ];
+  /**
+   * Three bars (the three amounts), each split by sector or type: one series for each sector or
+   * type, with one value in each bar. Nothing is stacked across the three amounts, as support
+   * needed is part of the investment needs. A sector or type with nothing to show is left out.
+   */
+  const stackedBars = (rows: { name: string; figures: FinanceNeedsFigures; colour: string }[]) => {
+    const used = rows.filter(
+      ({ figures }) =>
+        figures.investmentNeeds > 0 || figures.supportNeeded > 0 || figures.receivedAndCommitted > 0
+    );
+    return {
+      series: used.map(({ name, figures }) => ({
+        name,
+        data: [figures.investmentNeeds, figures.supportNeeded, figures.receivedAndCommitted],
+      })),
+      colors: used.map(({ colour }) => colour),
+    };
+  };
+  const bySector = stackedBars(
+    data.bySector.map((row) => ({
+      name: sectorLabel(t, row.sector),
+      figures: row,
+      colour: sectorColour(row.sector),
+    }))
+  );
+  const byType = stackedBars(
+    data.byType.map((row) => ({ name: row.type, figures: row, colour: typeColour(row.type) }))
+  );
 
   const note =
     data.actionsWithoutSupportNeeded > 0 ? (
@@ -47,11 +71,25 @@ const FinanceNeedsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
       </>
     ) : undefined;
 
-  const common = {
-    noDataText: noData,
-    valueFormatter: formatChartAmount,
-    tooltipFormatter: (value: number) => formatAmount(value, currency),
-  };
+  // The bar's total after it; each piece's amount and share of its bar in the tooltip
+  const stackedChart = (id: string, chart: ReturnType<typeof stackedBars>) => (
+    <ApexChart
+      id={id}
+      horizontal
+      stacked
+      wrapAxisLabels
+      showLegendForSingleSeries
+      height={320}
+      categories={bars}
+      series={chart.series}
+      colors={chart.colors}
+      showDataLabels={false}
+      noDataText={noData}
+      valueFormatter={formatChartAmount}
+      totalFormatter={formatChartAmount}
+      tooltipFormatter={shareFormatters(chart.series, currency).tooltipFormatter}
+    />
+  );
 
   return (
     <Row gutter={30}>
@@ -62,60 +100,17 @@ const FinanceNeedsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
           onInfo={onInfo}
           note={note}
         >
-          <ApexChart
-            id="climate_finance_needs_totals"
-            categories={[names.investmentNeeds, names.supportNeeded, names.receivedAndCommitted]}
-            series={[
-              {
-                name: currency,
-                data: [
-                  data.total.investmentNeeds,
-                  data.total.supportNeeded,
-                  data.total.receivedAndCommitted,
-                ],
-              },
-            ]}
-            colors={colors}
-            distributed
-            showLegend={false}
-            labelsOutside
-            {...common}
-          />
+          {stackedChart('climate_finance_needs_by_sector', bySector)}
         </FinanceCard>
       </Col>
-      <Col xs={24} xl={12}>
-        <FinanceCard
-          title={t('dashboard:needsBySectorTitle', { currency })}
-          description={t('dashboard:needsBySectorDescription')}
-          onInfo={onInfo}
-          note={note}
-        >
-          <ApexChart
-            id="climate_finance_needs_by_sector"
-            categories={data.bySector.map((row) => sectorLabel(t, row.sector))}
-            fullLabels={data.bySector.map((row) => sectorLabel(t, row.sector))}
-            series={clustered(data.bySector)}
-            colors={colors}
-            showDataLabels={false}
-            {...common}
-          />
-        </FinanceCard>
-      </Col>
-      <Col xs={24} xl={12}>
+      <Col span={24}>
         <FinanceCard
           title={t('dashboard:needsByTypeTitle', { currency })}
           description={t('dashboard:needsByTypeDescription')}
           onInfo={onInfo}
           note={note}
         >
-          <ApexChart
-            id="climate_finance_needs_by_type"
-            categories={data.byType.map((row) => row.type)}
-            series={clustered(data.byType)}
-            colors={colors}
-            showDataLabels={false}
-            {...common}
-          />
+          {stackedChart('climate_finance_needs_by_type', byType)}
         </FinanceCard>
       </Col>
     </Row>

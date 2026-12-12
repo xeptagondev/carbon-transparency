@@ -14,6 +14,10 @@ interface Props {
   valueFormatter: (value: number) => string;
   /** Write the slice's value on the slice instead of its % (the % stays in the tooltip). */
   valueOnSlices?: boolean;
+  /** Formats an amount in the legend, the tooltip and the centre instead of `valueFormatter` (for example with the currency). */
+  fullValueFormatter?: (value: number) => string;
+  /** Extra lines under a slice's tooltip (HTML: only amounts and translated texts may go in). */
+  tooltipDetails?: (sliceIndex: number) => string[];
 }
 
 /** A donut with each slice's amount and % in the legend and the total in the centre. */
@@ -27,7 +31,10 @@ const ApexDonutChart: React.FC<Props> = ({
   colors,
   valueFormatter,
   valueOnSlices = false,
+  fullValueFormatter,
+  tooltipDetails,
 }) => {
+  const fullValue = fullValueFormatter ?? valueFormatter;
   const total = values.reduce((sum, value) => sum + value, 0);
 
   if (total <= 0) {
@@ -58,7 +65,13 @@ const ApexDonutChart: React.FC<Props> = ({
           },
         },
         tooltip: {
-          y: { formatter: (value: number) => `${valueFormatter(value)} (${percentOf(value)})` },
+          y: {
+            formatter: (value: number, opts: any) =>
+              [
+                `${fullValue(value)} (${percentOf(value)})`,
+                ...(tooltipDetails?.(opts?.seriesIndex) ?? []),
+              ].join('<br/>'),
+          },
         },
         plotOptions: {
           pie: {
@@ -66,11 +79,16 @@ const ApexDonutChart: React.FC<Props> = ({
               labels: {
                 show: true,
                 name: { show: true },
-                value: { show: true, formatter: (value: string) => valueFormatter(Number(value)) },
+                value: {
+                  show: true,
+                  // A full amount with its currency is longer than a short one: smaller, to stay in the ring
+                  ...(fullValueFormatter ? { fontSize: '15px' } : {}),
+                  formatter: (value: string) => fullValue(Number(value)),
+                },
                 total: {
                   show: true,
                   label: totalLabel,
-                  formatter: () => valueFormatter(total),
+                  formatter: () => fullValue(total),
                 },
               },
             },
@@ -79,7 +97,7 @@ const ApexDonutChart: React.FC<Props> = ({
         legend: {
           position: 'bottom',
           formatter: (label: string, opts: any) =>
-            `${label}: ${valueFormatter(values[opts.seriesIndex] ?? 0)} (${percentOf(
+            `${label}: ${fullValue(values[opts.seriesIndex] ?? 0)} (${percentOf(
               values[opts.seriesIndex] ?? 0
             )})`,
         },

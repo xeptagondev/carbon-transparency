@@ -7,13 +7,8 @@ import {
   chartColorMappings,
   climateFinanceColors,
 } from '../../../Definitions/dashboard.definitions';
-import {
-  formatAmount,
-  formatChartAmount,
-  formatPercent,
-  percentOfTotal,
-} from '../../../Utils/financeFormat';
-import { FinanceCard, notEnteredLabel, OnInfo, shareFormatters } from './financeChartHelpers';
+import { formatAmount, formatChartAmount } from '../../../Utils/financeFormat';
+import { FinanceCard, notEnteredLabel, OnInfo } from './financeChartHelpers';
 
 interface Props {
   data: FinanceFlowsData;
@@ -21,90 +16,74 @@ interface Props {
   onInfo: OnInfo;
 }
 
+/** The smallest share of the bar that gets its amount written on it. */
+const INSTRUMENT_LABEL_MIN_SHARE = 0.08;
+
 const FinanceFlowsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
   const { t } = useTranslation(['dashboard', 'common']);
   const noData = t('dashboard:noChartDataAvailable');
   const amount = (value: number) => formatAmount(value, currency);
+  // The donuts' legend and centre: whole amounts with the chosen currency (not the fixed 2 decimals)
+  const donutAmount = (value: number) => `${formatChartAmount(value)} ${currency}`;
 
-  // 1. Received, committed and needed: one 100% bar
-  const flowSeries = [
-    { name: t('dashboard:seriesReceived'), data: [data.international.received] },
-    { name: t('dashboard:seriesCommitted'), data: [data.international.committed] },
-    { name: t('dashboard:seriesAmountNeeded'), data: [data.international.needed] },
+  // 1. International support received, committed and needed
+  const flows = [
+    { label: t('dashboard:seriesReceived'), value: data.international.received },
+    { label: t('dashboard:seriesCommitted'), value: data.international.committed },
+    { label: t('dashboard:seriesAmountNeeded'), value: data.international.needed },
   ];
-  // The bar shows each share; the amount and share of each flow are in the legend and the tooltip
-  const flowShares = shareFormatters(flowSeries, currency);
-  const flowTotal = flowSeries.reduce((total, entry) => total + entry.data[0], 0);
-  const flowLegend = (name: string, index: number) =>
-    `${name}: ${amount(flowSeries[index]?.data[0] ?? 0)} (${formatPercent(
-      percentOfTotal(flowSeries[index]?.data[0] ?? 0, flowTotal)
-    )})`;
 
   // 2. Amount needed by pipeline status (international and national together)
   const pipeline = data.neededByPipelineStatus;
 
   // 5. Received by instrument: instruments with nothing received are left out
   const instruments = data.receivedByInstrument.filter((row) => row.amount > 0);
+  const instrumentTotal = instruments.reduce((total, row) => total + row.amount, 0);
 
   return (
     <Row gutter={30}>
       <Col xs={24} xl={12}>
         <FinanceCard
-          title={t('dashboard:flowsOverviewTitle', { currency })}
+          title={t('dashboard:flowsOverviewTitle')}
           description={t('dashboard:flowsOverviewDescription')}
           onInfo={onInfo}
         >
-          <ApexChart
+          <ApexDonutChart
             id="climate_finance_flows_overview"
-            horizontal
-            stacked
-            stackType="100%"
-            height={220}
-            categories={[t('dashboard:internationalSupport')]}
-            series={flowSeries}
+            labels={flows.map((flow) => flow.label)}
+            values={flows.map((flow) => flow.value)}
             colors={[
               climateFinanceColors.received,
               climateFinanceColors.committed,
               climateFinanceColors.needed,
             ]}
+            totalLabel={t('dashboard:total')}
+            valueFormatter={formatChartAmount}
+            fullValueFormatter={donutAmount}
             noDataText={noData}
-            showDataLabels
-            legendFormatter={flowLegend}
-            {...flowShares}
           />
         </FinanceCard>
       </Col>
       <Col xs={24} xl={12}>
         <FinanceCard
-          title={t('dashboard:flowsPipelineTitle', { currency })}
+          title={t('dashboard:flowsPipelineTitle')}
           description={t('dashboard:flowsPipelineDescription')}
           onInfo={onInfo}
         >
-          <ApexChart
+          <ApexDonutChart
             id="climate_finance_flows_pipeline"
-            categories={pipeline.map((row) => notEnteredLabel(t, row.pipelineStatus))}
-            fullLabels={pipeline.map((row) => notEnteredLabel(t, row.pipelineStatus))}
-            series={[
-              { name: t('dashboard:seriesAmountNeeded'), data: pipeline.map((row) => row.total) },
-            ]}
-            colors={[climateFinanceColors.needed]}
-            showLegend={false}
-            labelsOutside
-            noDataText={noData}
+            labels={pipeline.map((row) => notEnteredLabel(t, row.pipelineStatus))}
+            values={pipeline.map((row) => row.total)}
+            colors={chartColorMappings.sectors}
+            totalLabel={t('dashboard:total')}
             valueFormatter={formatChartAmount}
-            labelFormatter={(value, index) =>
-              value > 0
-                ? `${formatChartAmount(value)} (${formatPercent(pipeline[index]?.percent)})`
-                : ''
-            }
+            fullValueFormatter={donutAmount}
             // One short line each (the tooltip shows HTML; only amounts and translated texts go in)
-            tooltipFormatter={(value, index) =>
-              [
-                `${amount(value)} (${formatPercent(pipeline[index]?.percent)})`,
-                `${t('dashboard:international')}: ${amount(pipeline[index]?.international ?? 0)}`,
-                `${t('dashboard:national')}: ${amount(pipeline[index]?.national ?? 0)}`,
-              ].join('<br/>')
-            }
+            tooltipDetails={(index) => [
+              `${t('dashboard:international')}: ${amount(pipeline[index]?.international ?? 0)}`,
+              `${t('dashboard:national')}: ${amount(pipeline[index]?.national ?? 0)}`,
+            ]}
+            noDataText={noData}
           />
         </FinanceCard>
       </Col>
@@ -137,9 +116,10 @@ const FinanceFlowsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
           <ApexChart
             id="climate_finance_flows_source"
             horizontal
-            height={Math.max(320, data.bySource.length * 60 + 80)}
+            wrapAxisLabels
+            axisLabelLineLength={32}
+            height={Math.max(320, data.bySource.length * 70 + 80)}
             categories={data.bySource.map((row) => row.source)}
-            fullLabels={data.bySource.map((row) => row.source)}
             series={[
               {
                 name: t('dashboard:seriesReceived'),
@@ -176,6 +156,12 @@ const FinanceFlowsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
             colors={chartColorMappings.sectors}
             noDataText={noData}
             valueFormatter={formatChartAmount}
+            // A piece too narrow for its amount has no label (the tooltip and the legend have it)
+            labelFormatter={(value) =>
+              instrumentTotal > 0 && value / instrumentTotal >= INSTRUMENT_LABEL_MIN_SHARE
+                ? formatChartAmount(value)
+                : ''
+            }
             tooltipFormatter={(value) => amount(value)}
           />
         </FinanceCard>

@@ -41,5 +41,9 @@
   "mitigationTimelineTitle": "Chronologie de la mitigation",
   "mitigationTimelineNeedsYears": "Sélectionnez l'année de début et de fin de l'activité pour saisir les réductions de GES par année",
   "deletePrimaryMsg": "Êtes-vous sûr de vouloir supprimer activité",
-  "deleteSecondaryMsg": "Vous ne pouvez pas annuler cette action"
+  "deleteSecondaryMsg": "Vous ne pouvez pas annuler cette action",
+  "activityValidateSuccess": "Activity Validated Successfully",
+  "activityUnvalidateSuccess": "Activity Unvalidated Successfully",
+  "saveMtgFirst": "Please save the Mitigation timeline first",
+  "mtgUpdateSuccess": "Mitigation Timeline Successfully Updated"
 }

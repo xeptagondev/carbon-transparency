@@ -18,6 +18,13 @@
     "verifyProgrammeSuccess": "Programme verified successfully",
     "unverifyProgrammeSuccess": "Programme unverified successfully",
     "activitiesLinkedToAction": "Cannot attach programme to the action with id : {} as it has activities attached",
-    "cannotvalidateOrphanItems": "Please attach to an action before validating the programme."
-
+    "cannotvalidateOrphanItems": "Please attach to an action before validating the programme.",
+    "cannotLinkToNotRelatedAction": "User is not allowed to attach to the action with id {}",
+    "cannotLinkToUnrelatedAction": "User is not allowed to attach to the action with id {}",
+    "cannotUpdateNotRelatedProgramme": "User is not allowed to update the programme with id {}",
+    "noDocumentsFound": "No documents found for the programme",
+    "programmeUpdateFailed": "Programme update failed due to {}",
+    "programmeVerificationFailed": "Programme verification failed due to {}",
+    "projectAlreadyLinked": "Project with id {} is already attached to a programme",
+    "updateProgrammeSuccess": "Programme updated successfully"
 }

@@ -72,5 +72,9 @@
     "projectionUnvalidateSuccess": "ආක්තිත දත්ත සාර්ථකව නොවාලිඩ් විය",
     "projectionRevertSuccess": "මූලික ආක්තිත දත්ත සාර්ථකව ප්‍රතිලෝම විය",
 
-    "baselineUpdateSuccess": "මූලික දත්ත සාර්ථකව සුරකින්න ලදි"
+    "baselineUpdateSuccess": "මූලික දත්ත සාර්ථකව සුරකින්න ලදි",
+    "combinedAchievedTitle": "Combined - Achieved",
+    "baselineEmissionsTitle": "Baseline Emissions",
+    "ActivityEmissionsTitle": "Activity Emissions",
+    "equivalentEmissionReductionsTitle": "Equivalent Emission Reductions"
 }

@@ -28,7 +28,7 @@ export default () => ({
     encodePassword: process.env.ENCODE_PASSWORD || false
   },
   email: {
-    // Which transport EmailModule builds: SMTP (default) | GRAPH.
+    // Which transport EmailModule builds: SMTP (default) | GRAPH | SMTP_OAUTH.
     service: process.env.EMAIL_SERVICE || "SMTP",
     source: process.env.SOURCE_EMAIL || "info@xeptagon.com",
     endpoint:
@@ -66,6 +66,32 @@ export default () => ({
         process.env.EMAIL_SERVICE_GRAPH_ATTACHMENT_FAILURE_MODE || "skip",
       requestTimeoutMs:
         parseInt(process.env.EMAIL_SERVICE_GRAPH_REQUEST_TIMEOUT_MS) || 20000,
+    },
+    // SMTP with OAuth2 (EMAIL_SERVICE=SMTP_OAUTH): real SMTP on 587/STARTTLS,
+    // but authenticated with an Azure AD app-only token as XOAUTH2 instead of a
+    // password, since Microsoft disabled SMTP basic auth. Credentials fall back
+    // to the GRAPH ones because a single app registration normally serves both
+    // backends. Presence is validated in SmtpOauthEmailService's constructor,
+    // not here, for the same reason as the graph block above.
+    smtpOauth: {
+      tenantId:
+        process.env.EMAIL_SERVICE_SMTP_OAUTH_TENANT_ID ||
+        process.env.EMAIL_SERVICE_GRAPH_TENANT_ID,
+      clientId:
+        process.env.EMAIL_SERVICE_SMTP_OAUTH_CLIENT_ID ||
+        process.env.EMAIL_SERVICE_GRAPH_CLIENT_ID,
+      clientSecret:
+        process.env.EMAIL_SERVICE_SMTP_OAUTH_CLIENT_SECRET ||
+        process.env.EMAIL_SERVICE_GRAPH_CLIENT_SECRET,
+      loginHost:
+        process.env.EMAIL_SERVICE_SMTP_OAUTH_LOGIN_HOST ||
+        process.env.EMAIL_SERVICE_GRAPH_LOGIN_HOST ||
+        "https://login.microsoftonline.com",
+      host: process.env.EMAIL_SERVICE_SMTP_OAUTH_HOST || "smtp.office365.com",
+      port: parseInt(process.env.EMAIL_SERVICE_SMTP_OAUTH_PORT) || 587,
+      requestTimeoutMs:
+        parseInt(process.env.EMAIL_SERVICE_SMTP_OAUTH_REQUEST_TIMEOUT_MS) ||
+        20000,
     },
   },
   s3CommonBucket: {

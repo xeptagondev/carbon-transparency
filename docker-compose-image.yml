@@ -92,6 +92,7 @@ services:
       DB_USER: root
       DB_PASSWORD: "<ANY PASSWORD>"
       RUN_MODULE: async-operations-handler
+      EMAIL_SERVICE: ${EMAIL_SERVICE:-SMTP}
       SMTP_ENDPOINT: email-smtp.us-east-1.amazonaws.com
       SMTP_PASSWORD: ""
       SMTP_USERNAME: AKIAUMXKTXDJPDYDJ76J

@@ -12,7 +12,6 @@ export class LocalFileHandlerService implements FileHandlerInterface {
   ) {}
   
   public async uploadFile(path: string, content: string): Promise<string> {
-    const baseUrl = this.configService.get<string>("backendHost");
     // This must run inside a function marked `async`:
     const parts = path.split("/");
     if (parts.length > 1) {
@@ -23,9 +22,16 @@ export class LocalFileHandlerService implements FileHandlerInterface {
       }
     }
     await fs.writeFile("./public/" + path, content, 'base64');
-    return baseUrl + "/" + path;
+    return this.getUrl(path);
   }
-  public getUrl(path: string): Promise<string> {
-    throw new Error("Method not implemented.");
+
+  /**
+   * The public URL of an already stored file. Nest serves ./public at the
+   * backend host, so this is the same address uploadFile hands back - it is
+   * derived here rather than duplicated so the two cannot drift.
+   */
+  public async getUrl(path: string): Promise<string> {
+    const baseUrl = this.configService.get<string>("backendHost");
+    return baseUrl + "/" + path;
   }
 }

@@ -31,8 +31,7 @@ export class S3FileHandlerService implements FileHandlerInterface {
     })
     const resp = await this.client.send(putCommand)
 
-    const encodeFileName = encodeURIComponent(path);
-    return `https://${this.configService.get<string>("s3CommonBucket.name")}.s3.amazonaws.com/${encodeFileName}`
+    return this.getUrl(path)
     
     // uploadParams.Key = `profile_images/${companyId}_${new Date().getTime()}.png`;
     // uploadParams.Key = path
@@ -42,8 +41,14 @@ export class S3FileHandlerService implements FileHandlerInterface {
   }
 
 
-  public getUrl(path: string): Promise<string> {
-    throw new Error("Method not implemented.");
+  /**
+   * The public URL of an already stored object. Objects are written without an
+   * ACL override and read over the bucket's public endpoint, which is the same
+   * address uploadFile returns - derived here so the two cannot drift.
+   */
+  public async getUrl(path: string): Promise<string> {
+    const encodeFileName = encodeURIComponent(path);
+    return `https://${this.configService.get<string>("s3CommonBucket.name")}.s3.amazonaws.com/${encodeFileName}`;
   }
   
 }

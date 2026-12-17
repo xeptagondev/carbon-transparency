@@ -1,3 +1,4 @@
+import { ConfidentialClientApplication } from "@azure/msal-node";
 import { SmtpOauthEmailService } from "./smtp-oauth.email.service";
 
 const transport = { sendMail: jest.fn(), close: jest.fn() };
@@ -89,6 +90,33 @@ describe("SmtpOauthEmailService", () => {
       ["clientSecret", "EMAIL_SERVICE_SMTP_OAUTH_CLIENT_SECRET"],
     ])("refuses to start without %s", (key, variable) => {
       expect(() => build({ smtpOauth: { [key]: undefined } })).toThrow(variable);
+    });
+
+    it.each([["tenantId"], ["clientId"], ["clientSecret"]])(
+      "starts without %s when email is disabled",
+      (key) => {
+        expect(() =>
+          build({ disabled: true, smtpOauth: { [key]: undefined } })
+        ).not.toThrow();
+      }
+    );
+
+    it("starts with no SMTP OAuth settings at all when email is disabled", () => {
+      const { logger } = build({
+        disabled: true,
+        source: "",
+        smtpOauth: {
+          tenantId: undefined,
+          clientId: undefined,
+          clientSecret: undefined,
+        },
+      });
+      // MSAL rejects empty credentials in its own constructor, so the client
+      // must not be built either - skipping only the checks still crashes.
+      expect(ConfidentialClientApplication).not.toHaveBeenCalled();
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.stringContaining("Email is disabled")
+      );
     });
 
     it("refuses a SOURCE_EMAIL that is not a full address", () => {

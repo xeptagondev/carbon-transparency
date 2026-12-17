@@ -86,10 +86,9 @@ export abstract class BaseEmailService extends EmailHandlerInterface {
         ...attachment,
         filename: attachment?.filename,
         stored: attachment?.path,
-        // NOTE: in this repo FileHandlerInterface.getUrl() is unimplemented in
-        // both the local and S3 handlers, so a "documents/..." storage key
-        // throws here. Unreachable today - nothing queues attachments - and a
-        // loud failure is the right signal if a producer is ever added.
+        // A "documents/..." storage key is resolved to a public URL by the
+        // configured file handler. Nothing queues attachments today, so this
+        // path is unexercised in production, but it no longer throws.
         url:
           typeof attachment?.path === "string"
             ? await resolveStoredFile(this.fileHandler, attachment.path)

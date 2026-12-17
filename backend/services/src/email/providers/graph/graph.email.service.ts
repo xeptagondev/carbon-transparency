@@ -19,7 +19,7 @@ function toGraphRecipient(address: string) {
 
 @Injectable()
 export class GraphEmailService extends BaseEmailService {
-  private readonly tokenProvider: GraphTokenProvider;
+  private readonly tokenProvider?: GraphTokenProvider;
   private readonly appName: string;
   private readonly apiHost: string;
   private readonly saveToSentItems: boolean;
@@ -43,6 +43,19 @@ export class GraphEmailService extends BaseEmailService {
     this.attachmentFailureMode = graph.attachmentFailureMode;
     this.requestTimeoutMs = graph.requestTimeoutMs;
     this.fileService = process.env.FILE_SERVICE || StorageType.LOCAL;
+
+    // Email switched off: BaseEmailService.sendEmail never calls deliver(), so
+    // none of the settings below are reachable. Validating them anyway stops a
+    // deployment that deliberately disables email from starting at all, and
+    // MSAL rejects empty credentials in its own constructor, so the token
+    // provider has to be skipped as well - not just the checks.
+    if (this.emailDisabled) {
+      this.logger.log(
+        "Email is disabled (IS_EMAIL_DISABLED), so the Graph backend was not " +
+          "configured. No Graph credentials are required while it stays off."
+      );
+      return;
+    }
 
     // Fail at boot rather than on the first queued email. A misconfigured
     // EMAIL_SERVICE should stop the container starting, not surface hours later
@@ -99,6 +112,12 @@ export class GraphEmailService extends BaseEmailService {
   }
 
   protected async deliver(message: NormalisedEmail): Promise<any> {
+    if (!this.tokenProvider) {
+      throw new Error(
+        "Graph email backend was not configured because email was disabled " +
+          "when the service started."
+      );
+    }
     const { attachments, notes } = await this.materialiseAttachments(
       message.attachments
     );

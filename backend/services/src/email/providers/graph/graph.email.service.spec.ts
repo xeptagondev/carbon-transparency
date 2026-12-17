@@ -122,6 +122,34 @@ describe("GraphEmailService", () => {
       ).toThrow(/EMAIL_SERVICE_GRAPH_ATTACHMENT_FAILURE_MODE/);
     });
 
+    it.each([["tenantId"], ["clientId"], ["clientSecret"]])(
+      "starts without %s when email is disabled",
+      (key) => {
+        expect(() =>
+          build({ disabled: true, graph: { [key]: undefined } })
+        ).not.toThrow();
+      }
+    );
+
+    it("starts with no Graph settings at all when email is disabled", () => {
+      const { logger } = build({
+        disabled: true,
+        source: "",
+        graph: {
+          tenantId: undefined,
+          clientId: undefined,
+          clientSecret: undefined,
+          attachmentFailureMode: "explode",
+        },
+      });
+      // MSAL rejects empty credentials in its own constructor, so the client
+      // must not be built either - skipping only the checks still crashes.
+      expect(ConfidentialClientApplication).not.toHaveBeenCalled();
+      expect(logger.log).toHaveBeenCalledWith(
+        expect.stringContaining("Email is disabled")
+      );
+    });
+
     it("builds the MSAL client against the tenant and logs the app name", () => {
       const { logger } = build();
       expect(ConfidentialClientApplication).toHaveBeenCalled();

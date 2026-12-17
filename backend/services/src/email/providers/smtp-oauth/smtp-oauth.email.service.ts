@@ -8,7 +8,7 @@ import nodemailer = require("nodemailer");
 
 @Injectable()
 export class SmtpOauthEmailService extends BaseEmailService {
-  private readonly tokenProvider: OutlookTokenProvider;
+  private readonly tokenProvider?: OutlookTokenProvider;
   private readonly host: string;
   private readonly port: number;
   private readonly requestTimeoutMs: number;
@@ -24,6 +24,19 @@ export class SmtpOauthEmailService extends BaseEmailService {
     this.host = smtpOauth.host;
     this.port = smtpOauth.port;
     this.requestTimeoutMs = smtpOauth.requestTimeoutMs;
+
+    // Email switched off: BaseEmailService.sendEmail never calls deliver(), so
+    // none of the settings below are reachable. Validating them anyway stops a
+    // deployment that deliberately disables email from starting at all, and
+    // MSAL rejects empty credentials in its own constructor, so the token
+    // provider has to be skipped as well - not just the checks.
+    if (this.emailDisabled) {
+      this.logger.log(
+        "Email is disabled (IS_EMAIL_DISABLED), so the SMTP OAuth backend was " +
+          "not configured. No credentials are required while it stays off."
+      );
+      return;
+    }
 
     const requiredSettings: Array<[string, any]> = [
       ["EMAIL_SERVICE_SMTP_OAUTH_TENANT_ID", smtpOauth.tenantId],
@@ -64,6 +77,13 @@ export class SmtpOauthEmailService extends BaseEmailService {
   }
 
   protected async deliver(message: NormalisedEmail): Promise<any> {
+    if (!this.tokenProvider) {
+      throw new Error(
+        "SMTP OAuth email backend was not configured because email was " +
+          "disabled when the service started."
+      );
+    }
+
     let authRetried = false;
 
     for (;;) {

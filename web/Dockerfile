@@ -1,4 +1,4 @@
-FROM node:18-alpine as build
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 as build
 
 # Set the working directory
 WORKDIR /app
@@ -12,7 +12,7 @@ COPY ./web/.env-cmdrc .
 
 # Install dependencies
 RUN apk add python3 make g++ && rm -rf /var/cache/apk/* \
-  && npm install -g corepack \
+  && npm install -g corepack@0.37.0 \
   && corepack enable \
   && corepack prepare yarn@4.6.0 --activate
 

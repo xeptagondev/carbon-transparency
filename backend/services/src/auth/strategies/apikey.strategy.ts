@@ -17,4 +17,8 @@ export class ApiKeyStrategy extends PassportStrategy(HeaderAPIKeyStrategy, 'api-
       done(new UnauthorizedException(), null);
     });
   }
+
+  // @nestjs/passport 11 types `validate` as abstract. It is never called here: the verify callback
+  // passed to super() above is the one passport-headerapikey runs, exactly as before the upgrade.
+  validate(): void {}
 }

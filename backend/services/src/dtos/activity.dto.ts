@@ -259,6 +259,7 @@ export class ActivityDto {
 	@IsOptional()
 	@ApiPropertyOptional({
 		type: "object",
+		additionalProperties: true,
 		example: {
 			mitigationMethodology: "CO2",
 			mitigationMethodologyDescription: "test",
@@ -279,6 +280,7 @@ export class ActivityDto {
 	@IsOptional()
 	@ApiPropertyOptional({
 		type: "object",
+		additionalProperties: true,
 		example: {
 			expected: {
 				baselineEmissions: [7, 8, 9, 7],

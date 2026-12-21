@@ -127,7 +127,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
         !value ||
         isYearNotAvailable(value) ||
         isYearNotAvailable(startYear) ||
-        value >= Number(startYear)
+        Number(value) >= Number(startYear)
       ) {
         return Promise.resolve();
       }

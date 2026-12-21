@@ -12,6 +12,8 @@ import { UserModule } from "../user/user.module";
 import { UtilModule } from "../util/util.module";
 import { AsyncOperationsModule } from "../async-operations/async-operations.module";
 import { PasswordReset } from "../entities/userPasswordResetToken.entity";
+import { assertJwtSecrets } from "./jwt-secrets";
+import { parseLifetime } from "../util/lifetime";
 
 
 @Module({
@@ -20,15 +22,24 @@ import { PasswordReset } from "../entities/userPasswordResetToken.entity";
     PassportModule,
     UtilModule,
     JwtModule.registerAsync({
-      useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>("jwt.userSecret"),
-        signOptions: {
-          expiresIn: parseInt(configService.get<string>("jwt.expiresIn")),
-        },
-        verifyOptions: {
-          ignoreExpiration: false,
-        },
-      }),
+      useFactory: async (configService: ConfigService) => {
+        // Fail at start-up, not at the first login, when a secret or lifetime is wrong.
+        assertJwtSecrets(
+          configService.get<string>("jwt.userSecret"),
+          configService.get<string>("jwt.refreshSecret")
+        );
+        parseLifetime(configService.get<string>("jwt.refreshExpiresIn"), "REFRESH_EXPIRES_IN");
+
+        return {
+          secret: configService.get<string>("jwt.userSecret"),
+          signOptions: {
+            expiresIn: parseLifetime(configService.get<string>("jwt.expiresIn"), "EXPIRES_IN"),
+          },
+          verifyOptions: {
+            ignoreExpiration: false,
+          },
+        };
+      },
       inject: [ConfigService],
       imports: undefined,
     }),

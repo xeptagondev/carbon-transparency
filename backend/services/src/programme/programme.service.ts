@@ -644,7 +644,7 @@ export class ProgrammeService {
 			throw new HttpException(
 				this.helperService.formatReqMessagesString(
 					"programme.cannotLinkToUnrelatedAction",
-					[updatedProgramme.programmeId]
+					[action.actionId]
 				),
 				HttpStatus.FORBIDDEN
 			);

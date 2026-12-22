@@ -22,7 +22,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     async validate(payload: any) {
         const jwtPayload: JWTPayload = plainToClass(JWTPayload, payload)
         const user = await this.userService.getUserCredentials(jwtPayload.un);
-        if (user.state !== UserState.ACTIVE) {
+        if (!user || user.state !== UserState.ACTIVE) {
             throw new UnauthorizedException('user deactivated');
         }
         return { id: user.id, companyName: user.organisation, role: user.role, subRole: user.subRole, name: user.name, sector: user.sector, validatePermission: user.validatePermission, subRolePermission:user.subRolePermission, ghgInventoryPermission:user.ghgInventoryPermission };

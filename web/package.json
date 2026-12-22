@@ -24,9 +24,9 @@
     "env-cmd": "^10.1.0",
     "framer-motion": "^12.23.0",
     "fs-extra": "^11.1.1",
-    "i18next": "^22.0.6",
+    "i18next": "^26.3.4",
     "i18next-browser-languagedetector": "^7.0.1",
-    "i18next-http-backend": "^2.0.1",
+    "i18next-http-backend": "^3.0.5",
     "jwt-decode": "^3.1.2",
     "lucide-react": "^0.525.0",
     "luxon": "^3.2.1",
@@ -35,22 +35,21 @@
     "react-bootstrap-icons": "^1.10.2",
     "react-circle-flags": "^0.0.18",
     "react-dom": "^18.2.0",
-    "react-i18next": "^12.0.0",
+    "react-i18next": "^17.1.13",
     "react-intersection-observer": "^9.16.0",
     "react-phone-number-input": "^3.2.12",
-    "react-router-dom": "6.21.2",
+    "react-router-dom": "^7.18.3",
     "sass": "^1.83.4",
     "sha1": "^1.1.1",
     "styled-components": "^5.3.6",
-    "typescript": "^4.8.4",
+    "typescript": "^5",
     "validator": "^13.9.0",
-    "web-vitals": "^2.1.4",
-    "xlsx": "^0.18.5"
+    "web-vitals": "^2.1.4"
   },
   "scripts": {
     "start:dev": "env-cmd -f .env-cmdrc -e development craco start",
     "start:prod": "set PORT=9030 env-cmd -e production && craco start",
-    "clean": "npx rimraf build",
+    "clean": "node -e \"require('fs').rmSync('build',{recursive:true,force:true})\"",
     "build": "yarn run clean && craco build",
     "test": "craco test",
     "eject": "react-scripts eject",
@@ -108,5 +107,20 @@
       "pre-commit": "lint-staged"
     }
   },
-  "packageManager": "yarn@4.6.0+sha512.5383cc12567a95f1d668fbe762dfe0075c595b4bfff433be478dbbe24e05251a8e8c3eb992a986667c1d53b6c3a9c85b8398c35a960587fbd9fa3a0915406728"
+  "engines": {
+    "node": "26.x"
+  },
+  "packageManager": "yarn@4.6.0+sha512.5383cc12567a95f1d668fbe762dfe0075c595b4bfff433be478dbbe24e05251a8e8c3eb992a986667c1d53b6c3a9c85b8398c35a960587fbd9fa3a0915406728",
+  "resolutions": {
+    "micromatch@npm:4.0.5": "^4.0.8",
+    "underscore@npm:1.13.6": "^1.13.8",
+    "qs@npm:6.13.0": "^6.16.1",
+    "path-to-regexp@npm:0.1.12": "^0.1.13",
+    "yaml@npm:2.3.1": "^2.8.3",
+    "body-parser@npm:1.20.3": "^1.20.9",
+    "@remix-run/router@npm:1.14.2": "^1.23.3",
+    "websocket-driver@npm:^0.7.4": "^0.8.3",
+    "websocket-driver@npm:>=0.5.1": "^0.8.3",
+    "resolve-url-loader@npm:^4.0.0": "^5.0.0"
+  }
 }

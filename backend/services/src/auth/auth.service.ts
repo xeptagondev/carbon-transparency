@@ -15,6 +15,7 @@ import { EmailTemplates } from "../email/email.template";
 import { API_KEY_SEPARATOR } from "../constants";
 import { UserState } from "../enums/user.enum";
 import { User } from "../entities/user.entity";
+import { parseLifetime } from "../util/lifetime";
 
 @Injectable()
 export class AuthService {
@@ -70,11 +71,14 @@ export class AuthService {
 
   async generateTokens(payload: JWTPayload) {
     const accessToken = this.jwtService.sign(instanceToPlain(payload), {
-      expiresIn: this.configService.get<string>("jwt.expiresIn"),
+      expiresIn: parseLifetime(this.configService.get<string>("jwt.expiresIn"), "EXPIRES_IN"),
     });
 
     const refreshToken = this.jwtService.sign(instanceToPlain(payload), {
-      expiresIn: this.configService.get<string>("jwt.refreshExpiresIn") || "7d",
+      expiresIn: parseLifetime(
+        this.configService.get<string>("jwt.refreshExpiresIn") || "7d",
+        "REFRESH_EXPIRES_IN"
+      ),
       secret: this.configService.get<string>("jwt.refreshSecret"),
     });
 

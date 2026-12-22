@@ -263,6 +263,7 @@ export class ActivityUpdateDto {
 	@IsOptional()
 	@ApiPropertyOptional({
 		type: "object",
+		additionalProperties: true,
 		example: {
 			mitigationMethodology: "CO2",
 			mitigationMethodologyDescription: "test",

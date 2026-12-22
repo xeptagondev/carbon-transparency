@@ -62,6 +62,7 @@ export class QueryDto {
 
   @ApiPropertyOptional({
     type: "object",
+    additionalProperties: true,
     example: { key: "name", order: "asc" },
     items: {
       $ref: getSchemaPath(SortEntry),
@@ -74,6 +75,7 @@ export class QueryDto {
 
   @ApiPropertyOptional({
     type: "object",
+    additionalProperties: true,
     example: { key: "ministryLevel", values: ['1', '2'] },
     items: {
       $ref: getSchemaPath(FilterBy),

@@ -21,9 +21,9 @@ export default () => ({
   },
   jwt: {
     expiresIn: process.env.EXPIRES_IN || "15m",
-    userSecret: process.env.USER_JWT_SECRET || "1324",
-    adminSecret: process.env.ADMIN_JWT_SECRET || "8654",
-    refreshSecret: process.env.REFRESH_JWT_SECRET || "refresh1324",
+    // No built-in defaults: the app refuses to start unless both are set (see auth/jwt-secrets.ts).
+    userSecret: process.env.USER_JWT_SECRET,
+    refreshSecret: process.env.REFRESH_JWT_SECRET,
     refreshExpiresIn: process.env.REFRESH_EXPIRES_IN || "2d",
     encodePassword: process.env.ENCODE_PASSWORD || false
   },

@@ -16,5 +16,7 @@
   "projections": "ආක්තිත",
   "configurations": "වින්‍යාසයන්",
   "cmaConfigurations": "CMA configurations",
-  "nationalConfigurations": "System Settings"
+  "nationalConfigurations": "System Settings",
+  "combinedExpected": "Combined - Expected",
+  "combinedAchieved": "Combined - Achieved"
 }

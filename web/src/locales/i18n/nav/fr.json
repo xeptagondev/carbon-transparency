@@ -16,5 +16,7 @@
   "projections": "Projections",
   "configurations": "Configurations",
   "cmaConfigurations": "CMA configurations",
-  "nationalConfigurations": "System Settings"
+  "nationalConfigurations": "System Settings",
+  "combinedExpected": "Combined - Expected",
+  "combinedAchieved": "Combined - Achieved"
 }

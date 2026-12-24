@@ -31,5 +31,11 @@
   "passwordResetSuccess": "Le mot de passe a été réinitialisé avec succès",
   "userDeletionSuccess": "L'utilisateur a été supprimé avec succès",
   "ministerName": "Nom du Ministre",
-  "sectoralScope": "Portée Sectorielle"
+  "sectoralScope": "Portée Sectorielle",
+  "subRole": "Sub Role",
+  "organisation": "Organisation",
+  "sector": "Sectors",
+  "validatePermission": "Validation Permission Granted",
+  "subRolePermission": "Sub Role Manipulation Permission Granted",
+  "ghgInventoryPermission": "GHG Emissions Manipulation Permission Granted"
 }

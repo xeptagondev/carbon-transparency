@@ -9,34 +9,7 @@ import * as path from "path";
  * KNOWN_GAPS are keys that were already missing before Release 1. Do not add to this list: add the text
  * to the JSON file instead. Remove a key from the list once its text has been added.
  */
-const KNOWN_GAPS = [
-  "action.actionUpdateFailed",
-  "action.programmeAlreadyLinked",
-  "action.updateActionSuccess",
-  "activity.cannotCreateNotRelatedAction",
-  "activity.cannotLinkToUnrelatedAction",
-  "activity.cannotLinkToUnrelatedProgramme",
-  "activity.cannotLinkToUnrelatedProject",
-  "activity.noMitigationTimelineData",
-  "common.invalidRefreshToken",
-  "emission.emissionVerificationActionFailed",
-  "programme.cannotLinkToNotRelatedAction",
-  "programme.cannotLinkToUnrelatedAction",
-  "programme.cannotUpdateNotRelatedProgramme",
-  "programme.noDocumentsFound",
-  "programme.programmeUpdateFailed",
-  "programme.programmeVerificationFailed",
-  "programme.projectAlreadyLinked",
-  "programme.updateProgrammeSuccess",
-  "project.cannotLinkToNotRelatedProgramme",
-  "project.cannotLinkToUnrelatedProgramme",
-  "project.cannotUnlinkNotRelatedProject",
-  "projection.projectionVerificationActionFailed",
-  "reportExport.unsupportedReport",
-  "user.cannotDeactivateRoot",
-  "user.cannotUpdateSector",
-  "user.remarksRequired",
-];
+const KNOWN_GAPS: string[] = [];
 
 const SRC = path.join(__dirname, "..");
 

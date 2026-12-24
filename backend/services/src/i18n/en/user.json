@@ -49,5 +49,8 @@
   "cannotSelfDeactivate" : "Can not Deactivate own user account",
   "observerCannotHaveAnyPermissions" : "Observer can not have true value for any permissions",
   "adminCannotHaveSubrolePermission" : "Admin can not have true value for Subrole Manipulate Permission",
-  "onlyRootCanChangeRole" : "User have not permission to update user role"
+  "onlyRootCanChangeRole" : "User have not permission to update user role",
+  "cannotDeactivateRoot": "Root user cannot be deactivated",
+  "cannotUpdateSector": "User is not allowed to update the sectors",
+  "remarksRequired": "Remarks are required to suspend the user"
 }

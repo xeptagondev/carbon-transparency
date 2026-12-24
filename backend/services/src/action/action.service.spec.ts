@@ -470,12 +470,12 @@ describe('ActionService', () => {
 		actionDto.sector = Sector.Energy;
 
 		jest.spyOn(helperServiceMock, 'doesUserHaveSectorPermission').mockReturnValueOnce(false);
-		jest.spyOn(helperServiceMock, 'formatReqMessagesString').mockResolvedValueOnce("activity.cannotCreateNotRelatedAction");
+		jest.spyOn(helperServiceMock, 'formatReqMessagesString').mockResolvedValueOnce("action.cannotCreateNotRelatedAction");
 
 		await expect(service.createAction(actionDto, user)).rejects.toThrow(HttpException);
 
 		expect(helperServiceMock.doesUserHaveSectorPermission).toHaveBeenCalledWith(user, actionDto.sector);
-		expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith("activity.cannotCreateNotRelatedAction", ["A001"]);
+		expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith("action.cannotCreateNotRelatedAction", ["A001"]);
 	});
 
 	it('should throw an exception if linked programmes are already linked to an action', async () => {
@@ -1180,7 +1180,7 @@ describe('ActionService', () => {
 		const actionDto = tooLargeInvestmentAction(new ActionDto()) as ActionDto;
 
 		jest.spyOn(helperServiceMock, 'doesUserHaveSectorPermission').mockReturnValueOnce(false);
-		jest.spyOn(helperServiceMock, 'formatReqMessagesString').mockReturnValue("activity.cannotCreateNotRelatedAction");
+		jest.spyOn(helperServiceMock, 'formatReqMessagesString').mockReturnValue("action.cannotCreateNotRelatedAction");
 
 		await expect(service.createAction(actionDto, user)).rejects.toMatchObject({ status: HttpStatus.FORBIDDEN });
 	});

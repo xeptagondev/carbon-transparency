@@ -6,5 +6,8 @@
   "welcome-back": "Bienvenue de nouveau",
   "register-acc": "Besoin d'un compte ?",
   "forgot-pwd": "Mot de passe oublié",
-  "register-here": "Inscrivez-vous ici"
+  "register-here": "Inscrivez-vous ici",
+  "nationalNdc": "NATIONAL CLIMATE",
+  "creditMrv": "TRANSPARENCY",
+  "deactivatedUserAccount": "Your account has been deactivated"
 }

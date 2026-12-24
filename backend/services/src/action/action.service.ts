@@ -74,7 +74,7 @@ export class ActionService {
 		if (!this.helperService.doesUserHaveSectorPermission(user, action.sector)) {
 			throw new HttpException(
 				this.helperService.formatReqMessagesString(
-					"activity.cannotCreateNotRelatedAction",
+					"action.cannotCreateNotRelatedAction",
 					[action.actionId]
 				),
 				HttpStatus.FORBIDDEN

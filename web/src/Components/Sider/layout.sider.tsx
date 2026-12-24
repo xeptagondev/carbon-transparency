@@ -93,18 +93,16 @@ const LayoutSider = (props: LayoutSiderProps) => {
           <div className="logo">
             <img src={sliderLogo} alt="slider-logo" />
           </div>
-          {!collapsed && (
-            <div>
-              <div className="sider-logo-system-name">
-                <Row>
-                  <div className="title">{collapsed ? '' : t('homepage:headingTitle')}</div>
-                </Row>
-                <Row>
-                  <div className="title-sub">{collapsed ? '' : t('homepage:headingSub')}</div>
-                </Row>
-              </div>
+          <div className={`sider-logo-system-name-wrapper ${collapsed ? 'collapsed' : ''}`}>
+            <div className="sider-logo-system-name">
+              <Row>
+                <div className="title">{t('homepage:headingTitle')}</div>
+              </Row>
+              <Row>
+                <div className="title-sub">{t('homepage:headingSub')}</div>
+              </Row>
             </div>
-          )}
+          </div>
         </div>
         <div className="sider-menu-container">
           <Menu

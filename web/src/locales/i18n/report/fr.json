@@ -92,6 +92,26 @@
         "donorSourcesFailed": "Certaines sources internationales n’ont pas pu être chargées",
         "downloadExcel": "Télécharger Excel",
         "preparingReport": "Préparation de votre rapport…",
-        "downloadFailed": "Le rapport n’a pas pu être téléchargé"
+        "downloadFailed": "Le rapport n’a pas pu être téléchargé",
+        "donorSummary": {
+            "loadFailed": "Les graphiques de synthèse du bailleur n’ont pas pu être chargés",
+            "sectionActivities": "Aperçu des activités",
+            "sectionFinance": "Financement climatique",
+            "sectionMeans": "Moyens de mise en œuvre",
+            "bySectorTitle": "Activités par secteur et statut",
+            "bySectorDescription": "Le nombre d’activités soutenues par la source choisie dans chaque secteur, réparties par statut.",
+            "byTypeTitle": "Activités par type d’appui",
+            "byTypeDescription": "Le nombre d’activités soutenues par la source choisie pour chaque type d’appui. Une activité prend le type de son action ; les activités sans action sont présentées séparément.",
+            "financeTitle": "Montant reçu, engagé et nécessaire ({{currency}})",
+            "financeDescription": "Les montants reçus, engagés et nécessaires dans les données d’appui de la source choisie.",
+            "pipelineTitle": "Montant nécessaire par statut dans le pipeline ({{currency}})",
+            "pipelineDescription": "Le montant nécessaire dans les données d’appui de la source choisie pour chaque statut dans le pipeline, avec sa part du montant total nécessaire.",
+            "meansTitle": "Activités et montant reçu par moyen de mise en œuvre",
+            "meansDescription": "Pour chaque moyen de mise en œuvre, le nombre d’activités soutenues par la source choisie (premier graphique) et le montant reçu de cette source (second graphique).",
+            "kpiTitle": "Activités par progrès des KPI et type de KPI",
+            "kpiDescription": "Le nombre d’activités dont la cible est atteinte, en cours ou sans progrès, pour chaque type de KPI (Produit, Résultat, Impact). Seuls les KPI propres aux activités sont utilisés, et non ceux de leur action, programme ou projet. Une activité ayant des KPI de plusieurs types est comptée sous chacun d’eux.",
+            "kpiNote_one": "{{count}} activité n’a pas de KPI propre. Elle compte comme sans progrès, mais n’a pas de type de KPI et ne figure donc pas dans les barres.",
+            "kpiNote_other": "{{count}} activités n’ont pas de KPI propres. Elles comptent comme sans progrès, mais n’ont pas de type de KPI et ne figurent donc pas dans les barres."
+        }
     }
 }

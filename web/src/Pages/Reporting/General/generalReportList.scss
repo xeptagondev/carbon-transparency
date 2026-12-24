@@ -38,4 +38,52 @@
       }
     }
   }
+
+  // Donor summary charts (TRAN-291): the dashboard's card styles only apply under .dashboard-page
+  .donor-summary-charts {
+    margin-top: 30px;
+
+    .donor-summary-placeholder {
+      height: 200px;
+    }
+
+    .donor-summary-section {
+      font-size: 16px;
+      font-weight: 600;
+      color: #615d67;
+      margin: 10px 0 15px;
+    }
+
+    .chart-section-card {
+      border: 1px solid #f0f0f0;
+      border-radius: 10px;
+      width: 100%;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    // Cards side by side take the height of the tallest one (the card keeps its bottom margin)
+    .ant-col > .chart-section-card {
+      height: calc(100% - 20px);
+    }
+
+    .chart-title {
+      font-weight: 500;
+      color: #615d67;
+      margin-bottom: 20px;
+    }
+
+    .chart-note {
+      margin-top: 15px;
+      color: #8c8c8c;
+      font-size: 12px;
+    }
+
+    .empty-chart {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+  }
 }

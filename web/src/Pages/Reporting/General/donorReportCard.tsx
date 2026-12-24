@@ -9,13 +9,15 @@ import { mergeDonorOptions } from '../../../Utils/donorOptions';
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import { useReferenceOptions } from '../../../Utils/useReferenceOptions';
 import CurrencyFilter from './currencyFilter';
+import DonorSummaryCharts from './donorSummaryCharts';
 import GeneralReportCard from './generalReportCard';
 
 const { Option } = Select;
 
 /** Mounted only for users without a sector restriction: the API refuses the others. */
 const DonorReportCard = () => {
-  const { t } = useTranslation(['report']);
+  // The other namespaces are for the charts: loaded here, choosing a source does not reload the page
+  const { t } = useTranslation(['report', 'dashboard', 'common', 'formHeader']);
   const { get } = useConnection();
 
   const [source, setSource] = useState<string>();
@@ -49,6 +51,7 @@ const DonorReportCard = () => {
       description={t('general.donorDescription')}
       filter={{ internationalSource: source, currency }}
       missingFilterHint={source ? undefined : t('general.sourceRequired')}
+      footer={source && <DonorSummaryCharts source={source} currency={currency} />}
     >
       <Col xs={24} md={16}>
         <div className="filter-label">

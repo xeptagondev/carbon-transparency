@@ -92,6 +92,26 @@
         "donorSourcesFailed": "Some international sources could not be loaded",
         "downloadExcel": "Download Excel",
         "preparingReport": "Preparing your report…",
-        "downloadFailed": "The report could not be downloaded"
+        "downloadFailed": "The report could not be downloaded",
+        "donorSummary": {
+            "loadFailed": "The donor summary charts could not be loaded",
+            "sectionActivities": "Activity overview",
+            "sectionFinance": "Climate finance",
+            "sectionMeans": "Means of implementation",
+            "bySectorTitle": "Activities by sector and Activity status",
+            "bySectorDescription": "The number of activities supported by the chosen source in each sector, stacked by Activity status.",
+            "byTypeTitle": "Activities by type of support",
+            "byTypeDescription": "The number of activities supported by the chosen source for each type of support. An activity takes the type of its action; activities without an action are shown separately.",
+            "financeTitle": "Amount received, committed and needed ({{currency}})",
+            "financeDescription": "The amounts received, committed and needed on the support records of the chosen source.",
+            "pipelineTitle": "Amount needed by pipeline status ({{currency}})",
+            "pipelineDescription": "The amount needed on the support records of the chosen source for each pipeline status, with its share of the total amount needed.",
+            "meansTitle": "Activities and amount received by means of implementation",
+            "meansDescription": "For each means of implementation, the number of activities supported by the chosen source (first chart) and the amount received from that source (second chart).",
+            "kpiTitle": "Activities by KPI progress and type of KPI",
+            "kpiDescription": "The number of activities with the target met, underway and no progress, for each type of KPI (Output, Outcome, Impact). Only the activities' own KPIs are used, not those of their action, programme or project. An activity with KPIs of several types is counted under each of them.",
+            "kpiNote_one": "{{count}} activity has no KPIs of its own. It counts as No progress, but has no type of KPI, so it is not in the bars.",
+            "kpiNote_other": "{{count}} activities have no KPIs of their own. They count as No progress, but have no type of KPI, so they are not in the bars."
+        }
     }
 }

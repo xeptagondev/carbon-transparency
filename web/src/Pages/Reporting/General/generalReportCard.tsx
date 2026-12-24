@@ -17,6 +17,8 @@ type Props = {
   missingFilterHint?: ReactNode;
   /** The filter columns. */
   children: ReactNode;
+  /** Shown in the card under the download button. */
+  footer?: ReactNode;
 };
 
 /** One General report: its description, filters and Excel download. */
@@ -27,6 +29,7 @@ const GeneralReportCard = ({
   filter,
   missingFilterHint,
   children,
+  footer,
 }: Props) => {
   const { t } = useTranslation(['report']);
   const { post } = useConnection();
@@ -77,6 +80,7 @@ const GeneralReportCard = ({
         </Button>
         {missingFilterHint && <span className="general-report-hint">{missingFilterHint}</span>}
       </div>
+      {footer}
     </div>
   );
 };

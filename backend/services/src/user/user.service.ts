@@ -642,7 +642,7 @@ export class UserService {
 		if (update.state && update.state == UserState.SUSPENDED && !remarks) {
 			throw new HttpException(
 				this.helperService.formatReqMessagesString("user.remarksRequired", []),
-				HttpStatus.NOT_FOUND
+				HttpStatus.BAD_REQUEST
 			);
 		}
 

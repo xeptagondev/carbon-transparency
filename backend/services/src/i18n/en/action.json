@@ -18,5 +18,6 @@
     "investmentNeedsTooLarge": "The investment needs amounts are too large: each amount, including the VUV amounts calculated with the exchange rate, must be at most 9,999,999,999,999.99. Check the amounts and the exchange rate.",
     "actionUpdateFailed": "Action update failed due to {}",
     "programmeAlreadyLinked": "Programme with id {} is already attached to an action",
-    "updateActionSuccess": "Action updated successfully"
+    "updateActionSuccess": "Action updated successfully",
+    "cannotCreateNotRelatedAction": "User is not allowed to create the action with id {}"
 }

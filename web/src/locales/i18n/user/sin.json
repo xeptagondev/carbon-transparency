@@ -17,5 +17,12 @@
     "filterByRole": "පරිශීලක භූමිකාව හා පෙරහන් කරන්න",
     "filterByCompanyRole": "සංවිධානයේ වර්ගය හා පෙරහන් කරන්න",
     "activateSuccessMsg" : "පරිශීලකයට ස්ථානය වන ලදි",
-    "deactivateSuccessMsg": "පරිශීලකය"
+    "deactivateSuccessMsg": "පරිශීලකය",
+    "Root": "Super Admin",
+    "Admin": "Administrator",
+    "GovernmentUser": "Government User",
+    "Observer": "Observer",
+    "validationPermission": "Validation Permission",
+    "subRolePermission": "Sub Role Manipulation Permission",
+    "ghgInventoryPermission": "GHG Inventory Manipulation Permission"
 }

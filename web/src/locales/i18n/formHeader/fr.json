@@ -66,5 +66,7 @@
     "policyReferenceTitle": "Policy reference",
     "nsdpReferenceTitle": "NSDP Reference",
     "contributionToSdgsTitle": "Contribution to SDGs",
-    "targetYearBeforeStartYear": "Target Year cannot be earlier than Start Year"
+    "targetYearBeforeStartYear": "Target Year cannot be earlier than Start Year",
+    "achievedAlt": "Achieved (Alternative)",
+    "ipccSubSectorHeader": "IPCC Sub-sector"
 }

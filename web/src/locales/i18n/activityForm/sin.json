@@ -41,5 +41,9 @@
   "mitigationTimelineTitle": "හිරිකම කාල දිරිමත්",
   "deletePrimaryMsg": "ඔබට ඉවත් කිරීම අවශ්‍ය බව ඔබට විශ්වාසද",
   "deleteSecondaryMsg": "ඔබට මෙම ක්‍රියාව අහෝසි කළ නොහැක.",
-  "mitigationTimelineNeedsYears": "Select the activity Start Year and End Year to enter the GHG reductions by year"
+  "mitigationTimelineNeedsYears": "Select the activity Start Year and End Year to enter the GHG reductions by year",
+  "activityValidateSuccess": "Activity Validated Successfully",
+  "activityUnvalidateSuccess": "Activity Unvalidated Successfully",
+  "saveMtgFirst": "Please save the Mitigation timeline first",
+  "mtgUpdateSuccess": "Mitigation Timeline Successfully Updated"
 }

@@ -20,5 +20,6 @@
   "reject": "REJETER",
   "otherSpecify": "Autre – veuillez préciser",
   "otherSpecifyRequired": "Veuillez préciser la valeur pour « Autre »",
-  "informationNotAvailable": "Information non disponible"
+  "informationNotAvailable": "Information non disponible",
+  "maxSizeVal": "Maximum upload file size is 5MB"
 }

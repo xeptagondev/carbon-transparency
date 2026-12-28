@@ -29,5 +29,7 @@
   "deletePrimaryMsg": "ඔබට ඉවත් කිරීම අවශ්‍ය බව ඔබට විශ්වාසද",
   "deleteSecondaryMsg": "ඔබට මෙම ක්‍රියාව අහෝසි කළ නොහැක.",
   "actionNotFound": "The parent action could not be loaded",
-  "programmeNotFound": "The parent programme could not be loaded"
+  "programmeNotFound": "The parent programme could not be loaded",
+  "projectValidateSuccess": "Project Validated Successfully",
+  "projectUnvalidateSuccess": "Project Unvalidated Successfully"
 }

@@ -1,21 +1,21 @@
 import { Col, Row } from 'antd';
 import { useTranslation } from 'react-i18next';
 import ApexChart from '../../../Components/Charts/ApexChart/apexChart';
-import { NOT_LINKED } from '../../../Definitions/climateActionDashboard.definitions';
 import {
   climateActionColors,
   climateFinanceColors,
   kpiProgressColors,
 } from '../../../Definitions/dashboard.definitions';
 import { DonorSummaryData } from '../../../Definitions/donorSummary.definitions';
-import { ActivityStatus } from '../../../Enums/activity.enum';
 import { ReportCurrency } from '../../../Enums/reportCurrency.enum';
 import {
+  activityStatusLabel,
   activityStatusSeries,
   amountLabel,
   amountWithPercentLabel,
   countLabel,
   kpiProgressSeries,
+  supportTypeLabel,
 } from '../../../Utils/donorSummaryCharts';
 import { formatAmount, formatChartAmount } from '../../../Utils/financeFormat';
 import {
@@ -55,10 +55,7 @@ const DonorSummaryFigures = ({ data, currency, onInfo }: Props) => {
 
   const byStatus = activityStatusSeries(
     activities.bySector.map((row) => row.byStatus),
-    (status) =>
-      status === ActivityStatus.INFORMATION_NOT_AVAILABLE
-        ? t('common:informationNotAvailable')
-        : status
+    (status) => activityStatusLabel(t, status)
   );
 
   return (
@@ -92,9 +89,7 @@ const DonorSummaryFigures = ({ data, currency, onInfo }: Props) => {
               horizontal
               wrapAxisLabels
               height={barChartHeight(activities.byType.length)}
-              categories={activities.byType.map((row) =>
-                row.type === NOT_LINKED ? t('dashboard:activityWithoutAction') : row.type
-              )}
+              categories={activities.byType.map((row) => supportTypeLabel(t, row.type))}
               series={[
                 { name: activitiesLabel, data: activities.byType.map((row) => row.activities) },
               ]}

@@ -34,5 +34,7 @@
   "nationalBudgetNoYears": "Sélectionnez une activité avec une année de début et de fin pour saisir le budget national par année",
   "commentsTitle": "Commentaires sur le soutien",
   "yes": "Oui",
-  "no": "Non"
+  "no": "Non",
+  "supportValidateSuccess": "Support Validated Successfully",
+  "supportUnvalidateSuccess": "Support Unvalidated Successfully"
 }

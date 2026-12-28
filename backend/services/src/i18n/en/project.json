@@ -22,6 +22,8 @@
     "deleteProjectSuccess": "Project deleted successfully",
     "projectDeletionFailed": "Project delete failed due to {}",
     "parentNotValidated": "Parent programme with id {} should be validated.",
-    "cannotvalidateOrphanItems": "Please attach to a programme before validating the project."
-
+    "cannotvalidateOrphanItems": "Please attach to a programme before validating the project.",
+    "cannotLinkToNotRelatedProgramme": "User is not allowed to attach to the programme with id {}",
+    "cannotLinkToUnrelatedProgramme": "User is not allowed to attach to the programme with id {}",
+    "cannotUnlinkNotRelatedProject": "User is not allowed to detach the project with id {}"
 }

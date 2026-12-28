@@ -22,5 +22,7 @@
   "supportInfoTitle": "Liste des supports directement liés sous le programme",
   "activityList": "Liste des activités",
   "deletePrimaryMsg": "Êtes-vous sûr de vouloir supprimer programme",
-  "deleteSecondaryMsg": "Vous ne pouvez pas annuler cette action"
+  "deleteSecondaryMsg": "Vous ne pouvez pas annuler cette action",
+  "programmeValidateSuccess": "Programme Validated Successfully",
+  "programmeUnvalidateSuccess": "Programme Unvalidated Successfully"
 }

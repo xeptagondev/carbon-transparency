@@ -12,5 +12,19 @@
   "deleteConfirmText": "Vous ne pouvez pas annuler cette action",
   "searchBy": "Rechercher par",
   "filterByRole": "Filtrer par Rôle",
-  "filterByCompanyRole": "Filtrer par Type d'Organisation"
+  "filterByCompanyRole": "Filtrer par Type d'Organisation",
+  "status": "Status",
+  "activateConfirmHeaderText": "Are you sure you want to reactivate this user?",
+  "activateConfirmText": "Note: Please provide any remarks for reactivation in the field below",
+  "deactivateConfirmHeaderText": "Are you sure you want to deactivate this User?",
+  "deactivateConfirmText": "Note: Please provide any remarks for deactivation in the field below. ",
+  "activateSuccessMsg": "User has been activated successfully",
+  "deactivateSuccessMsg": "User has been deactivated successfully",
+  "Root": "Super Admin",
+  "Admin": "Administrator",
+  "GovernmentUser": "Government User",
+  "Observer": "Observer",
+  "validationPermission": "Validation Permission",
+  "subRolePermission": "Sub Role Manipulation Permission",
+  "ghgInventoryPermission": "GHG Inventory Manipulation Permission"
 }

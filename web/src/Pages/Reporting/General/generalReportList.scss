@@ -1,3 +1,5 @@
+@use '../../../Styles/chartCard';
+
 .general-reports {
   .general-report-card {
     background-color: #ffffff;
@@ -36,6 +38,44 @@
       .general-report-hint {
         color: #615d67;
       }
+    }
+  }
+
+  // Donor summary charts (TRAN-291): the dashboard's card styles only apply under .dashboard-page,
+  // so both pages take the shared ones from Styles/_chartCard.scss
+  .donor-summary-charts {
+    margin-top: 30px;
+
+    .donor-summary-placeholder {
+      height: 200px;
+    }
+
+    .donor-summary-section {
+      font-size: 16px;
+      font-weight: 600;
+      color: #615d67;
+      margin: 10px 0 15px;
+    }
+
+    .chart-section-card {
+      @include chartCard.chart-card(20px);
+      border: 1px solid #f0f0f0;
+    }
+
+    .ant-col > .chart-section-card {
+      @include chartCard.chart-card-full-height(20px);
+    }
+
+    .chart-title {
+      @include chartCard.chart-title;
+    }
+
+    .chart-note {
+      @include chartCard.chart-note;
+    }
+
+    .empty-chart {
+      @include chartCard.empty-chart;
     }
   }
 }

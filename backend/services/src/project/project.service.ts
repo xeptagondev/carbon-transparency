@@ -364,7 +364,7 @@ export class ProjectService {
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
 						"project.cannotLinkToNotRelatedProgramme",
-						[currentProject.projectId]
+						[programme.programmeId]
 					),
 					HttpStatus.FORBIDDEN
 				);

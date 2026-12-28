@@ -93,7 +93,10 @@ const LayoutSider = (props: LayoutSiderProps) => {
           <div className="logo">
             <img src={sliderLogo} alt="slider-logo" />
           </div>
-          <div className={`sider-logo-system-name-wrapper ${collapsed ? 'collapsed' : ''}`}>
+          <div
+            className={`sider-logo-system-name-wrapper ${collapsed ? 'collapsed' : ''}`}
+            aria-hidden={collapsed}
+          >
             <div className="sider-logo-system-name">
               <Row>
                 <div className="title">{t('homepage:headingTitle')}</div>

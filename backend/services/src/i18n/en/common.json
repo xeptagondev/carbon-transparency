@@ -15,5 +15,6 @@
     "resourceCreatedSuccess": "Resource saved successfully",
     "resourceNotFound": "Resource with id {} is not found",
     "deleteResourceSuccess": "Resource deleted successfully",
-    "deleteResourceFailed": "Resource delete failed due to {}"
+    "deleteResourceFailed": "Resource delete failed due to {}",
+    "invalidRefreshToken": "Invalid refresh token"
 }

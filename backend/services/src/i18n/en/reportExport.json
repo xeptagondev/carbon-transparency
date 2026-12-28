@@ -17,5 +17,6 @@
     "startYear": "Start year of implementation",
     "implementingEntities": "Implementing entity or entities",
     "achievedGHGReduction": "Estimates of GHG emission reductions (ktCO2eq) Achieved",
-    "expectedGHGReduction": "Estimates of GHG emission reductions (ktCO2eq) Expected"
+    "expectedGHGReduction": "Estimates of GHG emission reductions (ktCO2eq) Expected",
+    "unsupportedReport": "The requested report is not supported"
 }

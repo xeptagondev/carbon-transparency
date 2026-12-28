@@ -72,5 +72,9 @@
     "projectionUnvalidateSuccess": "Les Données de Projection Ont Été Invalidées avec Succès",
     "projectionRevertSuccess": "Retour aux Données de Projection de Référence avec Succès",
 
-    "baselineUpdateSuccess": "Les Données de Référence Ont Été Enregistrées avec Succès"
+    "baselineUpdateSuccess": "Les Données de Référence Ont Été Enregistrées avec Succès",
+    "combinedAchievedTitle": "Combined - Achieved",
+    "baselineEmissionsTitle": "Baseline Emissions",
+    "ActivityEmissionsTitle": "Activity Emissions",
+    "equivalentEmissionReductionsTitle": "Equivalent Emission Reductions"
 }

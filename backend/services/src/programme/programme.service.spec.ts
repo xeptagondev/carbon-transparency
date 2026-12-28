@@ -983,6 +983,62 @@ describe('ProgrammeService', () => {
 
 	})
 
+	it('should create a programme without a start year', async () => {
+		const user = new User();
+		user.id = 2;
+
+		const programmeDto = new ProgrammeDto();
+		programmeDto.title = "test";
+		programmeDto.description = "test description";
+		programmeDto.objective = "test objective";
+		programmeDto.affectedSubSector = [SubSector.AGRICULTURE, SubSector.AGR_FORESTRY];
+		programmeDto.natImplementor = [NatImplementor.AGRI_DEPT];
+
+		jest.spyOn(counterServiceMock, 'incrementCount').mockResolvedValueOnce('001');
+
+		const emMock = {
+			save: jest.fn().mockImplementation(async (entity: any) => entity),
+		};
+		entityManagerMock.transaction = jest.fn().mockImplementation(async (callback: any) => callback(emMock));
+
+		const result = await service.createProgramme(programmeDto, user);
+
+		expect(result.statusCode).toEqual(HttpStatus.CREATED);
+		expect(emMock.save.mock.calls[0][0].startYear).toBeUndefined();
+	});
+
+	it.each([
+		['is not sent', undefined, 2020],
+		['is sent as null', null, 2020],
+		['is sent with a value', 2024, 2024],
+	])('should save the correct start year on update when it %s', async (_case, sentYear, savedYear) => {
+		const user = new User();
+		user.id = 2;
+
+		const programmeUpdateDto = new ProgrammeUpdateDto();
+		programmeUpdateDto.title = "test";
+		programmeUpdateDto.natImplementor = [NatImplementor.AGRI_DEPT];
+		if (sentYear !== undefined) {
+			programmeUpdateDto.startYear = sentYear;
+		}
+
+		const currentProgramme = new ProgrammeEntity();
+		currentProgramme.startYear = 2020;
+
+		jest.spyOn(service, 'findProgrammeWithParentChildren').mockResolvedValueOnce(currentProgramme);
+		jest.spyOn(helperServiceMock, 'doesUserHaveSectorPermission').mockReturnValueOnce(true);
+
+		const emMock = {
+			save: jest.fn().mockImplementation(async (entity: any) => entity),
+		};
+		entityManagerMock.transaction = jest.fn().mockImplementation(async (callback: any) => callback(emMock));
+
+		const result = await service.updateProgramme(programmeUpdateDto, user);
+
+		expect(result.statusCode).toEqual(HttpStatus.OK);
+		expect(emMock.save.mock.calls[0][0].startYear).toEqual(savedYear);
+	});
+
 	it('should remove the programme documents when user remove the documents', async () => {
 		const user = new User();
 		user.id = 2;

@@ -11,7 +11,7 @@ import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import { ActionStatus, ActionType } from '../../../Enums/action.enum';
 import { ActivityStatus } from '../../../Enums/activity.enum';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
-import { getAllowedSectorOptions } from '../../../Utils/sectorAccess';
+import { getDashboardSectorOptions, keepAllowedSectors } from '../../../Utils/sectorAccess';
 import { climateActionColors, kpiProgressColors } from '../../../Definitions/dashboard.definitions';
 import {
   ApexSeries,
@@ -29,14 +29,15 @@ const ClimateActionTab = () => {
   const { t } = useTranslation(['dashboard', 'common', 'actionList', 'columnHeader', 'formHeader']);
   const { post } = useConnection();
   const { userInfoState } = useUserContext();
-  // A sector-restricted user can only choose their own sectors (the server shows no others)
-  const sectorOptions = getAllowedSectorOptions(
-    userInfoState?.userRole,
-    userInfoState?.userSectors
-  );
-
   const [types, setTypes] = useState<string[]>([]);
   const [sectors, setSectors] = useState<string[]>([]);
+  // A sector-restricted user can only choose their own sectors (the server shows no others), and
+  // while Mitigation is the only type of support chosen only the mitigation sectors can be chosen
+  const sectorOptions = getDashboardSectorOptions(
+    userInfoState?.userRole,
+    userInfoState?.userSectors,
+    types
+  );
   const [data, setData] = useState<OverviewData>();
   const [kpiData, setKpiData] = useState<KpiProgressData>();
   const [loading, setLoading] = useState<boolean>(true);
@@ -232,7 +233,19 @@ const ClimateActionTab = () => {
               style={{ width: '100%' }}
               placeholder={t('dashboard:filterAll')}
               value={types}
-              onChange={(value) => setTypes(value)}
+              onChange={(value) => {
+                setTypes(value);
+                // A chosen sector that the new types no longer allow leaves the filter in the same
+                // change, so the charts load once
+                setSectors(
+                  keepAllowedSectors(
+                    sectors,
+                    userInfoState?.userRole,
+                    userInfoState?.userSectors,
+                    value
+                  )
+                );
+              }}
             >
               {Object.values(ActionType).map((type) => (
                 <Option key={type} value={type}>

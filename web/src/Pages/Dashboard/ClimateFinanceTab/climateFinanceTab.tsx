@@ -7,7 +7,7 @@ import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import { ActionType } from '../../../Enums/action.enum';
 import { ReportCurrency } from '../../../Enums/reportCurrency.enum';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
-import { getAllowedSectorOptions } from '../../../Utils/sectorAccess';
+import { getDashboardSectorOptions, keepAllowedSectors } from '../../../Utils/sectorAccess';
 import {
   FinanceFilter,
   FinanceFlowsData,
@@ -30,15 +30,16 @@ const ClimateFinanceTab = () => {
   const { t } = useTranslation(['dashboard']);
   const { post } = useConnection();
   const { userInfoState } = useUserContext();
-  // A sector-restricted user can only choose their own sectors (the server shows no others)
-  const sectorOptions = getAllowedSectorOptions(
-    userInfoState?.userRole,
-    userInfoState?.userSectors
-  );
-
   const [currency, setCurrency] = useState<ReportCurrency>(ReportCurrency.USD);
   const [types, setTypes] = useState<string[]>([]);
   const [sectors, setSectors] = useState<string[]>([]);
+  // A sector-restricted user can only choose their own sectors (the server shows no others), and
+  // while Mitigation is the only type of support chosen only the mitigation sectors can be chosen
+  const sectorOptions = getDashboardSectorOptions(
+    userInfoState?.userRole,
+    userInfoState?.userSectors,
+    types
+  );
   const [data, setData] = useState<FinanceData>();
   // The currency the shown amounts are in (it changes only when the new answer arrives).
   const [dataCurrency, setDataCurrency] = useState<ReportCurrency>(ReportCurrency.USD);
@@ -122,7 +123,19 @@ const ClimateFinanceTab = () => {
               style={{ width: '100%' }}
               placeholder={t('dashboard:filterAll')}
               value={types}
-              onChange={(value) => setTypes(value)}
+              onChange={(value) => {
+                setTypes(value);
+                // A chosen sector that the new types no longer allow leaves the filter in the same
+                // change, so the charts load once
+                setSectors(
+                  keepAllowedSectors(
+                    sectors,
+                    userInfoState?.userRole,
+                    userInfoState?.userSectors,
+                    value
+                  )
+                );
+              }}
             >
               {Object.values(ActionType).map((type) => (
                 <Option key={type} value={type}>

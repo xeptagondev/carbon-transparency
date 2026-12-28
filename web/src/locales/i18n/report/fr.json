@@ -91,6 +91,9 @@
         "sourceRequired": "Choisissez une source internationale pour télécharger",
         "donorSourcesFailed": "Certaines sources internationales n’ont pas pu être chargées",
         "downloadExcel": "Télécharger Excel",
+        "downloadPdf": "Télécharger PDF",
+        "pdfDate": "Date",
+        "pdfPage": "Page {{page}} sur {{total}}",
         "preparingReport": "Préparation de votre rapport…",
         "downloadFailed": "Le rapport n’a pas pu être téléchargé",
         "donorSummary": {

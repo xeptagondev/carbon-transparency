@@ -46,9 +46,30 @@
       padding-left: 20px;
       cursor: pointer;
 
+      // Always mounted so the heading text can slide/fade with the sider width instead of popping in
+      .sider-logo-system-name-wrapper {
+        overflow: hidden;
+        flex-shrink: 0;
+        max-width: 159px;
+        opacity: 1;
+        transform: translateX(0);
+        // On expand: let the sider widen first, then slide the text in
+        transition: max-width 0.3s ease, opacity 0.25s ease 0.12s, transform 0.3s ease 0.1s;
+
+        &.collapsed {
+          max-width: 0;
+          opacity: 0;
+          transform: translateX(-16px);
+          // On collapse: fade the text out quickly
+          transition: max-width 0.3s ease, opacity 0.15s ease, transform 0.2s ease;
+        }
+      }
+
       .sider-logo-system-name {
-        // display: flex;
-        // flex-direction: column;
+        // Fixed width (= space left beside the logo) so the text wraps onto a new line as before,
+        // and does not re-wrap while the wrapper animates its max-width
+        width: 159px;
+        white-space: normal;
 
         .title {
           font-family: 'MuseoSans';
@@ -88,6 +109,36 @@
       max-height: 80vh;
       padding-top: 10px;
       padding-right: 8px;
+
+      // Smooth label slide on expand/collapse (antd only fades opacity and snaps max-width)
+      .ant-menu-title-content {
+        white-space: nowrap;
+        transition: max-width 0.3s ease, opacity 0.25s ease, transform 0.3s ease, margin 0.3s ease;
+      }
+
+      .ant-menu:not(.ant-menu-inline-collapsed) {
+        > .ant-menu-item,
+        > .ant-menu-submenu > .ant-menu-submenu-title {
+          .ant-menu-title-content {
+            max-width: 200px;
+            transform: translateX(0);
+            // Delay the fade-in so the text slides in as the sider widens
+            transition: max-width 0.3s ease, opacity 0.25s ease 0.12s, transform 0.3s ease 0.1s,
+              margin 0.3s ease;
+          }
+        }
+      }
+
+      .ant-menu-inline-collapsed {
+        > .ant-menu-item,
+        > .ant-menu-submenu > .ant-menu-submenu-title {
+          .ant-menu-title-content {
+            transform: translateX(-16px);
+            transition: max-width 0.3s ease, opacity 0.15s ease, transform 0.2s ease,
+              margin 0.3s ease;
+          }
+        }
+      }
 
       // Third-level items (Configurations > CMA / National configurations) need the room for the full label
       .ant-menu-sub .ant-menu-sub .ant-menu-item {

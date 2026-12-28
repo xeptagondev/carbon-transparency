@@ -2,6 +2,7 @@ import { Empty } from 'antd';
 import Chart from 'react-apexcharts';
 import { ApexSeries } from '../../../Definitions/climateActionDashboard.definitions';
 import { wrapLabel } from '../../../Utils/chartLabels';
+import { useChartPrint } from './chartPrintContext';
 
 interface Props {
   id: string;
@@ -225,6 +226,7 @@ const ApexChart: React.FC<Props> = ({
   targetLine,
 }) => {
   const hasData = categories.length > 0 && series.some((s) => s.data.some((value) => value > 0));
+  const print = useChartPrint(id, hasData);
 
   // A chart of plain counts (no amounts, not 100%) gets a whole-number count axis. The tallest bar
   // (a stacked bar is the sum of its parts) sets the end of that axis.
@@ -321,12 +323,14 @@ const ApexChart: React.FC<Props> = ({
       series={series}
       options={{
         chart: {
-          id,
+          id: print.chartId,
           stacked,
           stackType,
           toolbar: { show: false },
           // The bars must be at their final size when the labels are placed
-          ...(labelsOutside && horizontal ? { animations: { enabled: false } } : {}),
+          ...((labelsOutside && horizontal) || print.active
+            ? { animations: { enabled: false } }
+            : {}),
           events: {
             mounted: (chartContext: any) => {
               addAxisLabelTitles(chartContext, fullLabels ?? categories);
@@ -334,6 +338,7 @@ const ApexChart: React.FC<Props> = ({
               if (wrapAxisLabels && horizontal) {
                 centreWrappedLabels(chartContext, fullLabels ?? categories);
               }
+              print.onDrawn();
             },
             updated: (chartContext: any) => {
               addAxisLabelTitles(chartContext, fullLabels ?? categories);

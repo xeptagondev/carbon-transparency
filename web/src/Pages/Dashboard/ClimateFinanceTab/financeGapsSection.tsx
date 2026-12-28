@@ -13,9 +13,11 @@ interface Props {
   data: FinanceGapsData;
   currency: string;
   onInfo: OnInfo;
+  /** The table without pages, with every row (for the PDF summary). */
+  showAllRows?: boolean;
 }
 
-const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
+const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo, showAllRows = false }) => {
   const { t } = useTranslation(['dashboard', 'common', 'actionList', 'columnHeader']);
   const noData = t('dashboard:noChartDataAvailable');
 
@@ -195,13 +197,17 @@ const FinanceGapsSection: React.FC<Props> = ({ data, currency, onInfo }) => {
             tableData={tableData}
             columns={columns}
             loading={false}
-            pagination={{
-              current: currentPage,
-              pageSize,
-              showSizeChanger: true,
-              pageSizeOptions: ['10', '20', '30'],
-              position: ['bottomRight'],
-            }}
+            pagination={
+              showAllRows
+                ? false
+                : {
+                    current: currentPage,
+                    pageSize,
+                    showSizeChanger: true,
+                    pageSizeOptions: ['10', '20', '30'],
+                    position: ['bottomRight'],
+                  }
+            }
             handleTableChange={(pagination: any) => {
               setCurrentPage(pagination.current);
               setPageSize(pagination.pageSize);

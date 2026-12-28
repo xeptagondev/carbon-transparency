@@ -4,7 +4,7 @@ interface Props {
   tableData: any;
   columns: any; // Define the type of columns
   loading: boolean;
-  pagination: TablePaginationConfig; // Define the type of pagination
+  pagination: TablePaginationConfig | false; // false shows every row, without pages
   handleTableChange: (pagination: TablePaginationConfig, filters: any, sorter: any) => void;
   emptyMessage: string;
   handleHorizontalOverflow?: boolean;

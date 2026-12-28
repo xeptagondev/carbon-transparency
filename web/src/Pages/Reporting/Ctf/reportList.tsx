@@ -756,7 +756,7 @@ const reportList = () => {
         const url = response.data.url;
         const a = document.createElement('a');
         a.href = url;
-        a.download = response.data.fileName;
+        a.download = response.data.outputFileName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

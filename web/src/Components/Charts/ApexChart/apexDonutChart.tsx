@@ -1,5 +1,6 @@
 import { Empty } from 'antd';
 import Chart from 'react-apexcharts';
+import { useChartPrint } from './chartPrintContext';
 
 interface Props {
   id: string;
@@ -39,6 +40,7 @@ const ApexDonutChart: React.FC<Props> = ({
 }) => {
   const fullValue = fullValueFormatter ?? valueFormatter;
   const total = values.reduce((sum, value) => sum + value, 0);
+  const print = useChartPrint(id, total > 0);
 
   if (total <= 0) {
     return (
@@ -56,7 +58,13 @@ const ApexDonutChart: React.FC<Props> = ({
       height={height}
       series={values}
       options={{
-        chart: { id },
+        chart: {
+          id: print.chartId,
+          // The keys are left out on screen, so that ApexCharts keeps its own defaults
+          ...(print.active
+            ? { animations: { enabled: false }, events: { mounted: () => print.onDrawn() } }
+            : {}),
+        },
         labels,
         colors,
         dataLabels: {

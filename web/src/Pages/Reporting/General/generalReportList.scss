@@ -79,3 +79,30 @@
     }
   }
 }
+
+// Where the charts of a PDF summary are drawn (TRAN-290): outside the screen, but not hidden, as the
+// charts need a size. Its width is PRINT_WIDTH in reportPdf.definitions.ts.
+.report-pdf-area {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 800px;
+  background-color: #ffffff;
+
+  .chart-section-card {
+    width: 100%;
+  }
+
+  // One chart below the other: the columns would otherwise follow the width of the window
+  .ant-row {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  .ant-col {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+}

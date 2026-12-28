@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Col, Row, Select, Spin } from 'antd';
 import { useTranslation } from 'react-i18next';
 import ChartInformation from '../../../Components/Popups/chartInformation';
@@ -40,6 +40,13 @@ const ClimateFinanceTab = () => {
     userInfoState?.userSectors,
     types
   );
+  // The sectors the user chose stay as chosen. The filter applies and shows only those that the types
+  // allow, so the same types give the same charts whatever the order of the clicks.
+  const appliedSectors = useMemo(
+    () => keepAllowedSectors(sectors, userInfoState?.userRole, userInfoState?.userSectors, types),
+    [sectors, userInfoState?.userRole, userInfoState?.userSectors, types]
+  );
+  const notAppliedSectors = sectors.filter((sector) => !appliedSectors.includes(sector));
   const [data, setData] = useState<FinanceData>();
   // The currency the shown amounts are in (it changes only when the new answer arrives).
   const [dataCurrency, setDataCurrency] = useState<ReportCurrency>(ReportCurrency.USD);
@@ -57,7 +64,7 @@ const ClimateFinanceTab = () => {
     try {
       const payload: FinanceFilter = { currency };
       if (types.length > 0) payload.types = types;
-      if (sectors.length > 0) payload.sectors = sectors;
+      if (appliedSectors.length > 0) payload.sectors = appliedSectors;
 
       const [needs, flows, gaps]: any[] = await Promise.all([
         post('national/dashboard/financeNeeds', payload),
@@ -83,7 +90,7 @@ const ClimateFinanceTab = () => {
 
   useEffect(() => {
     loadData();
-  }, [currency, types, sectors]);
+  }, [currency, types, appliedSectors]);
 
   const showInfo = (title: string, body: string) => {
     setChartContent({ title, body });
@@ -123,19 +130,7 @@ const ClimateFinanceTab = () => {
               style={{ width: '100%' }}
               placeholder={t('dashboard:filterAll')}
               value={types}
-              onChange={(value) => {
-                setTypes(value);
-                // A chosen sector that the new types no longer allow leaves the filter in the same
-                // change, so the charts load once
-                setSectors(
-                  keepAllowedSectors(
-                    sectors,
-                    userInfoState?.userRole,
-                    userInfoState?.userSectors,
-                    value
-                  )
-                );
-              }}
+              onChange={(value) => setTypes(value)}
             >
               {Object.values(ActionType).map((type) => (
                 <Option key={type} value={type}>
@@ -152,7 +147,7 @@ const ClimateFinanceTab = () => {
               showArrow
               style={{ width: '100%' }}
               placeholder={t('dashboard:filterAll')}
-              value={sectors}
+              value={appliedSectors}
               onChange={(value) => setSectors(value)}
             >
               {sectorOptions.map((sector) => (
@@ -161,6 +156,11 @@ const ClimateFinanceTab = () => {
                 </Option>
               ))}
             </Select>
+            {notAppliedSectors.length > 0 && (
+              <div className="filter-note">
+                {t('dashboard:sectorsNotApplied', { sectors: notAppliedSectors.join(', ') })}
+              </div>
+            )}
           </Col>
         </Row>
       </div>

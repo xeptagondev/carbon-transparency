@@ -111,6 +111,22 @@ describe('keepAllowedSectors', () => {
     ).toEqual([Sector.Waste, Sector.Energy]);
   });
 
+  it('does not change what was chosen, so a hidden sector returns with types that allow it', () => {
+    const chosen = [Sector.Health, Sector.Energy];
+    // Only Mitigation: Health is not applied
+    expect(keepAllowedSectors(chosen, Role.Admin, [], [ActionType.MITIGATION])).toEqual([
+      Sector.Energy,
+    ]);
+    expect(chosen).toEqual([Sector.Health, Sector.Energy]);
+    // Mitigation with Adaptation, in either order of the clicks: Health applies again
+    expect(
+      keepAllowedSectors(chosen, Role.Admin, [], [ActionType.MITIGATION, ActionType.ADAPTION])
+    ).toBe(chosen);
+    expect(
+      keepAllowedSectors(chosen, Role.Admin, [], [ActionType.ADAPTION, ActionType.MITIGATION])
+    ).toBe(chosen);
+  });
+
   it('returns the same list when every chosen sector is still allowed', () => {
     const chosen = [Sector.Health, Sector.Energy];
     expect(keepAllowedSectors(chosen, Role.Admin, [], [ActionType.ADAPTION])).toBe(chosen);

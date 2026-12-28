@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Col, Row, Select, Spin } from 'antd';
 import { useTranslation } from 'react-i18next';
 import ChartInformation from '../../../Components/Popups/chartInformation';
@@ -29,6 +29,13 @@ const ClimateActionTab = () => {
     userInfoState?.userSectors,
     types
   );
+  // The sectors the user chose stay as chosen. The filter applies and shows only those that the types
+  // allow, so the same types give the same charts whatever the order of the clicks.
+  const appliedSectors = useMemo(
+    () => keepAllowedSectors(sectors, userInfoState?.userRole, userInfoState?.userSectors, types),
+    [sectors, userInfoState?.userRole, userInfoState?.userSectors, types]
+  );
+  const notAppliedSectors = sectors.filter((sector) => !appliedSectors.includes(sector));
   const [data, setData] = useState<OverviewData>();
   const [kpiData, setKpiData] = useState<KpiProgressData>();
   const [loading, setLoading] = useState<boolean>(true);
@@ -45,7 +52,7 @@ const ClimateActionTab = () => {
     try {
       const payload: OverviewFilter = {};
       if (types.length > 0) payload.types = types;
-      if (sectors.length > 0) payload.sectors = sectors;
+      if (appliedSectors.length > 0) payload.sectors = appliedSectors;
 
       // The overview and the KPI progress follow the same filters, so they load together
       const [response, kpiResponse]: any[] = await Promise.all([
@@ -72,7 +79,7 @@ const ClimateActionTab = () => {
 
   useEffect(() => {
     loadData();
-  }, [types, sectors]);
+  }, [types, appliedSectors]);
 
   const showInfo = (title: string, body: string) => {
     setChartContent({ title, body });
@@ -98,19 +105,7 @@ const ClimateActionTab = () => {
               style={{ width: '100%' }}
               placeholder={t('dashboard:filterAll')}
               value={types}
-              onChange={(value) => {
-                setTypes(value);
-                // A chosen sector that the new types no longer allow leaves the filter in the same
-                // change, so the charts load once
-                setSectors(
-                  keepAllowedSectors(
-                    sectors,
-                    userInfoState?.userRole,
-                    userInfoState?.userSectors,
-                    value
-                  )
-                );
-              }}
+              onChange={(value) => setTypes(value)}
             >
               {Object.values(ActionType).map((type) => (
                 <Option key={type} value={type}>
@@ -127,7 +122,7 @@ const ClimateActionTab = () => {
               showArrow
               style={{ width: '100%' }}
               placeholder={t('dashboard:filterAll')}
-              value={sectors}
+              value={appliedSectors}
               onChange={(value) => setSectors(value)}
             >
               {sectorOptions.map((sector) => (
@@ -136,6 +131,11 @@ const ClimateActionTab = () => {
                 </Option>
               ))}
             </Select>
+            {notAppliedSectors.length > 0 && (
+              <div className="filter-note">
+                {t('dashboard:sectorsNotApplied', { sectors: notAppliedSectors.join(', ') })}
+              </div>
+            )}
           </Col>
         </Row>
       </div>

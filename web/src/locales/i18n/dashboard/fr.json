@@ -21,6 +21,7 @@
     "tabClimateAction": "Action climatique",
     "filterTypeOfSupport": "Type de soutien",
     "filterSector": "Secteur",
+    "sectorsNotApplied": "Non appliqué tant que seul le type Mitigation est choisi : {{sectors}}",
     "filterAll": "Tous",
     "actions": "Actions",
     "activities": "Activités",

@@ -1,3 +1,4 @@
+import { ActionType } from '../Enums/action.enum';
 import { Role } from '../Enums/role.enum';
 import { getSectorSelectOptions, Sector } from '../Enums/sector.enum';
 
@@ -19,4 +20,45 @@ export const getAllowedSectorOptions = (role?: string, sectors?: string[] | null
   const options = getSectorSelectOptions();
   if (!isSectorRestricted(role, sectors)) return options;
   return options.filter((sector) => (sectors ?? []).includes(sector));
+};
+
+/** The only sectors of the dashboard's Sector filter while Mitigation is the only Type of Support chosen. */
+export const MITIGATION_SECTORS: Sector[] = [
+  Sector.Energy,
+  Sector.Transport,
+  Sector.Industry,
+  Sector.Agriculture,
+  Sector.Forestry,
+  Sector.Waste,
+];
+
+/** Mitigation is the only Type of Support chosen (with another type, or none, all sectors are listed). */
+export const isMitigationOnly = (types?: string[] | null): boolean =>
+  types?.length === 1 && types[0] === ActionType.MITIGATION;
+
+/**
+ * The sectors of the dashboard's Sector filter, in dropdown order: the sectors the user may choose,
+ * limited to the mitigation sectors while Mitigation is the only type of support chosen.
+ */
+export const getDashboardSectorOptions = (
+  role?: string,
+  sectors?: string[] | null,
+  types?: string[] | null
+): Sector[] => {
+  const options = getAllowedSectorOptions(role, sectors);
+  return isMitigationOnly(types)
+    ? options.filter((sector) => MITIGATION_SECTORS.includes(sector))
+    : options;
+};
+
+/** The chosen sectors that are still in the filter's list for these types (the order is kept). */
+export const keepAllowedSectors = (
+  chosen: string[],
+  role?: string,
+  sectors?: string[] | null,
+  types?: string[] | null
+): string[] => {
+  const allowed: string[] = getDashboardSectorOptions(role, sectors, types);
+  const kept = chosen.filter((sector) => allowed.includes(sector));
+  return kept.length === chosen.length ? chosen : kept;
 };

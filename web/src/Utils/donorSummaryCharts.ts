@@ -2,10 +2,39 @@ import {
   ApexSeries,
   KPI_PROGRESS_STATUSES,
   KpiProgressCounts,
+  NOT_LINKED,
 } from '../Definitions/climateActionDashboard.definitions';
 import { climateActionColors } from '../Definitions/dashboard.definitions';
+import { ActionType } from '../Enums/action.enum';
 import { ActivityStatus } from '../Enums/activity.enum';
 import { formatChartAmount, formatPercent } from './financeFormat';
+
+/** Translation keys of the stored (English) Activity statuses. */
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  [ActivityStatus.PLANNED]: 'report:general.donorSummary.statusPlanned',
+  [ActivityStatus.ONGOING]: 'report:general.donorSummary.statusOngoing',
+  [ActivityStatus.COMPLETED]: 'report:general.donorSummary.statusCompleted',
+  [ActivityStatus.INFORMATION_NOT_AVAILABLE]: 'common:informationNotAvailable',
+};
+
+/** Translation keys of the stored (English) types of support, and of the activities without an action. */
+const TYPE_LABEL_KEYS: Record<string, string> = {
+  [ActionType.MITIGATION]: 'report:general.donorSummary.typeMitigation',
+  [ActionType.ADAPTION]: 'report:general.donorSummary.typeAdaptation',
+  [ActionType.CROSSCUT]: 'report:general.donorSummary.typeCrossCutting',
+  [ActionType.TRANSPARENCY]: 'report:general.donorSummary.typeTransparency',
+  [ActionType.LOSS_AND_DAMAGE]: 'report:general.donorSummary.typeLossAndDamage',
+  [ActionType.OTHER]: 'report:general.donorSummary.typeOther',
+  [NOT_LINKED]: 'dashboard:activityWithoutAction',
+};
+
+/** An Activity status in the user's language; one that is not a known status is shown as stored. */
+export const activityStatusLabel = (t: any, status: string): string =>
+  STATUS_LABEL_KEYS[status] ? t(STATUS_LABEL_KEYS[status]) : status;
+
+/** A type of support in the user's language; one that is not a known type is shown as stored. */
+export const supportTypeLabel = (t: any, type: string): string =>
+  TYPE_LABEL_KEYS[type] ? t(TYPE_LABEL_KEYS[type]) : type;
 
 /**
  * One series per Activity status, in the usual order and colours, then any other status the data

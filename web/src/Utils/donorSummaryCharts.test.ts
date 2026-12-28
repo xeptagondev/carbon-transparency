@@ -1,10 +1,15 @@
+import { NOT_LINKED } from '../Definitions/climateActionDashboard.definitions';
 import { climateActionColors } from '../Definitions/dashboard.definitions';
+import { ActionType } from '../Enums/action.enum';
+import { ActivityStatus } from '../Enums/activity.enum';
 import {
+  activityStatusLabel,
   activityStatusSeries,
   amountLabel,
   amountWithPercentLabel,
   countLabel,
   kpiProgressSeries,
+  supportTypeLabel,
 } from './donorSummaryCharts';
 
 describe('activityStatusSeries', () => {
@@ -26,6 +31,24 @@ describe('activityStatusSeries', () => {
     const { series, colors } = activityStatusSeries([{ Suspended: 4 }], (status) => status);
     expect(series[4]).toEqual({ name: 'Suspended', data: [4] });
     expect(colors[4]).toBe(climateActionColors.statusOther[0]);
+  });
+});
+
+describe('activityStatusLabel and supportTypeLabel', () => {
+  const t = (key: string) => `translated ${key}`;
+
+  it('translate every known status and type, and the activities without an action', () => {
+    Object.values(ActivityStatus).forEach((status) =>
+      expect(activityStatusLabel(t, status)).toMatch(/^translated /)
+    );
+    [...Object.values(ActionType), NOT_LINKED].forEach((type) =>
+      expect(supportTypeLabel(t, type)).toMatch(/^translated /)
+    );
+  });
+
+  it('show any other value as it is stored', () => {
+    expect(activityStatusLabel(t, 'Suspended')).toBe('Suspended');
+    expect(supportTypeLabel(t, 'Enabling')).toBe('Enabling');
   });
 });
 

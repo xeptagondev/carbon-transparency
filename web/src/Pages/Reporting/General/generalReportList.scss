@@ -1,3 +1,5 @@
+@use '../../../Styles/chartCard';
+
 .general-reports {
   .general-report-card {
     background-color: #ffffff;
@@ -39,7 +41,8 @@
     }
   }
 
-  // Donor summary charts (TRAN-291): the dashboard's card styles only apply under .dashboard-page
+  // Donor summary charts (TRAN-291): the dashboard's card styles only apply under .dashboard-page,
+  // so both pages take the shared ones from Styles/_chartCard.scss
   .donor-summary-charts {
     margin-top: 30px;
 
@@ -55,35 +58,24 @@
     }
 
     .chart-section-card {
+      @include chartCard.chart-card(20px);
       border: 1px solid #f0f0f0;
-      border-radius: 10px;
-      width: 100%;
-      padding: 20px;
-      margin-bottom: 20px;
     }
 
-    // Cards side by side take the height of the tallest one (the card keeps its bottom margin)
     .ant-col > .chart-section-card {
-      height: calc(100% - 20px);
+      @include chartCard.chart-card-full-height(20px);
     }
 
     .chart-title {
-      font-weight: 500;
-      color: #615d67;
-      margin-bottom: 20px;
+      @include chartCard.chart-title;
     }
 
     .chart-note {
-      margin-top: 15px;
-      color: #8c8c8c;
-      font-size: 12px;
+      @include chartCard.chart-note;
     }
 
     .empty-chart {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
+      @include chartCard.empty-chart;
     }
   }
 }

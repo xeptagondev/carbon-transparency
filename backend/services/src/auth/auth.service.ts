@@ -168,6 +168,8 @@ export class AuthService {
         actionProps: {
           emailType: EmailTemplates.FORGOT_PASSOWRD.id,
           sender: email,
+          // The queue stops trying once the link in the email has expired.
+          expiresAt: expireDate,
           subject: this.helperService.getEmailTemplateMessage(
             EmailTemplates.FORGOT_PASSOWRD["subject"],
             templateData,

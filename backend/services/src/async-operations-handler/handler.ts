@@ -12,5 +12,6 @@ export const handler: Handler = async (event: any, context: Context) => {
     }
   );
 
-  await app.get(AsyncOperationsHandlerInterface).asyncHandler(event);
+  // In queue mode this is the list of failed messages, which SQS needs to keep them.
+  return await app.get(AsyncOperationsHandlerInterface).asyncHandler(event);
 };

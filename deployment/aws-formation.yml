@@ -388,6 +388,17 @@ Resources:
       FifoQueue: true
       ContentBasedDeduplication: true
       VisibilityTimeout: 60
+      # A message that keeps failing is moved aside instead of being retried until it expires.
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt AsyncDeadLetterQueue.Arn
+        maxReceiveCount: 5
+
+  AsyncDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'AsyncQueueMRV${EnvironmentName}-dlq.fifo'
+      FifoQueue: true
+      MessageRetentionPeriod: 1209600
 
   # DBInstanceProd:
   #   Type: AWS::RDS::DBInstance

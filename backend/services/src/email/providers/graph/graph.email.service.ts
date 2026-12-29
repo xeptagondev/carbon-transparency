@@ -196,7 +196,11 @@ export class GraphEmailService extends BaseEmailService {
 
         // Anything else, including every other 4xx, fails now. Retrying a
         // malformed payload only burns the queue's time.
-        throw new Error(this.describeFailure(status, graphCode, error));
+        // The status or network code tells the queue whether to retry, give up or pause.
+        throw Object.assign(
+          new Error(this.describeFailure(status, graphCode, error)),
+          { status, code: status ? undefined : error?.code }
+        );
       }
     }
   }

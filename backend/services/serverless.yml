@@ -128,6 +128,7 @@ functions:
       - sqs:
           arn: arn:aws:sqs:us-east-1:302213478610:AsyncQueueMRV${self:provider.stage}.fifo
           batchSize: 10
+          functionResponseType: ReportBatchItemFailures
     ssmToEnvironment:
       - SMTP_PASSWORD
       - DB_PASSWORD

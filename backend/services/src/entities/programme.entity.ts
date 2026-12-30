@@ -40,7 +40,7 @@ export class ProgrammeEntity {
 
   /** No longer on the programme form (TRAN-277). Keep the column: annex_three_view reads it. */
   @Column({ nullable: true })
-  startYear: number;
+  startYear?: number;
 
   @Column("varchar", { array: true, nullable: false })
   natImplementor: string[];

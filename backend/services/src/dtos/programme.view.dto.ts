@@ -25,7 +25,7 @@ export class ProgrammeViewDto {
 
   recipientEntity: string[];
 
-  startYear: number;
+  startYear?: number;
 
   interNationalImplementor: string[];
 

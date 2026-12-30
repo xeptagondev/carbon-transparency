@@ -38,8 +38,9 @@ export class ProgrammeEntity {
   @Column("varchar", { array: true, nullable: false })
   affectedSubSector: string[];
 
-  @Column()
-  startYear: number;
+  /** No longer on the programme form (TRAN-277). Keep the column: annex_three_view reads it. */
+  @Column({ nullable: true })
+  startYear?: number;
 
   @Column("varchar", { array: true, nullable: false })
   natImplementor: string[];

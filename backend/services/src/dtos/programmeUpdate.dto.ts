@@ -40,12 +40,13 @@ export class ProgrammeUpdateDto {
     })
     affectedSubSector: string[];
 
-    @IsNotEmpty()
+    // No longer on the programme form (TRAN-277); still accepted and stored when sent.
+    @IsOptional()
     @IsNumber()
     @Min(2013)
     @Max(2049)
-    @ApiProperty()
-    startYear: number;
+    @ApiPropertyOptional()
+    startYear?: number;
 
     @IsArray()
     @ArrayMinSize(1)

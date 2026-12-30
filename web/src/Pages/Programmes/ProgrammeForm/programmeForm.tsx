@@ -140,14 +140,6 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
   const [newKpiList, setNewKpiList] = useState<NewKpiData[]>([]);
   const [handleKPI, setHandleKPI] = useState<boolean>(false);
 
-  // Initialization Logic
-
-  const yearsList: number[] = [];
-
-  for (let year = 2013; year <= 2049; year++) {
-    yearsList.push(year);
-  }
-
   // Column Definition
 
   const projTableColumns = getProjectTableColumns();
@@ -536,7 +528,6 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
             description: entityData.description,
             objective: entityData.objectives,
             programmeStatus: entityData.programmeStatus,
-            startYear: entityData.startYear,
             natAnchor: entityData.natAnchor,
             sector: entityData.sector,
             affectedSubSector: entityData.affectedSubSector,
@@ -1006,29 +997,6 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                 </Col>
               </Row>
               <Row gutter={gutterSize}>
-                <Col {...quarterColumnBps}>
-                  <Form.Item
-                    label={
-                      <label className="form-item-header">{t('formHeader:startYearTitle')}</label>
-                    }
-                    name="startYear"
-                    rules={[validation.required]}
-                  >
-                    <Select
-                      size="large"
-                      style={{ fontSize: inputFontSize }}
-                      allowClear
-                      disabled={isView}
-                      showSearch
-                    >
-                      {yearsList.map((year) => (
-                        <Option key={year} value={year}>
-                          {year}
-                        </Option>
-                      ))}
-                    </Select>
-                  </Form.Item>
-                </Col>
                 <Col {...halfColumnBps}>
                   <Form.Item
                     label={
@@ -1046,7 +1014,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
                     ></Select>
                   </Form.Item>
                 </Col>
-                <Col {...quarterColumnBps}>
+                <Col {...halfColumnBps}>
                   <Form.Item
                     label={
                       <label className="form-item-header">

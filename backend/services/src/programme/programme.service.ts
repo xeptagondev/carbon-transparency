@@ -324,6 +324,8 @@ export class ProgrammeService {
 		programmeUpdate.action = currentProgramme.action;
 		programmeUpdate.path = currentProgramme.path;
 		programmeUpdate.sector = currentProgramme.sector;
+		// The form no longer sends a start year: keep the stored one (TRAN-277)
+		programmeUpdate.startYear = programmeUpdateDto.startYear ?? currentProgramme.startYear;
 		// programmeUpdate.type = currentProgramme.type;
 		programmeUpdate.projects = currentProgramme.projects;
 		programmeUpdate.activities = currentProgramme.activities;

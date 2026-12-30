@@ -24,9 +24,22 @@ export class SmtpEmailService extends BaseEmailService {
         user: this.configService.get<string>("email.username"),
         pass: this.configService.get<string>("email.password"),
       },
+      // nodemailer's defaults (up to 10 minutes) are longer than the 60s a Lambda may run.
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 30000,
       // pool: true,
       // maxMessages : 14
     });
+  }
+
+  async isReachable(): Promise<boolean> {
+    try {
+      await this.transporter.verify();
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   protected async deliver(message: NormalisedEmail): Promise<any> {

@@ -25,6 +25,8 @@ function email(actionId: number, sender: string, extra: any = {}) {
 function build(actions: any[] = [], failed: any[] = []) {
   const state = {
     cursor: 0,
+    readOnly: false,
+    reachable: false,
     failed: new Map(failed.map((f) => [f.actionId, f])),
   };
   const sendEmail = jest.fn(async (_data: any) => undefined);
@@ -40,10 +42,16 @@ function build(actions: any[] = [], failed: any[] = []) {
     logger as any,
     {
       findOneBy: async () => ({ counter: state.cursor }),
-      save: async (c: any) => (state.cursor = c.counter),
+      save: async (c: any) => {
+        if (state.readOnly) throw new Error("read-only");
+        state.cursor = c.counter;
+      },
     } as any,
     {
       createQueryBuilder: () => query,
+      // Stands in for the "later emails to this person" lookup.
+      find: async ({ where }: any) =>
+        actions.filter((a) => a.actionId > where.actionId.value),
       // A loaded entity has the type as a number, unlike the raw query.
       findOneBy: async ({ actionId }: any) => {
         const a = actions.find((x) => x.actionId === actionId);
@@ -57,7 +65,10 @@ function build(actions: any[] = [], failed: any[] = []) {
         ),
       save: async (f: any) => state.failed.set(f.actionId, f),
     } as any,
-    new AsyncOperationsHandlerService({ sendEmail } as any, logger as any),
+    new AsyncOperationsHandlerService(
+      { sendEmail, isReachable: async () => state.reachable } as any,
+      logger as any
+    ),
     { get: () => "noreply@x.test" } as any
   );
   return { service, state, sendEmail };
@@ -171,6 +182,106 @@ describe("AsyncOperationsDatabaseHandlerService", () => {
     expect(state.failed.get(1).status).toBe("Failed");
     expect(state.failed.get(2).status).toBe("Failed");
   });
+
+  const dropped = () => failWith({ code: "ETIMEDOUT", command: "CONN" });
+
+  it("sets aside an email whose connection drops while the server is fine", async () => {
+    const { service, state, sendEmail } = build([
+      email(1, "a@x"),
+      email(2, "b@x"),
+    ]);
+    state.reachable = true;
+    sendEmail.mockRejectedValueOnce(dropped());
+
+    expect(await service.processPending()).toBe(POLL_DELAY_MS);
+    expect(state.failed.get(1).status).toBe("Retrying");
+    expect(state.cursor).toBe(2);
+  });
+
+  it("pauses when the connection drops and the server cannot be reached", async () => {
+    const { service, state, sendEmail } = build([email(1, "a@x")]);
+    sendEmail.mockRejectedValueOnce(dropped());
+
+    expect(await service.processPending()).toBe(PAUSE_DELAY_MS);
+    expect(state.cursor).toBe(0);
+    expect(state.failed.size).toBe(0);
+  });
+
+  it("does not send again while progress cannot be saved", async () => {
+    const { service, state, sendEmail } = build([email(1, "a@x")]);
+    state.readOnly = true;
+
+    await expect(service.processPending()).rejects.toThrow("read-only");
+    await expect(service.processPending()).rejects.toThrow("read-only");
+    state.readOnly = false;
+    await service.processPending();
+
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(state.cursor).toBe(1);
+  });
+
+  it("does not send a retry again when marking it sent fails", async () => {
+    const { service, state, sendEmail } = build([email(1, "a@x")], [due(1)]);
+    state.cursor = 1;
+    const save = jest.spyOn(state.failed, "set");
+    save.mockImplementationOnce(() => {
+      throw new Error("read-only");
+    });
+
+    await expect(service.processPending()).rejects.toThrow("read-only");
+    await service.processPending();
+
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(state.failed.get(1).status).toBe("Sent");
+  });
+
+  it("waits longer after each failed pass", async () => {
+    const { service } = build();
+    jest
+      .spyOn(service, "processPending")
+      .mockRejectedValue(new Error("database down"));
+    const delays: number[] = [];
+    // Runs the next pass at once, three times, and records the waits asked for.
+    const timer = jest.spyOn(global, "setTimeout").mockImplementation(((
+      next: () => void,
+      delay: number
+    ) => {
+      if (delays.push(delay) < 3) queueMicrotask(next);
+    }) as any);
+
+    await service.asyncHandler({});
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    timer.mockRestore();
+
+    expect(delays).toEqual([
+      POLL_DELAY_MS,
+      POLL_DELAY_MS * 2,
+      POLL_DELAY_MS * 4,
+    ]);
+  });
+
+  it.each([
+    ["FORGOT_PASSOWRD", "FORGOT_PASSOWRD", "Failed", 0],
+    ["USER_CREATE", "FORCE_CHANGE_PASSWORD", "Failed", 0],
+    ["FORGOT_PASSOWRD", "CHANGE_PASSWORD", "Sent", 1],
+  ])(
+    "retrying %s after a later %s ends as %s",
+    async (older, newer, status, sends) => {
+      const { service, state, sendEmail } = build(
+        [
+          email(1, "a@x", { emailType: older }),
+          email(2, "a@x", { emailType: newer }),
+        ],
+        [due(1)]
+      );
+      state.cursor = 2;
+
+      await service.processPending();
+
+      expect(sendEmail).toHaveBeenCalledTimes(sends);
+      expect(state.failed.get(1).status).toBe(status);
+    }
+  );
 
   it("records corrupt data and an email with no recipient", async () => {
     const { service, state, sendEmail } = build([

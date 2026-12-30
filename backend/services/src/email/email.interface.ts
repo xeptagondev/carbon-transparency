@@ -7,6 +7,8 @@ import { Injectable } from "@nestjs/common";
 @Injectable()
 export abstract class EmailHandlerInterface {
   public abstract sendEmail(emailDataObj: any): Promise<any>;
+  /** True if the mail server can be connected and logged in to right now. */
+  public abstract isReachable(): Promise<boolean>;
 }
 
 /**

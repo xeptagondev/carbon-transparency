@@ -20,6 +20,10 @@ describe("classifyFailure", () => {
       "unverified sender",
       smtp("EMESSAGE", "DATA", 554, "not verified: noreply@x.test"),
     ],
+    ["sending quota at DATA", smtp("EMESSAGE", "DATA", 454)],
+    ["sending paused", smtp("EMESSAGE", "DATA", 554, "Sending paused")],
+    ["send-as denied", smtp("EMESSAGE", "DATA", 554, "5.2.252 SendAsDenied")],
+    ["relay denied", smtp("EENVELOPE", "RCPT TO", 554, "Relay access denied")],
     ["Graph permission", graph(403)],
     ["Graph quota", graph(429)],
     ["Graph unreachable", Object.assign(new Error("x"), { code: "ENOTFOUND" })],
@@ -30,8 +34,6 @@ describe("classifyFailure", () => {
   it.each([
     ["recipient greylisted", smtp("EENVELOPE", "RCPT TO", 451)],
     ["recipient busy", smtp("EENVELOPE", "RCPT TO", 421)],
-    ["timeout while sending", smtp("ETIMEDOUT", "DATA")],
-    ["connection lost while sending", smtp("ECONNECTION", "DATA")],
     ["Graph server error", graph(503)],
     ["unknown error", new Error("something else")],
   ])("retries later: %s", (_, error) => {

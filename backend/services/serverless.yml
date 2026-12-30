@@ -127,7 +127,8 @@ functions:
     events:
       - sqs:
           arn: arn:aws:sqs:us-east-1:302213478610:AsyncQueueMRV${self:provider.stage}.fifo
-          batchSize: 10
+          # One at a time, so a slow send cannot fail the rest of a batch with it.
+          batchSize: 1
           functionResponseType: ReportBatchItemFailures
     ssmToEnvironment:
       - SMTP_PASSWORD

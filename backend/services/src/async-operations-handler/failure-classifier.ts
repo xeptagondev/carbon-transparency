@@ -25,6 +25,22 @@ const UNREACHABLE = [
   "EHOSTUNREACH",
 ];
 
+/** Refusals about the sending account, which every email would get. */
+const ACCOUNT_REFUSAL =
+  /sending (is )?paused|SendAsDenied|not allowed to send as|relay(ing)? (access )?(denied|not permitted)/i;
+
+export const isExpired = (props: any): boolean =>
+  !!props?.expiresAt && props.expiresAt <= Date.now();
+
+/**
+ * nodemailer reports every timeout, reset or unexpected close as command CONN, even halfway
+ * through sending a message. So this alone does not tell whether the server is down or this one
+ * email is the problem.
+ */
+export const isDroppedConnection = (error: any): boolean =>
+  error?.command === "CONN" &&
+  ["ETIMEDOUT", "ESOCKET", "ECONNECTION"].includes(error?.code);
+
 /**
  * Sorts an error from either mail transport. Anything not recognised is TEMPORARY, which is the
  * safe default: it neither stops the queue nor drops the email at once.
@@ -50,16 +66,18 @@ export function classifyFailure(error: any, sourceEmail?: string): FailureKind {
   // A reply about the recipient or the content concerns this email only.
   const aboutThisEmail = command === "RCPT TO" || command === "DATA";
 
-  if (command === "MAIL FROM" || [530, 535].includes(reply)) {
-    return FailureKind.SETUP;
-  }
+  // 454 is how a sending quota or rate limit is reported (Amazon SES), at any stage.
   if (
-    !aboutThisEmail &&
-    ([421, 454].includes(reply) || UNREACHABLE.includes(code))
+    command === "MAIL FROM" ||
+    [454, 530, 535].includes(reply) ||
+    (reply >= 500 && ACCOUNT_REFUSAL.test(String(error?.message || "")))
   ) {
     return FailureKind.SETUP;
   }
-  // Could not connect at all; a timeout later in the exchange is retried per email.
+  if (!aboutThisEmail && (reply === 421 || UNREACHABLE.includes(code))) {
+    return FailureKind.SETUP;
+  }
+  // Could not connect, or the connection was lost: see isDroppedConnection.
   if (code === "ETIMEDOUT" && command === "CONN") {
     return FailureKind.SETUP;
   }

@@ -8,6 +8,7 @@ import {
 } from "./async-operations.interface";
 
 import { SQSClient, SendMessageCommand } from "@aws-sdk/client-sqs"
+import { createHash } from "crypto";
 
 @Injectable()
 export class AsyncOperationsQueueService implements AsyncOperationsInterface {
@@ -70,7 +71,14 @@ export class AsyncOperationsQueueService implements AsyncOperationsInterface {
         },
       },
       MessageBody: JSON.stringify(action.actionProps),
-      MessageGroupId: this.configService.get("systemType")
+      // A failed message holds back its group, so each recipient has their own: one bad address
+      // does not delay others, and a person's emails still arrive in order.
+      MessageGroupId:
+        action.actionType === AsyncActionType.Email
+          ? createHash("sha256")
+              .update(String(action.actionProps?.sender))
+              .digest("hex")
+          : this.configService.get("systemType"),
     });
 
     try {

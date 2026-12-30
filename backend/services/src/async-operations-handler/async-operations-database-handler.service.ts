@@ -1,16 +1,22 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { InjectRepository } from "@nestjs/typeorm";
-import { LessThanOrEqual, Repository } from "typeorm";
+import { LessThanOrEqual, Like, MoreThan, Repository } from "typeorm";
 import { AsyncOperationsHandlerInterface } from "./async-operations-handler-interface.service";
 import { AsyncOperationsHandlerService } from "./async-operations-handler.service";
-import { classifyFailure, FailureKind } from "./failure-classifier";
+import {
+  classifyFailure,
+  FailureKind,
+  isDroppedConnection,
+  isExpired,
+} from "./failure-classifier";
 import { AsyncActionEntity } from "../entities/async.action.entity";
 import { AsyncActionFailedEntity } from "../entities/async.action.failed.entity";
 import { Counter } from "../entities/counter.entity";
 import { AsyncActionFailureStatus } from "../enums/async.action.failure.status.enum";
 import { AsyncActionType } from "../enums/async.action.type.enum";
 import { CounterType } from "../enums/counter.type.enum";
+import { EmailTemplates } from "../email/email.template";
 
 const MINUTE = 60 * 1000;
 export const POLL_DELAY_MS = 5000;
@@ -23,12 +29,24 @@ export const RETRY_DELAYS_MS = [
   6 * 60 * MINUTE,
 ];
 
+/** Emails carrying a link, password or key that a later one of the same group makes useless. */
+const REPLACEABLE: string[][] = [
+  [EmailTemplates.FORGOT_PASSOWRD.id],
+  [EmailTemplates.USER_CREATE.id, EmailTemplates.FORCE_CHANGE_PASSWORD.id],
+  [EmailTemplates.API_KEY_EMAIL.id],
+];
+
 type Failure = { kind: FailureKind; message: string; expiresAt?: number };
 
 @Injectable()
 export class AsyncOperationsDatabaseHandlerService
   implements AsyncOperationsHandlerInterface
 {
+  // Kept in memory so that nothing is sent twice while the database refuses writes.
+  private lastDone = 0;
+  private sentRetries = new Set<number>();
+  private passErrors = 0;
+
   constructor(
     private logger: Logger,
     @InjectRepository(Counter) private counterRepo: Repository<Counter>,
@@ -50,8 +68,10 @@ export class AsyncOperationsDatabaseHandlerService
     let delay = POLL_DELAY_MS;
     try {
       delay = await this.processPending();
+      this.passErrors = 0;
     } catch (error) {
       this.logger.error("database asyncHandler failed", error);
+      delay = Math.min(POLL_DELAY_MS * 2 ** this.passErrors++, PAUSE_DELAY_MS);
     }
     setTimeout(() => void this.poll(), delay);
   }
@@ -65,10 +85,15 @@ export class AsyncOperationsDatabaseHandlerService
     const counter = await this.counterRepo.findOneBy({
       id: CounterType.ASYNC_OPERATIONS,
     });
+    const saved = counter ? counter.counter : 0;
+    // An earlier save failed: nothing more is sent until the progress can be written.
+    if (this.lastDone > saved) {
+      await this.saveProgress(this.lastDone);
+    }
     const actions = await this.asyncActionRepo
       .createQueryBuilder("asyncAction")
       .where("asyncAction.actionId > :lastExecuted", {
-        lastExecuted: counter ? counter.counter : 0,
+        lastExecuted: Math.max(saved, this.lastDone),
       })
       .orderBy('"actionId"', "ASC")
       .select(['"actionId"', '"actionType"', '"actionProps"'])
@@ -83,10 +108,8 @@ export class AsyncOperationsDatabaseHandlerService
       if (failure) {
         await this.recordFailure(action.actionId, failure);
       }
-      await this.counterRepo.save({
-        id: CounterType.ASYNC_OPERATIONS,
-        counter: action.actionId,
-      });
+      this.lastDone = action.actionId;
+      await this.saveProgress(action.actionId);
     }
     return POLL_DELAY_MS;
   }
@@ -102,9 +125,23 @@ export class AsyncOperationsDatabaseHandlerService
     });
 
     for (const record of due) {
+      // Sent on an earlier pass, but that could not be saved.
+      if (this.sentRetries.has(record.actionId)) {
+        await this.markSent(record);
+        continue;
+      }
       const action = await this.asyncActionRepo.findOneBy({
         actionId: record.actionId,
       });
+      if (action && (await this.isReplaced(action))) {
+        await this.failedRepo.save({
+          ...record,
+          status: AsyncActionFailureStatus.FAILED,
+          error: "Replaced by a newer email",
+          nextAttemptAt: null,
+        });
+        continue;
+      }
       const failure: Failure = action
         ? await this.attempt(action)
         : {
@@ -120,15 +157,55 @@ export class AsyncOperationsDatabaseHandlerService
       if (failure) {
         await this.recordFailure(record.actionId, failure, record);
       } else {
-        await this.failedRepo.save({
-          ...record,
-          status: AsyncActionFailureStatus.SENT,
-          attempts: record.attempts + 1,
-          nextAttemptAt: null,
-        });
+        this.sentRetries.add(record.actionId);
+        await this.markSent(record);
       }
     }
     return true;
+  }
+
+  private async saveProgress(actionId: number): Promise<void> {
+    await this.counterRepo.save({
+      id: CounterType.ASYNC_OPERATIONS,
+      counter: actionId,
+    });
+  }
+
+  private async markSent(record: AsyncActionFailedEntity): Promise<void> {
+    await this.failedRepo.save({
+      ...record,
+      status: AsyncActionFailureStatus.SENT,
+      attempts: record.attempts + 1,
+      nextAttemptAt: null,
+    });
+    this.sentRetries.delete(record.actionId);
+  }
+
+  /** True if a later email to the same person has made this one's link, password or key useless. */
+  private async isReplaced(action: AsyncActionEntity): Promise<boolean> {
+    const read = (text: string) => {
+      try {
+        return JSON.parse(text);
+      } catch {
+        return undefined;
+      }
+    };
+    const props = read(action.actionProps);
+    const group = REPLACEABLE.find((ids) => ids.includes(props?.emailType));
+    if (!group || !props.sender) {
+      return false;
+    }
+    const later = await this.asyncActionRepo.find({
+      where: {
+        actionId: MoreThan(action.actionId),
+        actionType: AsyncActionType.Email,
+        actionProps: Like(`%${JSON.stringify(props.sender)}%`),
+      },
+    });
+    return later.some((row) => {
+      const other = read(row.actionProps);
+      return other?.sender === props.sender && group.includes(other?.emailType);
+    });
   }
 
   /** Carries out one action. Returns nothing on success. */
@@ -140,7 +217,7 @@ export class AsyncOperationsDatabaseHandlerService
     try {
       const props = JSON.parse(action.actionProps);
       expiresAt = props?.expiresAt;
-      if (expiresAt && expiresAt <= Date.now()) {
+      if (isExpired(props)) {
         return {
           kind: FailureKind.PERMANENT,
           message: "Expired before it could be sent",
@@ -158,11 +235,20 @@ export class AsyncOperationsDatabaseHandlerService
         props
       );
     } catch (error) {
+      let kind = classifyFailure(
+        error,
+        this.configService.get<string>("email.source")
+      );
+      // The server answers, so the dropped connection was about this email.
+      if (
+        kind === FailureKind.SETUP &&
+        isDroppedConnection(error) &&
+        (await this.asyncOperationsHandlerService.isMailServerReachable())
+      ) {
+        kind = FailureKind.TEMPORARY;
+      }
       return {
-        kind: classifyFailure(
-          error,
-          this.configService.get<string>("email.source")
-        ),
+        kind,
         message: String(error?.message || error),
         expiresAt,
       };

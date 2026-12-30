@@ -50,14 +50,20 @@ export class GraphTokenProvider {
       // with it the client secret.
       const code = error?.errorCode || "unknown";
       const detail = error?.errorMessage || error?.message || "";
-      throw new Error(
-        `Microsoft Graph token request failed for tenant ${this.tenantId}: ${code} ${detail}`.trim()
+      throw Object.assign(
+        new Error(
+          `Microsoft Graph token request failed for tenant ${this.tenantId}: ${code} ${detail}`.trim()
+        ),
+        { code: "EAUTH" }
       );
     }
 
     if (!result?.accessToken) {
-      throw new Error(
-        `Microsoft Graph token request for tenant ${this.tenantId} returned no access token.`
+      throw Object.assign(
+        new Error(
+          `Microsoft Graph token request for tenant ${this.tenantId} returned no access token.`
+        ),
+        { code: "EAUTH" }
       );
     }
     return result.accessToken;

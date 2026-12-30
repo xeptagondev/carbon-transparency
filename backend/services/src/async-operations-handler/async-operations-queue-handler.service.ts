@@ -3,6 +3,8 @@ import { AsyncOperationsHandlerInterface } from "./async-operations-handler-inte
 import { SQSEvent } from "aws-lambda";
 import { AsyncOperationsHandlerService } from "./async-operations-handler.service";
 import { AsyncActionType } from "../enums/async.action.type.enum";
+import { ConfigService } from "@nestjs/config";
+import { classifyFailure, FailureKind, isExpired } from "./failure-classifier";
 
 type Response = { batchItemFailures: { itemIdentifier: string }[] };
 
@@ -12,7 +14,8 @@ export class AsyncOperationsQueueHandlerService
 {
   constructor(
     private asyncOperationsHandlerService: AsyncOperationsHandlerService,
-    private logger: Logger
+    private logger: Logger,
+    private configService: ConfigService
   ) {}
 
   async asyncHandler(event: SQSEvent): Promise<Response> {
@@ -21,19 +24,33 @@ export class AsyncOperationsQueueHandlerService
 
     for (const record of event.Records) {
       const actionType = record.messageAttributes?.actionType?.stringValue;
+      const isEmail = actionType === AsyncActionType.Email.toString();
       try {
-        
-        await this.asyncOperationsHandlerService.handler(
-          actionType,
-          JSON.parse(record.body)
-        );
+        const body = JSON.parse(record.body);
+        if (isEmail && isExpired(body)) {
+          this.logger.log(
+            `Email ${record.messageId} expired before it could be sent`
+          );
+          continue;
+        }
+        await this.asyncOperationsHandlerService.handler(actionType, body);
       } catch (exception) {
         this.logger.log("queue asyncHandler failed", exception);
-        if (actionType?.toString() === AsyncActionType.Email.toString()) {
-          response.batchItemFailures.push({ itemIdentifier: record.messageId });
-        } else {
+        if (!isEmail) {
           throw exception;
         }
+        const kind = classifyFailure(
+          exception,
+          this.configService.get<string>("email.source")
+        );
+        // Returning one that can never be sent would only hold up the recipient's next emails.
+        if (kind === FailureKind.PERMANENT) {
+          this.logger.log(
+            `Email ${record.messageId} given up: ${exception?.message}`
+          );
+          continue;
+        }
+        response.batchItemFailures.push({ itemIdentifier: record.messageId });
       }
     }
     return response;

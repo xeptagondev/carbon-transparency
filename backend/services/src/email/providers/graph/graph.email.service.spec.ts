@@ -403,6 +403,10 @@ describe("GraphEmailService", () => {
         /ErrorInvalidRecipients/
       );
       expect(post()).toHaveBeenCalledTimes(1);
+      // The queue decides between retrying, giving up and pausing from this.
+      await expect(service.sendEmail(message())).rejects.toMatchObject({
+        status: 400,
+      });
     });
 
     it("honours Retry-After on a 429", async () => {

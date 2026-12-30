@@ -13,6 +13,10 @@ export class AsyncOperationsHandlerService {
     private logger: Logger
   ) {}
 
+  isMailServerReachable(): Promise<boolean> {
+    return this.emailService.isReachable();
+  }
+
   async handler(actionType: any, dataObject: any) {
 
     this.logger.log("AsyncOperationsHandlerService started", actionType.toString());

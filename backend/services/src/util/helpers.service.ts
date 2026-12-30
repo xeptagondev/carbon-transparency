@@ -73,7 +73,7 @@ export class HelperService {
   public generateRandomPassword() {
     var pass = "";
     var str =
-      "ABCDEFGHIJKLMNOPQRSTUVWXYZ" + "abcdefghijklmnopqrstuvwxyz0123456789@$";
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ" + "abcdefghijklmnopqrstuvwxyz0123456789@";
 
     for (let i = 1; i <= 8; i++) {
       var char = Math.floor(Math.random() * str.length + 1);
@@ -278,7 +278,8 @@ export class HelperService {
           if (data.hasOwnProperty(key)) {
               var find = `{{${key}}}`;
               var re = new RegExp(find, 'g');
-              template = template.replace(re, data[key]);
+              // A function, so that "$" in a value is not read as a replacement pattern.
+              template = template.replace(re, () => data[key]);
           }
       }
 

@@ -387,7 +387,36 @@ Resources:
       QueueName: !Sub 'AsyncQueueMRV${EnvironmentName}.fifo'
       FifoQueue: true
       ContentBasedDeduplication: true
-      VisibilityTimeout: 60
+      # Six times the worker's 60s timeout, as AWS advises.
+      VisibilityTimeout: 360
+      # A message that keeps failing is moved aside instead of being retried until it expires.
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt AsyncDeadLetterQueue.Arn
+        maxReceiveCount: 5
+
+  AsyncDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'AsyncQueueMRV${EnvironmentName}-dlq.fifo'
+      FifoQueue: true
+      MessageRetentionPeriod: 1209600
+
+  AsyncDeadLetterAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'AsyncQueueMRV${EnvironmentName}-dead-letters'
+      AlarmDescription: Emails or other async actions were moved to the dead-letter queue
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt AsyncDeadLetterQueue.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
 
   # DBInstanceProd:
   #   Type: AWS::RDS::DBInstance

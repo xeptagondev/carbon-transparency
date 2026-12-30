@@ -33,6 +33,11 @@ export abstract class BaseEmailService extends EmailHandlerInterface {
   /** Transport-specific send. Only called for a message that should go out. */
   protected abstract deliver(message: NormalisedEmail): Promise<any>;
 
+  /** A transport that can test its connection overrides this. */
+  async isReachable(): Promise<boolean> {
+    return false;
+  }
+
   async sendEmail(emailDataObj: any): Promise<any> {
     if (emailDataObj?.sender && !this.emailDisabled) {
       return this.deliver({

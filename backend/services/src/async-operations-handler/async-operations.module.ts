@@ -9,6 +9,7 @@ import configuration from "../configuration";
 import { EmailModule } from "../email/email.module";
 import { AsyncActionEntity } from "../entities/async.action.entity";
 import { Counter } from "../entities/counter.entity";
+import { AsyncActionFailedEntity } from "../entities/async.action.failed.entity";
 import { AsyncOperationType } from "../enums/async.operation.type.enum";
 import { TypeOrmConfigService } from "../typeorm.config.service";
 
@@ -23,7 +24,7 @@ import { TypeOrmConfigService } from "../typeorm.config.service";
     TypeOrmModule.forRootAsync({
       useClass: TypeOrmConfigService,
     }),
-    TypeOrmModule.forFeature([AsyncActionEntity, Counter]),
+    TypeOrmModule.forFeature([AsyncActionEntity, AsyncActionFailedEntity, Counter]),
     // RegistryClientModule,
     EmailModule,
     // CadtModule,

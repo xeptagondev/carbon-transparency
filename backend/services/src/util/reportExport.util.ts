@@ -19,7 +19,7 @@ export interface ProjectionYears {
 }
 
 /** Years are stored in arrays that start at the year 2000 and end at 2050. */
-const isUsableYear = (year: unknown): year is number =>
+export const isUsableYear = (year: unknown): year is number =>
   typeof year === "number" && Number.isInteger(year) && year >= 2000 && year <= 2050;
 
 /**

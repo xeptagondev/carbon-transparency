@@ -133,7 +133,8 @@ describe('ActionService', () => {
 		helperServiceMock = {
 			formatReqMessagesString: jest.fn(),
 			parseMongoQueryToSQLWithTable: jest.fn(),
-			generateWhereSQL: jest.fn(),
+			generateWhereSQL: jest.fn().mockReturnValue({ sql: '', parameters: {} }),
+			generateOrderBy: jest.fn().mockReturnValue({ column: '"action"."actionId"', order: 'DESC' }),
 			refreshMaterializedViews: jest.fn(),
 			doesUserHaveSectorPermission: jest.fn(),
 			doesUserHaveValidatePermission: jest.fn()
@@ -580,6 +581,8 @@ describe('ActionService', () => {
 			leftJoinAndMapMany: jest.fn().mockReturnThis(),
 			orderBy: jest.fn().mockReturnThis(),
 			getQuery: jest.fn().mockReturnThis(),
+			getParameters: jest.fn().mockReturnValue({}),
+			setParameters: jest.fn().mockReturnThis(),
 			getCount: jest.fn().mockReturnThis(),
 			offset: jest.fn().mockReturnThis(),
 			limit: jest.fn().mockReturnThis(),
@@ -616,6 +619,8 @@ describe('ActionService', () => {
 			leftJoinAndMapMany: jest.fn().mockReturnThis(),
 			orderBy: jest.fn().mockReturnThis(),
 			getQuery: jest.fn().mockReturnThis(),
+			getParameters: jest.fn().mockReturnValue({}),
+			setParameters: jest.fn().mockReturnThis(),
 			getCount: jest.fn().mockReturnThis(),
 			offset: jest.fn().mockReturnThis(),
 			limit: jest.fn().mockReturnThis(),

@@ -13,6 +13,10 @@ import { User } from "../entities/user.entity";
 import { GHGInventoryManipulate } from "../enums/user.enum";
 import { GHGS } from "../enums/shared.enum";
 
+// The GWP value comes from the request, so it is passed as a parameter.
+const UPDATE_MITIGATION_TIMELINE =
+  "SELECT update_mitigation_timeline($1::numeric::INTEGER, $2, $3::INTEGER)";
+
 @Injectable()
 export class ConfigurationSettingsService {
 	constructor(
@@ -189,12 +193,12 @@ export class ConfigurationSettingsService {
 		try {
 			const currentYear = new Date().getFullYear();
 
-			if (oldGwpValue === undefined || newGwpValue.gwp_ch4 !== oldGwpValue.gwp_ch4) {
-				await this.entityManager.query(`SELECT update_mitigation_timeline(${newGwpValue.gwp_ch4}::INTEGER, '${GHGS.CH}', ${currentYear}::INTEGER);`);
+			if (newGwpValue.gwp_ch4 != null && newGwpValue.gwp_ch4 !== oldGwpValue?.gwp_ch4) {
+				await this.entityManager.query(UPDATE_MITIGATION_TIMELINE, [newGwpValue.gwp_ch4, GHGS.CH, currentYear]);
 			}
 	
-			if (oldGwpValue === undefined || newGwpValue.gwp_n2o !== oldGwpValue.gwp_n2o) {
-				await this.entityManager.query(`SELECT update_mitigation_timeline(${newGwpValue.gwp_n2o}::INTEGER, '${GHGS.NO}', ${currentYear}::INTEGER);`);
+			if (newGwpValue.gwp_n2o != null && newGwpValue.gwp_n2o !== oldGwpValue?.gwp_n2o) {
+				await this.entityManager.query(UPDATE_MITIGATION_TIMELINE, [newGwpValue.gwp_n2o, GHGS.NO, currentYear]);
 			}
 		} catch (error: any) {
 			console.log('Error occurred when updating activity ghg state ', error);	

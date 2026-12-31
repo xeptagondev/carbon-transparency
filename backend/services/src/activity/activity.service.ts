@@ -1248,22 +1248,23 @@ export class ActivityService {
 
 	//MARK: Activity Query
 	async query(query: QueryDto, abilityCondition: string): Promise<any> {
+		const where = this.helperService.generateWhereSQL(
+			query,
+			this.helperService.parseMongoQueryToSQLWithTable('"activity"', abilityCondition),
+			'"activity"',
+			this.activityRepo.metadata
+		);
+		const orderBy = this.helperService.generateOrderBy(
+			query?.sort,
+			'"activity"',
+			"activityId",
+			this.activityRepo.metadata
+		);
+
 		const queryBuilder = this.activityRepo
 			.createQueryBuilder("activity")
-			.where(
-				this.helperService.generateWhereSQL(
-					query,
-					this.helperService.parseMongoQueryToSQLWithTable(
-						'"activity"',
-						abilityCondition
-					),
-					'"activity"'
-				)
-			)
-			.orderBy(
-				query?.sort?.key ? `"activity"."${query?.sort?.key}"` : `"activity"."activityId"`,
-				query?.sort?.order ? query?.sort?.order : "DESC"
-			);
+			.where(where.sql, where.parameters)
+			.orderBy(orderBy.column, orderBy.order);
 
 		if (query.size && query.page) {
 			queryBuilder.offset(query.size * query.page - query.size)
@@ -1324,16 +1325,15 @@ export class ActivityService {
 	//MARK: Get Activities of Parent
 	async getActivitiesOfParentByPath(parentType: EntityType, parentId: string, user: User) {
 		let entityLevel = EntityType.ACTION === parentType ? 0 : EntityType.PROGRAMME === parentType ? 1 : 2;
+		const subPath = this.helperService.generateSubPathSQL({
+			match: parentId,
+			ltree: 'path',
+			startLevel: entityLevel,
+			traverseDepth: 1,
+		});
 		const queryBuilder = this.activityRepo
 			.createQueryBuilder()
-			.where(
-				this.helperService.generateSubPathSQL({
-					match: parentId,
-					ltree: 'path',
-					startLevel: entityLevel,
-					traverseDepth: 1,
-				}),
-			);
+			.where(subPath.sql, subPath.parameters);
 
 		const query = queryBuilder.getQueryAndParameters();
 		console.log("Generated SQL Query:", query[0]);

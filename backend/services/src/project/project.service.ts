@@ -213,23 +213,24 @@ export class ProjectService {
 
 	//MARK: Query Project
 	async query(query: QueryDto, abilityCondition: string): Promise<any> {
+		const where = this.helperService.generateWhereSQL(
+			query,
+			this.helperService.parseMongoQueryToSQLWithTable('"project"', abilityCondition),
+			'"project"',
+			this.projectRepo.metadata
+		);
+		const orderBy = this.helperService.generateOrderBy(
+			query?.sort,
+			'"project"',
+			"projectId",
+			this.projectRepo.metadata
+		);
+
 		// Subquery to get distinct project IDs
 		const subQuery = this.projectRepo
 		.createQueryBuilder("project")
-		.where(
-			this.helperService.generateWhereSQL(
-				query,
-				this.helperService.parseMongoQueryToSQLWithTable(
-					'"project"',
-					abilityCondition
-				),
-				'"project"'
-			)
-		)
-		.orderBy(
-			query?.sort?.key ? `"project"."${query?.sort?.key}"` : `"project"."projectId"`,
-			query?.sort?.order ? query?.sort?.order : "DESC"
-		);
+		.where(where.sql, where.parameters)
+		.orderBy(orderBy.column, orderBy.order);
 
     if (query.size && query.page) {
         subQuery.offset(query.size * query.page - query.size)
@@ -254,10 +255,7 @@ export class ProjectService {
 				"projectViewEntity",
 				"projectViewEntity.id = project.projectId"
 			)
-			.orderBy(
-				query?.sort?.key ? `"project"."${query?.sort?.key}"` : `"project"."projectId"`,
-				query?.sort?.order ? query?.sort?.order : "DESC"
-			);
+			.orderBy(orderBy.column, orderBy.order);
 
 		const resp = await queryBuilder.getManyAndCount();
 		const totalCount = await subQuery.getCount();

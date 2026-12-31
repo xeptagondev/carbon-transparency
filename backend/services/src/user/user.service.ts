@@ -549,11 +549,12 @@ export class UserService {
 		const user = await this.userRepo
 			.createQueryBuilder()
 			.where(
-				`email = '${email}' ${abilityCondition
+				`email = :email ${abilityCondition
 					? " AND (" +
 					this.helperService.parseMongoQueryToSQL(abilityCondition) + ")"
 					: ""
-				}`
+				}`,
+				{ email }
 			)
 			.getOne();
 		if (!user) {
@@ -757,22 +758,23 @@ export class UserService {
 	};
 
 	async query(query: QueryDto, abilityCondition: string): Promise<any> {
+		const where = this.helperService.generateWhereSQL(
+			query,
+			this.helperService.parseMongoQueryToSQLWithTable('"user"', abilityCondition),
+			'"user"',
+			this.userRepo.metadata
+		);
+		const orderBy = this.helperService.generateOrderBy(
+			query?.sort,
+			'"user"',
+			"id",
+			this.userRepo.metadata
+		);
+
 		const resp = await this.userRepo
 			.createQueryBuilder("user")
-			.where(
-				this.helperService.generateWhereSQL(
-					query,
-					this.helperService.parseMongoQueryToSQLWithTable(
-						'"user"',
-						abilityCondition
-					),
-					'"user"'
-				)
-			)
-			.orderBy(
-				query?.sort?.key ? `"user"."${query?.sort?.key}"` : `"user"."id"`,
-				query?.sort?.order ? query?.sort?.order : "DESC"
-			)
+			.where(where.sql, where.parameters)
+			.orderBy(orderBy.column, orderBy.order)
 			.offset(query.size * query.page - query.size)
 			.limit(query.size)
 			.getManyAndCount();

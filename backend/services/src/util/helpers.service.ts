@@ -3,12 +3,24 @@ import e from "express";
 import { QueryDto } from "../dtos/query.dto";
 import { ConfigService } from "@nestjs/config";
 import { I18nService } from "nestjs-i18n";
-import { EntityManager } from "typeorm";
+import { EntityManager, EntityMetadata, ObjectLiteral } from "typeorm";
 import { SubpathDto } from "../dtos/subpath.dto";
 import { User } from "../entities/user.entity";
 import { Sector } from "../enums/sector.enum";
 import { ValidateEntity } from "../enums/user.enum";
 import { Role } from "../casl/role.enum";
+import { FilterEntry } from "../dtos/filter.entry";
+import { SortEntry } from "../dtos/sort.entry";
+
+export interface SqlCondition {
+  sql: string;
+  parameters: ObjectLiteral;
+}
+
+const QUERY_OPERATORS = [
+  "=", "!=", "<>", "<", "<=", ">", ">=", "LIKE", "ILIKE", "IN", "ANY", "IS", "IS NOT",
+];
+const QUERY_KEY_FUNCTIONS = ["LOWER", "UPPER"];
 
 @Injectable()
 export class HelperService {
@@ -17,35 +29,6 @@ export class HelperService {
     private i18n: I18nService
   ) {}
   
-  private prepareValue(value: any, table?: string, toLower?: boolean) {
-    if (value instanceof Array) {
-      return "(" + value.map((e) => `'${e}'`).join(",") + ")";
-    } else if (this.isQueryDto(value)) {
-      return this.generateWhereSQL(value, undefined, table);
-    } else if (typeof value === "string") {
-      if (value === "NULL") {
-        return value;
-      }
-      if (toLower != true) {
-        return "'" + value + "'";
-      } else {
-        return "LOWER('" + value + "')";
-      }
-    }
-    return value;
-  }
-
-  private prepareKey(col: string, table?: string) {
-    let key;
-    if (col.includes("->>")) {
-      const parts = col.split("->>");
-      key = `"${parts[0]}"->>'${parts[1]}'`;
-    } else {
-      key = `"${col}"`;
-    }
-    return `${table ? table + "." : ""}${key}`;
-  }
-
   private isLower(key: string) {
     if (
       [
@@ -106,71 +89,19 @@ export class HelperService {
     return false;
   }
 
-  public generateWhereSQL(query: QueryDto, extraSQL: string, table?: string, ignoreCol?: string[]) {
-    let sql = "";
-    if (query.filterAnd) {
-      if (ignoreCol) {
-        query.filterAnd = query.filterAnd.filter(e=> (ignoreCol.indexOf(e.key) >= 0))
-      }
-      sql += query.filterAnd
-        .map((e) => {
-          if (this.isQueryDto(e.value)) {
-            return `(${this.prepareValue(e.value, table)})`;
-          } else if (e.operation === "ANY") {
-            return `${this.prepareValue(
-              e.value,
-              table
-            )} = ANY(${this.prepareKey(e.key, table)})`;
-          } else if (e.keyOperation) {
-            return `${e.keyOperation}(${this.prepareKey(e.key, table)}) ${
-              e.operation
-            } ${this.prepareValue(e.value, table, true)}`;
-          } else if (this.isLower(e.key) && typeof e.value === "string") {
-            return `LOWER(${this.prepareKey(e.key, table)}) ${
-              e.operation
-            } ${this.prepareValue(e.value, table, true)}`;
-          } else {
-            return `${this.prepareKey(e.key, table)} ${
-              e.operation
-            } ${this.prepareValue(e.value, table)}`;
-          }
-        })
-        .join(" and ");
-    }
-    if (query.filterOr) {
-      if (ignoreCol) {
-        query.filterOr = query.filterOr.filter(e=> (ignoreCol.indexOf(e.key) >= 0))
-      }
-      const orSQl = query.filterOr
-        .map((e) => {
-          if (this.isQueryDto(e.value)) {
-            return `(${this.prepareValue(e.value, table)})`;
-          } else if (e.operation === "ANY") {
-            return `${this.prepareValue(
-              e.value,
-              table
-            )} = ANY(${this.prepareKey(e.key, table)})`;
-          } else if (e.keyOperation) {
-            return `${e.keyOperation}(${this.prepareKey(e.key, table)}) ${
-              e.operation
-            } ${this.prepareValue(e.value, table, true)}`;
-          } else if (this.isLower(e.key) && typeof e.value === "string") {
-            return `LOWER(${this.prepareKey(e.key, table)}) ${
-              e.operation
-            } ${this.prepareValue(e.value, table, true)}`;
-          } else {
-            return `${this.prepareKey(e.key, table)} ${
-              e.operation
-            } ${this.prepareValue(e.value, table)}`;
-          }
-        })
-        .join(" or ");
-      if (sql != "") {
-        sql = `(${sql}) and (${orSQl})`;
-      } else {
-        sql = orSQl;
-      }
-    }
+  /**
+   * Builds the WHERE clause of a list query. Field names, operators and functions are checked
+   * against what is allowed, and every value is returned as a bound parameter, so nothing from
+   * the request is read as SQL. extraSQL is trusted: it is the server-built permission condition.
+   */
+  public generateWhereSQL(
+    query: QueryDto,
+    extraSQL: string,
+    table: string,
+    metadata: EntityMetadata
+  ): SqlCondition {
+    const parameters: ObjectLiteral = {};
+    let sql = this.generateFilterSQL(query, table, this.getQueryableColumns(metadata), parameters);
 
     if (sql != "") {
       if (extraSQL) {
@@ -179,9 +110,158 @@ export class HelperService {
     } else if (extraSQL) {
       sql = extraSQL;
     }
-    // console.log(sql);
 
-    return sql;
+    return { sql, parameters };
+  }
+
+  /** The column and direction of a list query, checked because neither can be a bound parameter. */
+  public generateOrderBy(
+    sort: SortEntry,
+    table: string,
+    defaultKey: string,
+    metadata: EntityMetadata
+  ): { column: string; order: "ASC" | "DESC" } {
+    const key = sort?.key || defaultKey;
+    if (sort?.key && !this.getQueryableColumns(metadata).includes(key)) {
+      this.throwInvalidQuery("common.invalidQueryField", key);
+    }
+
+    const order = String(sort?.order || "DESC").toUpperCase();
+    if (order !== "ASC" && order !== "DESC") {
+      this.throwInvalidQuery("common.invalidQuerySortOrder", sort.order);
+    }
+
+    return { column: `${table}."${key}"`, order: order as "ASC" | "DESC" };
+  }
+
+  /** Columns a request may filter or sort on. Hidden columns (password, apiKey) are left out. */
+  private getQueryableColumns(metadata: EntityMetadata): string[] {
+    return metadata.columns
+      .filter((column) => column.isSelect)
+      .map((column) => column.databaseName);
+  }
+
+  private generateFilterSQL(
+    query: QueryDto,
+    table: string,
+    columns: string[],
+    parameters: ObjectLiteral
+  ): string {
+    const join = (entries: FilterEntry[], separator: string) =>
+      entries
+        .map((entry) => this.generateEntrySQL(entry, table, columns, parameters))
+        .join(separator);
+
+    const andSQL = query.filterAnd ? join(query.filterAnd, " and ") : "";
+    const orSQL = query.filterOr ? join(query.filterOr, " or ") : "";
+
+    if (andSQL != "" && orSQL != "") {
+      return `(${andSQL}) and (${orSQL})`;
+    }
+    return andSQL || orSQL;
+  }
+
+  private generateEntrySQL(
+    entry: FilterEntry,
+    table: string,
+    columns: string[],
+    parameters: ObjectLiteral
+  ): string {
+    if (this.isQueryDto(entry?.value)) {
+      return `(${this.generateFilterSQL(entry.value, table, columns, parameters)})`;
+    }
+
+    const operator = String(entry?.operation).trim().toUpperCase().replace(/\s+/g, " ");
+    if (!QUERY_OPERATORS.includes(operator)) {
+      this.throwInvalidQuery("common.invalidQueryOperator", entry?.operation);
+    }
+
+    const column = this.prepareKey(entry.key, table, columns, parameters);
+    const value = entry.value;
+    const isNull = value === null || value === "NULL";
+
+    if ((operator === "IS" || operator === "IS NOT") && !isNull) {
+      this.throwInvalidQuery("common.invalidQueryValue", entry.key);
+    }
+
+    if (operator === "ANY") {
+      if (Array.isArray(value)) {
+        this.throwInvalidQuery("common.invalidQueryValue", entry.key);
+      }
+      return `${this.prepareValue(entry, value, parameters)} = ANY(${column})`;
+    }
+
+    let keyFunction: string;
+    if (entry.keyOperation) {
+      keyFunction = String(entry.keyOperation).toUpperCase();
+      if (!QUERY_KEY_FUNCTIONS.includes(keyFunction)) {
+        this.throwInvalidQuery("common.invalidQueryOperator", entry.keyOperation);
+      }
+    } else if (this.isLower(entry.key) && typeof value === "string") {
+      keyFunction = "LOWER";
+    }
+
+    const key = keyFunction ? `${keyFunction}(${column})` : column;
+    return `${key} ${operator} ${this.prepareValue(entry, value, parameters, keyFunction)}`;
+  }
+
+  private prepareKey(
+    key: string,
+    table: string,
+    columns: string[],
+    parameters: ObjectLiteral
+  ): string {
+    // "column->>field" reads one field of a JSON column; the field name is bound like a value.
+    const [column, jsonField, ...rest] = typeof key === "string" ? key.split("->>") : [];
+    if (!columns.includes(column) || rest.length > 0) {
+      this.throwInvalidQuery("common.invalidQueryField", key);
+    }
+
+    const sql = `${table ? table + "." : ""}"${column}"`;
+    return jsonField === undefined ? sql : `${sql}->>${this.bind(jsonField, parameters)}`;
+  }
+
+  private prepareValue(
+    entry: FilterEntry,
+    value: any,
+    parameters: ObjectLiteral,
+    stringFunction?: string
+  ): string {
+    if (value === null || value === "NULL") {
+      return "NULL";
+    }
+
+    const isScalar = (item: any) => ["string", "number", "boolean"].includes(typeof item);
+    if (Array.isArray(value) && value.every(isScalar)) {
+      // "IN ()" is a syntax error; an empty list matches nothing.
+      if (value.length === 0) {
+        return "(NULL)";
+      }
+      return `(:...${this.addParameter(value, parameters)})`;
+    }
+    if (!isScalar(value)) {
+      this.throwInvalidQuery("common.invalidQueryValue", entry.key);
+    }
+
+    const bound = this.bind(value, parameters);
+    return stringFunction && typeof value === "string" ? `${stringFunction}(${bound})` : bound;
+  }
+
+  private bind(value: any, parameters: ObjectLiteral): string {
+    return `:${this.addParameter(value, parameters)}`;
+  }
+
+  private addParameter(value: any, parameters: ObjectLiteral): string {
+    const name = `queryFilter${Object.keys(parameters).length}`;
+    parameters[name] = value;
+    return name;
+  }
+
+  private throwInvalidQuery(messageKey: string, detail: any): never {
+    throw new HttpException(
+      this.formatReqMessagesString(messageKey, [String(detail)]),
+      HttpStatus.BAD_REQUEST
+    );
   }
 
   public parseMongoQueryToSQL(mongoQuery, isNot = false, key = undefined) {
@@ -294,9 +374,12 @@ export class HelperService {
     return parseFloat(value.toFixed(2));
   }
 
-  public generateSubPathSQL(query: SubpathDto) {
-    let whereSQL = `subpath(${query.ltree}, ${query.startLevel}, ${query.traverseDepth}) = '${query.match}'`;
-    return whereSQL;
+  /** ltree, startLevel and traverseDepth come from the server; match comes from the request. */
+  public generateSubPathSQL(query: SubpathDto): SqlCondition {
+    return {
+      sql: `subpath(${query.ltree}, ${query.startLevel}, ${query.traverseDepth})::text = :subPathMatch`,
+      parameters: { subPathMatch: query.match },
+    };
   }
 
   public doesUserHaveSectorPermission(user: User, sectorScope: Sector) {

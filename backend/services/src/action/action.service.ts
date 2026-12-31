@@ -320,24 +320,25 @@ export class ActionService {
 	}
 
 	async query(query: QueryDto, abilityCondition: string): Promise<any> {
+		const where = this.helperService.generateWhereSQL(
+			query,
+			this.helperService.parseMongoQueryToSQLWithTable('"action"', abilityCondition),
+			'"action"',
+			this.actionRepo.metadata
+		);
+		const orderBy = this.helperService.generateOrderBy(
+			query?.sort,
+			'"action"',
+			"actionId",
+			this.actionRepo.metadata
+		);
+
 		// Subquery to get distinct action IDs
 		const subQuery = this.actionRepo
 			.createQueryBuilder("action")
 			.select("action.actionId")
-			.where(
-				this.helperService.generateWhereSQL(
-					query,
-					this.helperService.parseMongoQueryToSQLWithTable(
-						'"action"',
-						abilityCondition
-					),
-					'"action"'
-				)
-			)
-			.orderBy(
-				query?.sort?.key ? `"action"."${query?.sort?.key}"` : `"action"."actionId"`,
-				query?.sort?.order ? query?.sort?.order : "DESC"
-			);
+			.where(where.sql, where.parameters)
+			.orderBy(orderBy.column, orderBy.order);
 
 		if (query.size && query.page) {
 			subQuery.offset(query.size * query.page - query.size)
@@ -348,6 +349,7 @@ export class ActionService {
 		const queryBuilder = this.actionRepo
 			.createQueryBuilder("action")
 			.where(`action.actionId IN (${subQuery.getQuery()})`)
+			.setParameters(subQuery.getParameters())
 			.leftJoinAndSelect('action.programmes', 'programme')
 			.leftJoinAndMapMany(
 				"action.migratedData",
@@ -355,10 +357,7 @@ export class ActionService {
 				"actionViewEntity",
 				"actionViewEntity.id = action.actionId"
 			)
-			.orderBy(
-				query?.sort?.key ? `"action"."${query?.sort?.key}"` : `"action"."actionId"`,
-				query?.sort?.order ? query?.sort?.order : "DESC"
-			);
+			.orderBy(orderBy.column, orderBy.order);
 
 		const resp = await queryBuilder.getManyAndCount();
 		const totalCount = await subQuery.getCount();

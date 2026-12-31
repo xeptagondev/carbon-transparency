@@ -70,7 +70,8 @@ describe('ProgrammeService', () => {
 		helperServiceMock = {
 			formatReqMessagesString: jest.fn(),
 			parseMongoQueryToSQLWithTable: jest.fn(),
-			generateWhereSQL: jest.fn(),
+			generateWhereSQL: jest.fn().mockReturnValue({ sql: '', parameters: {} }),
+			generateOrderBy: jest.fn().mockReturnValue({ column: '"programme"."programmeId"', order: 'DESC' }),
 			refreshMaterializedViews: jest.fn(),
 			doesUserHaveSectorPermission: jest.fn(),
 			doesUserHaveValidatePermission: jest.fn(),

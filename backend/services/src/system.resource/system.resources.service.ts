@@ -44,6 +44,19 @@ export class SystemResourcesService {
 
 	//MARK: Resource Query
 	async query(query: QueryDto, abilityCondition: string): Promise<any> {
+		const where = this.helperService.generateWhereSQL(
+			query,
+			this.helperService.parseMongoQueryToSQLWithTable('"system_resources"', abilityCondition),
+			'"system_resources"',
+			this.systemResourcesRepo.metadata
+		);
+		const orderBy = this.helperService.generateOrderBy(
+			query?.sort,
+			'"system_resources"',
+			"id",
+			this.systemResourcesRepo.metadata
+		);
+
 
 		// Validate the filter
 		if (query.filterAnd) {
@@ -71,20 +84,8 @@ export class SystemResourcesService {
 
 		const queryBuilder = this.systemResourcesRepo
 			.createQueryBuilder("system_resources")
-			.where(
-				this.helperService.generateWhereSQL(
-					query,
-					this.helperService.parseMongoQueryToSQLWithTable(
-						'"system_resources"',
-						abilityCondition
-					),
-					'"system_resources"'
-				)
-			)
-			.orderBy(
-				query?.sort?.key ? `"system_resources"."${query?.sort?.key}"` : `"system_resources"."id"`,
-				query?.sort?.order ? query?.sort?.order : "DESC"
-			);
+			.where(where.sql, where.parameters)
+			.orderBy(orderBy.column, orderBy.order);
 
 		if (query.size && query.page) {
 			queryBuilder.offset(query.size * query.page - query.size)

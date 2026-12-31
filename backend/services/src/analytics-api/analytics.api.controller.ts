@@ -3,6 +3,7 @@ import {
   UseGuards,
   Get,
 	Param,
+	ParseIntPipe,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { AnalyticsService } from "./analytics.api.service";
@@ -48,7 +49,7 @@ export class AnalyticsController {
 
 	@UseGuards(JwtAuthGuard)
   @Get('/ghgMitigationSummaryForYear/:year')
-  getGhgMitigationForYear(@Param('year') year: number) {
+  getGhgMitigationForYear(@Param('year', ParseIntPipe) year: number) {
     return this.analyticsService.getGhgMitigationForYear(year);
   }
 

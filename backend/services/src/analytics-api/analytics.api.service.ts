@@ -9,6 +9,7 @@ import { SupportDirection } from "../enums/support.enum";
 import { HelperService } from "../util/helpers.service";
 import { ConfigurationSettingsService } from "../util/configurationSettings.service";
 import { ConfigurationSettingsType } from "../enums/configuration.settings.type.enum";
+import { isUsableYear } from "../util/reportExport.util";
 
 @Injectable()
 export class AnalyticsService {
@@ -189,22 +190,22 @@ export class AnalyticsService {
 			const query = `
 				SELECT 
 					activity.sector,
-					SUM((activity."mitigationTimeline"->'expected'->'expectedEmissionReductWithM'->>(${year} - (activity."mitigationTimeline" ->> 'startYear')::int))::numeric) AS total,
+					SUM((activity."mitigationTimeline"->'expected'->'expectedEmissionReductWithM'->>($1::int - (activity."mitigationTimeline" ->> 'startYear')::int))::numeric) AS total,
 					Max(activity."updatedTime") as "latestTime"
 				FROM 
 					activity
 				WHERE activity.sector IS NOT NULL
 					AND activity."mitigationTimeline" IS NOT NULL
-					AND (activity."mitigationTimeline" ->> 'startYear')::numeric <= ${year}
+					AND (activity."mitigationTimeline" ->> 'startYear')::numeric <= $1::int
 				GROUP BY 
 					activity.sector
 				HAVING 
-						SUM((activity."mitigationTimeline" -> 'expected' -> 'expectedEmissionReductWithM' ->> (${year} - (activity."mitigationTimeline" ->> 'startYear')::int))::numeric) != 0
+						SUM((activity."mitigationTimeline" -> 'expected' -> 'expectedEmissionReductWithM' ->> ($1::int - (activity."mitigationTimeline" ->> 'startYear')::int))::numeric) != 0
 				ORDER BY 
 					"latestTime" DESC;
 			`;
 
-			const result = await this.entityManager.query(query);
+			const result = await this.entityManager.query(query, [year]);
 			// Extract sectors and counts into separate arrays
 			const sectors = result.map(row => row.sector);
 			const totals = result.map(row => row.total);
@@ -215,7 +216,7 @@ export class AnalyticsService {
 			// Convert latestTime to epoch if it's not null
 			const latestEpoch = latestTime ? Math.floor(latestTime.getTime() / 1000) : 0;
 
-			return new DataCountResponseDto({ sectors, totals }, latestEpoch, year);
+			return new DataCountResponseDto({ sectors, totals }, latestEpoch, String(year));
 		} catch (err) {
 			console.log(err);
 			throw new HttpException(
@@ -238,7 +239,8 @@ export class AnalyticsService {
 
 		try {
 			const settings = await this.configService.getSetting(ConfigurationSettingsType.SECTOR_YEAR_CONFIGURATION);
-			if (settings && settings.mostRecentYear) {
+			// The setting is not validated when it is saved, so only a real year is used.
+			if (isUsableYear(settings?.mostRecentYear)) {
 				previousYear = settings.mostRecentYear;
 			}
 		} catch (error) {
@@ -249,22 +251,22 @@ export class AnalyticsService {
 			const query = `
 				SELECT 
 						activity.sector,
-						SUM((activity."mitigationTimeline"->'actual'->'actualEmissionReduct'->>(${previousYear} - (activity."mitigationTimeline" ->> 'startYear')::int))::numeric) AS total,
+						SUM((activity."mitigationTimeline"->'actual'->'actualEmissionReduct'->>($1::int - (activity."mitigationTimeline" ->> 'startYear')::int))::numeric) AS total,
 						Max(activity."updatedTime") as "latestTime"
 					FROM 
 						activity
 					WHERE activity.sector IS NOT NULL
 						AND activity."mitigationTimeline" IS NOT NULL
-						AND (activity."mitigationTimeline" ->> 'startYear')::numeric <= ${previousYear}
+						AND (activity."mitigationTimeline" ->> 'startYear')::numeric <= $1::int
 					GROUP BY 
 						activity.sector
 					HAVING 
-    				SUM((activity."mitigationTimeline" -> 'actual' -> 'actualEmissionReduct' ->> (${previousYear} - (activity."mitigationTimeline" ->> 'startYear')::int))::numeric) != 0
+    				SUM((activity."mitigationTimeline" -> 'actual' -> 'actualEmissionReduct' ->> ($1::int - (activity."mitigationTimeline" ->> 'startYear')::int))::numeric) != 0
 					ORDER BY 
 						"latestTime" DESC;
 			`;
 
-			const result = await this.entityManager.query(query);
+			const result = await this.entityManager.query(query, [previousYear]);
 			const sectors = result.map(row => row.sector);
 			const totals = result.map(row => row.total);
 

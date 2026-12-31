@@ -235,24 +235,25 @@ export class ProgrammeService {
 
 	//MARK: Query Programme
 	async query(query: QueryDto, abilityCondition: string): Promise<any> {
+		const where = this.helperService.generateWhereSQL(
+			query,
+			this.helperService.parseMongoQueryToSQLWithTable('"programme"', abilityCondition),
+			'"programme"',
+			this.programmeRepo.metadata
+		);
+		const orderBy = this.helperService.generateOrderBy(
+			query?.sort,
+			'"programme"',
+			"programmeId",
+			this.programmeRepo.metadata
+		);
+
 		// Subquery to get distinct programme IDs
 		const subQuery = this.programmeRepo
         .createQueryBuilder("programme")
         .select("programme.programmeId")
-        .where(
-            this.helperService.generateWhereSQL(
-                query,
-                this.helperService.parseMongoQueryToSQLWithTable(
-                    '"programme"',
-                    abilityCondition
-                ),
-                '"programme"'
-            )
-        )
-        .orderBy(
-            query?.sort?.key ? `"programme"."${query?.sort?.key}"` : `"programme"."programmeId"`,
-            query?.sort?.order ? query?.sort?.order : "DESC"
-        );
+        .where(where.sql, where.parameters)
+        .orderBy(orderBy.column, orderBy.order);
 
     if (query.size && query.page) {
         subQuery.offset(query.size * query.page - query.size)
@@ -278,10 +279,7 @@ export class ProgrammeService {
 				"programmeViewEntity",
 				"programmeViewEntity.id = programme.programmeId"
 			)
-			.orderBy(
-				query?.sort?.key ? `"programme"."${query?.sort?.key}"` : `"programme"."programmeId"`,
-				query?.sort?.order ? query?.sort?.order : "DESC"
-			);
+			.orderBy(orderBy.column, orderBy.order);
 
 		const resp = await queryBuilder.getManyAndCount();
 		const totalCount = await subQuery.getCount();

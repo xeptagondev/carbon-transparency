@@ -270,23 +270,24 @@ export class SupportService {
 
 	//MARK: Support Query
 	async query(query: QueryDto, abilityCondition: string): Promise<any> {
+		const where = this.helperService.generateWhereSQL(
+			query,
+			this.helperService.parseMongoQueryToSQLWithTable('"support"', abilityCondition),
+			'"support"',
+			this.supportRepo.metadata
+		);
+		const orderBy = this.helperService.generateOrderBy(
+			query?.sort,
+			'"support"',
+			"supportId",
+			this.supportRepo.metadata
+		);
+
 		const queryBuilder = this.supportRepo
 			.createQueryBuilder("support")
-			.where(
-				this.helperService.generateWhereSQL(
-					query,
-					this.helperService.parseMongoQueryToSQLWithTable(
-						'"support"',
-						abilityCondition
-					),
-					'"support"'
-				)
-			)
+			.where(where.sql, where.parameters)
 			.leftJoinAndSelect("support.activity", "activity")
-			.orderBy(
-				query?.sort?.key ? `"support"."${query?.sort?.key}"` : `"support"."supportId"`,
-				query?.sort?.order ? query?.sort?.order : "DESC"
-			);
+			.orderBy(orderBy.column, orderBy.order);
 
 		if (query.size && query.page) {
 			queryBuilder.offset(query.size * query.page - query.size)

@@ -6,13 +6,18 @@ describe("HelperService list queries", () => {
   const i18n = { t: (key: string) => `${key}: {}` };
   const helper = new HelperService(undefined, i18n as any);
 
-  const column = (databaseName: string, isSelect = true) => ({ databaseName, isSelect });
+  const column = (databaseName: string, isSelect = true, type: any = String) => ({
+    databaseName,
+    isSelect,
+    type,
+  });
   const metadata = {
     columns: [
       column("id"),
       column("title"),
       column("status"),
-      column("startYear"),
+      column("startYear", true, Number),
+      column("amount", true, "decimal"),
       column("validated"),
       column("sectors"),
       column("documents"),
@@ -48,6 +53,23 @@ describe("HelperService list queries", () => {
       queryFilter1: true,
       queryFilter2: 2025,
     });
+  });
+
+  it.each([
+    ["a decimal", "startYear", 2024.5],
+    ["a number too large for the column", "startYear", 99999999999],
+    ["a decimal on a decimal column", "amount", 0.5],
+  ])("compares %s as a number", (_name, key, value) => {
+    expect(and(entry(key, value, ">"))).toEqual({
+      sql: `"t"."${key}" > CAST(:queryFilter0 AS numeric)`,
+      parameters: { queryFilter0: value },
+    });
+  });
+
+  it("casts only numbers on numeric columns", () => {
+    expect(and(entry("startYear", -2025)).sql).toBe('"t"."startYear" = :queryFilter0');
+    expect(and(entry("status", 2.5)).sql).toBe('"t"."status" = :queryFilter0');
+    expect(and(entry("startYear", "2025")).sql).toBe('"t"."startYear" = :queryFilter0');
   });
 
   it("keeps searches on text columns case-insensitive", () => {

@@ -3,7 +3,7 @@ import e from "express";
 import { QueryDto } from "../dtos/query.dto";
 import { ConfigService } from "@nestjs/config";
 import { I18nService } from "nestjs-i18n";
-import { EntityManager, EntityMetadata, ObjectLiteral } from "typeorm";
+import { ColumnType, EntityManager, EntityMetadata, ObjectLiteral } from "typeorm";
 import { SubpathDto } from "../dtos/subpath.dto";
 import { User } from "../entities/user.entity";
 import { Sector } from "../enums/sector.enum";
@@ -21,6 +21,14 @@ const QUERY_OPERATORS = [
   "=", "!=", "<>", "<", "<=", ">", ">=", "LIKE", "ILIKE", "IN", "ANY", "IS", "IS NOT",
 ];
 const QUERY_KEY_FUNCTIONS = ["LOWER", "UPPER"];
+const NUMERIC_COLUMN_TYPES: ColumnType[] = [
+  Number, "int", "integer", "smallint", "bigint", "decimal", "numeric", "float", "real",
+  "double precision",
+];
+const MAX_INT = 2147483647;
+
+/** The columns a request may name, with their database types. */
+type QueryableColumns = Map<string, ColumnType>;
 
 @Injectable()
 export class HelperService {
@@ -122,7 +130,7 @@ export class HelperService {
     metadata: EntityMetadata
   ): { column: string; order: "ASC" | "DESC" } {
     const key = sort?.key || defaultKey;
-    if (sort?.key && !this.getQueryableColumns(metadata).includes(key)) {
+    if (sort?.key && !this.getQueryableColumns(metadata).has(key)) {
       this.throwInvalidQuery("common.invalidQueryField", key);
     }
 
@@ -135,16 +143,18 @@ export class HelperService {
   }
 
   /** Columns a request may filter or sort on. Hidden columns (password, apiKey) are left out. */
-  private getQueryableColumns(metadata: EntityMetadata): string[] {
-    return metadata.columns
-      .filter((column) => column.isSelect)
-      .map((column) => column.databaseName);
+  private getQueryableColumns(metadata: EntityMetadata): QueryableColumns {
+    return new Map(
+      metadata.columns
+        .filter((column) => column.isSelect)
+        .map((column) => [column.databaseName, column.type])
+    );
   }
 
   private generateFilterSQL(
     query: QueryDto,
     table: string,
-    columns: string[],
+    columns: QueryableColumns,
     parameters: ObjectLiteral
   ): string {
     const join = (entries: FilterEntry[], separator: string) =>
@@ -164,7 +174,7 @@ export class HelperService {
   private generateEntrySQL(
     entry: FilterEntry,
     table: string,
-    columns: string[],
+    columns: QueryableColumns,
     parameters: ObjectLiteral
   ): string {
     if (this.isQueryDto(entry?.value)) {
@@ -179,6 +189,7 @@ export class HelperService {
     const column = this.prepareKey(entry.key, table, columns, parameters);
     const value = entry.value;
     const isNull = value === null || value === "NULL";
+    const isNumericColumn = NUMERIC_COLUMN_TYPES.includes(columns.get(entry.key));
 
     if ((operator === "IS" || operator === "IS NOT") && !isNull) {
       this.throwInvalidQuery("common.invalidQueryValue", entry.key);
@@ -188,7 +199,7 @@ export class HelperService {
       if (Array.isArray(value)) {
         this.throwInvalidQuery("common.invalidQueryValue", entry.key);
       }
-      return `${this.prepareValue(entry, value, parameters)} = ANY(${column})`;
+      return `${this.prepareValue(entry, value, parameters, isNumericColumn)} = ANY(${column})`;
     }
 
     let keyFunction: string;
@@ -202,18 +213,19 @@ export class HelperService {
     }
 
     const key = keyFunction ? `${keyFunction}(${column})` : column;
-    return `${key} ${operator} ${this.prepareValue(entry, value, parameters, keyFunction)}`;
+    const boundValue = this.prepareValue(entry, value, parameters, isNumericColumn, keyFunction);
+    return `${key} ${operator} ${boundValue}`;
   }
 
   private prepareKey(
     key: string,
     table: string,
-    columns: string[],
+    columns: QueryableColumns,
     parameters: ObjectLiteral
   ): string {
     // "column->>field" reads one field of a JSON column; the field name is bound like a value.
     const [column, jsonField, ...rest] = typeof key === "string" ? key.split("->>") : [];
-    if (!columns.includes(column) || rest.length > 0) {
+    if (!columns.has(column) || rest.length > 0) {
       this.throwInvalidQuery("common.invalidQueryField", key);
     }
 
@@ -225,6 +237,7 @@ export class HelperService {
     entry: FilterEntry,
     value: any,
     parameters: ObjectLiteral,
+    isNumericColumn: boolean,
     stringFunction?: string
   ): string {
     if (value === null || value === "NULL") {
@@ -244,6 +257,13 @@ export class HelperService {
     }
 
     const bound = this.bind(value, parameters);
+    // A bound number is read as the column's type, so a decimal or a very large number on a
+    // whole-number column is rejected unless it is cast. Other integers are left as they are,
+    // to keep the column's index usable.
+    const isPlainInteger = Number.isInteger(value) && Math.abs(value as number) <= MAX_INT;
+    if (isNumericColumn && typeof value === "number" && !isPlainInteger) {
+      return `CAST(${bound} AS numeric)`;
+    }
     return stringFunction && typeof value === "string" ? `${stringFunction}(${bound})` : bound;
   }
 

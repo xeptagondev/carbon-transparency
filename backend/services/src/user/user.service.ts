@@ -462,11 +462,12 @@ export class UserService {
 		const user = await this.userRepo
 			.createQueryBuilder()
 			.where(
-				`id = '${userId}' ${abilityCondition
+				`id = :userId ${abilityCondition
 					? " AND (" +
 					this.helperService.parseMongoQueryToSQL(abilityCondition) + ")"
 					: ""
-				}`
+				}`,
+				{ userId }
 			)
 			.addSelect(["User.password"])
 			.getOne();

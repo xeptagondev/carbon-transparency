@@ -12,6 +12,12 @@ import { ReferenceDataList } from "../enums/reference.data.enum";
 
 export class ActionUpdateDto {
 
+	/** The hash of the record as it was read; see RecordHashService. */
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty()
+	recordHash: string;
+
 	@IsString()
 	@IsNotEmpty()
 	@ApiProperty()

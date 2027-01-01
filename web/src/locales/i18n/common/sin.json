@@ -21,5 +21,11 @@
   "reject": "ප්‍රතික්ෂේප කරන්න",
   "otherSpecify": "Other – please specify",
   "otherSpecifyRequired": "Please specify the value for Other",
-  "informationNotAvailable": "Information not available"
+  "informationNotAvailable": "Information not available",
+  "recordChangedTitle": "මෙම වාර්තාව වෙනස් වී ඇත",
+  "recordChangedMessage": "ඔබ විවෘත කිරීමෙන් පසු මෙය වෙනස් කර ඇති බැවින් මෙම සුරැකීම නවත්වන ලදී. නවතම අනුවාදය බැලීමට නැවත පූරණය කරන්න. නැවත පූරණය කිරීමෙන් ඔබ මෙහි ඇතුළත් කළ දේ ඉවත් වේ.",
+  "reload": "නැවත පූරණය කරන්න",
+  "close": "වසන්න",
+  "achievementsNotSavedTitle": "ජයග්‍රහණ සුරැකුණේ නැත",
+  "achievementsNotSavedMessage": "ක්‍රියාකාරකම සුරැකිණි, නමුත් එහි KPI ජයග්‍රහණ සුරැකුණේ නැත. ක්‍රියාකාරකම නැවත විවෘත කර ජයග්‍රහණ අගයන් ඇතුළත් කරන්න."
 }

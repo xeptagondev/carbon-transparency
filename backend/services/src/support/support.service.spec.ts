@@ -20,6 +20,8 @@ import { Role } from "../casl/role.enum";
 import { EntityType } from "../enums/shared.enum";
 import { ProjectEntity } from "../entities/project.entity";
 import { FileUploadService } from "../util/fileUpload.service";
+import { RecordHashService } from "../util/recordHash.service";
+import { SupportUpdateDto } from "../dtos/supportUpdate.dto";
 
 describe('SupportService', () => {
 	let service: SupportService;
@@ -85,6 +87,7 @@ describe('SupportService', () => {
 					provide: getRepositoryToken(SupportEntity),
 					useValue: supportRepositoryMock,
 				},
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{
 					provide: HelperService,
 					useValue: helperServiceMock,
@@ -288,7 +291,7 @@ describe('SupportService', () => {
 			});
 
 			try {
-				await service.updateSupport(supportDto, user);
+				await service.updateSupport(supportDto as SupportUpdateDto, user);
 			} catch (error) {
 				expect(error).toBeInstanceOf(HttpException);
 				expect(error.status).toBe(HttpStatus.BAD_REQUEST);
@@ -351,7 +354,7 @@ describe('SupportService', () => {
 			});
 
 			try {
-				await service.updateSupport(supportDto, user);
+				await service.updateSupport(supportDto as SupportUpdateDto, user);
 			} catch (error) {
 				expect(error).toBeInstanceOf(HttpException);
 				expect(error.status).toBe(HttpStatus.FORBIDDEN);
@@ -415,7 +418,7 @@ describe('SupportService', () => {
 			});
 
 			try {
-				await service.updateSupport(supportDto, user);
+				await service.updateSupport(supportDto as SupportUpdateDto, user);
 			} catch (error) {
 				expect(error).toBeInstanceOf(HttpException);
 				expect(error.status).toBe(HttpStatus.BAD_REQUEST);
@@ -480,7 +483,7 @@ describe('SupportService', () => {
 			});
 
 
-			const result = await service.updateSupport(supportDto, user);
+			const result = await service.updateSupport(supportDto as SupportUpdateDto, user);
 			expect(result.statusCode).toEqual(HttpStatus.OK);
 			expect(helperServiceMock.formatReqMessagesString).toHaveBeenCalledWith("support.updateSupportSuccess", []);
 			expect(entityManagerMock.transaction).toHaveBeenCalledTimes(1);

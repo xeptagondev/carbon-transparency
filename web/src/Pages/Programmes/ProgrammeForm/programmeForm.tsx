@@ -45,6 +45,7 @@ import {
   shortButtonBps,
 } from '../../../Definitions/breakpoints/breakpoints';
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
+import { isRecordChangedError, showRecordChangedNotice } from '../../../Utils/recordHash';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
 import InfoKpi from '../../../Components/KPI/InfoKpi';
 import { useReferenceOptions } from '../../../Utils/useReferenceOptions';
@@ -95,6 +96,8 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
     { key: string; title: string; data: string }[]
   >([]);
   const [storedFiles, setStoredFiles] = useState<{ key: string; title: string; url: string }[]>([]);
+  // Identifies the version of the record this page loaded; a save sends it back
+  const [recordHash, setRecordHash] = useState<string>();
   const [filesToRemove, setFilesToRemove] = useState<string[]>([]);
 
   const [isSaveButtonDisabled, setIsSaveButtonDisabled] = useState(true);
@@ -155,6 +158,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
   // Form Submit
 
   const handleSubmit = async (payload: any) => {
+    let saved = false;
     try {
       setWaitingForBE(true);
 
@@ -245,6 +249,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
         );
       } else if (entId && method === 'update') {
         payload.programmeId = entId;
+        payload.recordHash = recordHash;
         response = await put(
           'national/programmes/update',
           processOptionalFields(payload, 'programme')
@@ -261,16 +266,20 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
           duration: 3,
           style: { textAlign: 'right', marginRight: 15, marginTop: 10 },
         });
+        saved = true;
       }
     } catch (error: any) {
-      displayErrorMessage(error);
-
-      await new Promise((resolve) => {
-        setTimeout(resolve, 500);
-      });
+      // Stay on the form so the entered data is kept; the user fixes it and saves again.
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else {
+        displayErrorMessage(error);
+      }
     } finally {
       setWaitingForBE(false);
-      navigate('/programmes');
+      if (saved) {
+        navigate('/programmes');
+      }
     }
   };
 
@@ -284,6 +293,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
         const payload = {
           entityId: entId,
           validateStatus: !isValidated,
+          recordHash,
         };
         const response: any = await post('national/programmes/validateStatus', payload);
 
@@ -299,7 +309,9 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
         }
       }
     } catch (error: any) {
-      if (error?.status) {
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else if (error?.status) {
         if (error.status === 403) {
           setIsValidationAllowed(await doesUserHaveValidatePermission(get));
         }
@@ -540,6 +552,7 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
           // Setting validation status
 
           setIsValidated(entityData.validated ?? false);
+          setRecordHash(entityData.recordHash);
 
           // Setting Gas Flow Type
 

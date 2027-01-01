@@ -6,6 +6,7 @@
     "cannotLinkedToValidated": "Cannot attached to {} with id {} as it is validated",
     "cannotUnlinkedFromValidated": "Cannot detached from {} with id {} as it is validated",
     "invalidUsername": "Invalid Username !",
+    "recordChanged": "This record has changed since you opened it. Reload it to see the latest version.",
     "invalidQueryField": "Invalid field name in query: {}",
     "invalidQueryOperator": "Invalid operator in query: {}",
     "invalidQuerySortOrder": "Invalid sort order in query: {}",

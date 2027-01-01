@@ -18,6 +18,7 @@ import {
   shortButtonBps,
 } from '../../../Definitions/breakpoints/breakpoints';
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
+import { isRecordChangedError, showRecordChangedNotice } from '../../../Utils/recordHash';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
 import ConfirmPopup from '../../../Components/Popups/Confirmation/confirmPopup';
 import { DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons';
@@ -120,6 +121,8 @@ const SupportForm: React.FC<Props> = ({ method }) => {
 
   const [uploadedFiles, setUploadedFiles] = useState<UploadData[]>([]);
   const [storedFiles, setStoredFiles] = useState<StoredData[]>([]);
+  // Identifies the version of the record this page loaded; a save sends it back
+  const [recordHash, setRecordHash] = useState<string>();
   const [filesToRemove, setFilesToRemove] = useState<string[]>([]);
 
   // Parent Selection State
@@ -186,19 +189,10 @@ const SupportForm: React.FC<Props> = ({ method }) => {
     if (method !== 'create' && entId) {
       let response: any;
       try {
-        const payload = {
-          filterAnd: [
-            {
-              key: 'supportId',
-              operation: '=',
-              value: entId,
-            },
-          ],
-        };
-        response = await post('national/supports/query', payload);
+        response = await get(`national/supports/${entId}`);
 
-        if (response.response.data.total === 1) {
-          const entityData: any = response.data[0];
+        if (response.status === 200 || response.status === 201) {
+          const entityData: any = response.data;
           // Populating Support owned data fields
           form.setFieldsValue({
             activityId: entityData.activity?.activityId ?? undefined,
@@ -242,6 +236,7 @@ const SupportForm: React.FC<Props> = ({ method }) => {
           // Setting validation status
 
           setIsValidated(entityData.validated ?? false);
+          setRecordHash(entityData.recordHash);
         }
       } catch {
         navigate('/support');
@@ -318,6 +313,7 @@ const SupportForm: React.FC<Props> = ({ method }) => {
         response = await post('national/supports/add', processOptionalFields(payload, 'support'));
       } else if (method === 'update') {
         payload.supportId = entId;
+        payload.recordHash = recordHash;
         response = await put('national/supports/update', processOptionalFields(payload, 'support'));
       }
 
@@ -334,7 +330,11 @@ const SupportForm: React.FC<Props> = ({ method }) => {
         navigate('/support');
       }
     } catch (error: any) {
-      displayErrorMessage(error);
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else {
+        displayErrorMessage(error);
+      }
     } finally {
       setWaitingForBE(false);
     }
@@ -350,6 +350,7 @@ const SupportForm: React.FC<Props> = ({ method }) => {
         const payload = {
           entityId: entId,
           validateStatus: !isValidated,
+          recordHash,
         };
         const response: any = await post('national/supports/validateStatus', payload);
 
@@ -365,7 +366,9 @@ const SupportForm: React.FC<Props> = ({ method }) => {
         }
       }
     } catch (error: any) {
-      if (error?.status) {
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else if (error?.status) {
         if (error.status === 403) {
           setIsValidationAllowed(await doesUserHaveValidatePermission(get));
         }

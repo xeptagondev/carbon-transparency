@@ -70,6 +70,7 @@ import {
   investmentNeedsToPayload,
   investmentNeedsWithinLimit,
 } from '../../../Utils/actionInvestmentNeeds';
+import { isRecordChangedError, showRecordChangedNotice } from '../../../Utils/recordHash';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -266,6 +267,8 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
 
   // Server message for an NDC reference already used by another action, shown on the field
   const [ndcReferenceError, setNdcReferenceError] = useState<string | undefined>(undefined);
+  // Identifies the version of the record this page loaded; a save sends it back
+  const [recordHash, setRecordHash] = useState<string>();
 
   // Programme state
 
@@ -425,6 +428,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
         response = await post('national/actions/add', payload);
       } else if (entId && method === 'update') {
         payload.actionId = entId;
+        payload.recordHash = recordHash;
         response = await put('national/actions/update', payload);
       }
 
@@ -442,7 +446,11 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
       }
     } catch (error: any) {
       // Stay on the form so the entered data is kept; the user fixes it and saves again.
-      displayErrorMessage(error);
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else {
+        displayErrorMessage(error);
+      }
       if (isNdcReferenceInUseError(error)) {
         setNdcReferenceError(String(error.message));
       }
@@ -473,6 +481,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
         const payload = {
           entityId: entId,
           validateStatus: !isValidated,
+          recordHash,
         };
         const response: any = await post('national/actions/validateStatus', payload);
 
@@ -488,7 +497,9 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
         }
       }
     } catch (error: any) {
-      if (error?.status) {
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else if (error?.status) {
         if (error.status === 403) {
           setIsValidationAllowed(await doesUserHaveValidatePermission(get));
         }
@@ -686,6 +697,7 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
           });
 
           setIsValidated(entityData.validated ?? false);
+          setRecordHash(entityData.recordHash);
 
           // Setting flow condition
 

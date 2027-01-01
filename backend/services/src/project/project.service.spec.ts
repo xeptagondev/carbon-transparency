@@ -27,6 +27,7 @@ import { ActivityEntity } from "../entities/activity.entity";
 import { Role } from "../casl/role.enum";
 import { KpiEntity } from "../entities/kpi.entity";
 import { ActionEntity } from "../entities/action.entity";
+import { RecordHashService } from "../util/recordHash.service";
 
 describe('ProjectService', () => {
 	let service: ProjectService;
@@ -115,6 +116,7 @@ describe('ProjectService', () => {
 					provide: CounterService,
 					useValue: counterServiceMock,
 				},
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{
 					provide: HelperService,
 					useValue: helperServiceMock,

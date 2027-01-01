@@ -3,6 +3,12 @@ import { IsNotEmpty, IsNumber, IsString } from "class-validator";
 
 export class mitigationTimelineDto {
 
+	/** The hash of the record as it was read; see RecordHashService. */
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty()
+	recordHash: string;
+
     @IsString()
     @IsNotEmpty()
     @ApiProperty()

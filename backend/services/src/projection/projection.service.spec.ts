@@ -10,6 +10,7 @@ import { GHGInventoryManipulate } from '../enums/user.enum';
 import { ProjectionDto, ProjectionValidateDto } from '../dtos/projection.dto';
 import { ProjectionType } from '../enums/projection.enum';
 import { GHGRecordState } from '../enums/ghg.state.enum';
+import { RecordHashService } from "../util/recordHash.service";
 
 describe('GhgEmissionsService', () => {
 	let service: GhgProjectionService;
@@ -48,6 +49,7 @@ describe('GhgEmissionsService', () => {
 					provide: getRepositoryToken(ProjectionEntity),
 					useValue: projectionRepoMock
 				},
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{
 					provide: HelperService,
 					useValue: helperServiceMock

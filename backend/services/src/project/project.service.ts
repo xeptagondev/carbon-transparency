@@ -33,10 +33,12 @@ import { ProgrammeEntity } from "../entities/programme.entity";
 import { ActionEntity } from "../entities/action.entity";
 import { DeleteDto } from "../dtos/delete.dto";
 import { Role } from "../casl/role.enum";
+import { RecordChangedException, RecordHashService } from "../util/recordHash.service";
 
 @Injectable()
 export class ProjectService {
 	constructor(
+		private recordHashService: RecordHashService,
 		@InjectEntityManager() private entityManager: EntityManager,
 		@InjectRepository(ProjectEntity) private projectRepo: Repository<ProjectEntity>,
 		@InjectRepository(ActivityEntity) private activityRepo: Repository<ActivityEntity>,
@@ -269,6 +271,9 @@ export class ProjectService {
 	//MARK: Get Project View Data
 	async getProjectViewData(projectId: string, abilityCondition: string) {
 
+		// read first: a change made while the record loads then shows up as a conflict, not as a pass
+		const recordHash = await this.recordHashService.hashOf(EntityType.PROJECT, projectId);
+
 		const queryBuilder = this.projectRepo
 			.createQueryBuilder("project")
 			.where('project.projectId = :projectId', { projectId })
@@ -296,7 +301,7 @@ export class ProjectService {
 			);
 		}
 
-		return result;
+		return Object.assign(result, { recordHash });
 
 	}
 
@@ -329,6 +334,8 @@ export class ProjectService {
 				HttpStatus.FORBIDDEN
 			);
 		}
+
+		await this.recordHashService.assertUnchanged(EntityType.PROJECT, projectUpdateDto.projectId, projectUpdateDto.recordHash);
 
 		// setting project to pending (Non-Validated) state
 		if (currentProject.validated) {
@@ -489,8 +496,10 @@ export class ProjectService {
 			this.addEventLogEntry(eventLog, LogEventType.KPI_ADDED, EntityType.PROJECT, projectUpdate.projectId, user.id, kpiList);
 		}
 
+		let recordHash: string;
 		const proj = await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged(EntityType.PROJECT, projectUpdateDto.projectId, projectUpdateDto.recordHash, em);
 				const savedProject = await em.save<ProjectEntity>(projectUpdate);
 				if (savedProject) {
 					// update linked programme
@@ -531,9 +540,15 @@ export class ProjectService {
 						await em.save<LogEntity>(eventLog);
 					}
 				}
+				if (savedProject) {
+					recordHash = await this.recordHashService.hashOf(EntityType.PROJECT, projectUpdateDto.projectId, em);
+				}
 				return savedProject;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				console.log(err);
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
@@ -548,7 +563,7 @@ export class ProjectService {
 		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString("project.updateProjectSuccess", []),
-			proj
+			Object.assign(proj ?? {}, { recordHash })
 		);
 	}
 
@@ -891,6 +906,8 @@ export class ProjectService {
 			);
 		}
 
+		await this.recordHashService.assertUnchanged(EntityType.PROJECT, validateDto.entityId, validateDto.recordHash);
+
 		if (!project.programme) {
 			throw new HttpException(
 				this.helperService.formatReqMessagesString(
@@ -920,8 +937,10 @@ export class ProjectService {
 			validateDto
 		)
 
+		let recordHash: string;
 		const proj = await this.entityManager
 		.transaction(async (em) => {
+			await this.recordHashService.assertUnchanged(EntityType.PROJECT, validateDto.entityId, validateDto.recordHash, em);
 			const savedProject = await em.save<ProjectEntity>(project);
 			if (savedProject) {
 				if (!validateDto.validateStatus) {
@@ -930,9 +949,15 @@ export class ProjectService {
 				// Save event logs
 				await em.save<LogEntity>(eventLog);
 			}
+			if (savedProject) {
+				recordHash = await this.recordHashService.hashOf(EntityType.PROJECT, validateDto.entityId, em);
+			}
 			return savedProject;
 		})
 		.catch((err: any) => {
+			if (err instanceof RecordChangedException) {
+				throw err;
+			}
 			console.log(err);
 			throw new HttpException(
 				this.helperService.formatReqMessagesString(
@@ -947,7 +972,7 @@ export class ProjectService {
 		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString((validateDto.validateStatus) ? "project.verifyProjectSuccess" : "project.unverifyProjectSuccess" , []),
-			proj
+			Object.assign(proj ?? {}, { recordHash })
 		);
 
 	}

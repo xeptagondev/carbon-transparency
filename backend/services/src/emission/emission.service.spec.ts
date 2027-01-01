@@ -10,6 +10,7 @@ import { User } from '../entities/user.entity';
 import { GHGInventoryManipulate, ValidateEntity } from '../enums/user.enum';
 import { EmissionDto, EmissionValidateDto } from '../dtos/emission.dto';
 import { GHGRecordState } from '../enums/ghg.state.enum';
+import { RecordHashService } from "../util/recordHash.service";
 
 describe('GhgEmissionsService', () => {
 	let service: GhgEmissionsService;
@@ -64,6 +65,7 @@ describe('GhgEmissionsService', () => {
 					provide: EntityManager,
 					useValue: entityManagerMock
 				},
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{
 					provide: HelperService,
 					useValue: helperServiceMock

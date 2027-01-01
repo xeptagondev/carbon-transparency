@@ -21,7 +21,6 @@ import { HelperService } from "../util/helpers.service";
 import { LinkUnlinkService } from "../util/linkUnlink.service";
 import { EntityManager, Repository } from "typeorm";
 import { mitigationTimelineDto } from "../dtos/mitigationTimeline.dto";
-import { ResponseMessageDto } from "../dtos/response.message";
 import { LinkActivitiesDto } from "../dtos/link.activities.dto";
 import { UnlinkActivitiesDto } from "../dtos/unlink.activities.dto";
 import { DataListResponseDto } from "../dtos/data.list.response";
@@ -48,10 +47,12 @@ import {
 	isAdaptationFlowType,
 	isGgaArrayMissing,
 } from "../util/actionFlow.util";
+import { RecordChangedException, RecordHashService } from "../util/recordHash.service";
 
 @Injectable()
 export class ActivityService {
 	constructor(
+		private recordHashService: RecordHashService,
 		@InjectEntityManager() private entityManager: EntityManager,
 		@InjectRepository(ActivityEntity) private activityRepo: Repository<ActivityEntity>,
 		private counterService: CounterService,
@@ -316,10 +317,12 @@ export class ActivityService {
 			});
 
 		await this.helperService.refreshMaterializedViews(this.entityManager);
+		// the form saves KPI achievements next, which needs the hash of the new activity
+		const recordHash = await this.recordHashService.hashOf(EntityType.ACTIVITY, activ.activityId);
 		return new DataResponseMessageDto(
 			HttpStatus.CREATED,
 			this.helperService.formatReqMessagesString("activity.createActivitySuccess", []),
-			activ
+			Object.assign(activ, { recordHash })
 		);
 	}
 
@@ -354,6 +357,8 @@ export class ActivityService {
 				HttpStatus.FORBIDDEN
 			);
 		}
+
+		await this.recordHashService.assertUnchanged(EntityType.ACTIVITY, activityUpdateDto.activityId, activityUpdateDto.recordHash);
 
 		if (currentActivity.validated) {
 			activityUpdate.validated = false;
@@ -693,8 +698,10 @@ export class ActivityService {
 		this.assertGgaFieldsWhenRequired(activityUpdate, flowParentActionType);
 		this.clearGgaWhenNotAdaptationFlow(activityUpdate, flowParentActionType);
 
+		let recordHash: string;
 		const acti = await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged(EntityType.ACTIVITY, activityUpdateDto.activityId, activityUpdateDto.recordHash, em);
 				const savedActivity = await em.save<ActivityEntity>(activityUpdate);
 				if (savedActivity) {
 					await this.saveActivityKpis(ownKpis, em);
@@ -768,9 +775,15 @@ export class ActivityService {
 						await em.save<LogEntity>(eventLog);
 					}
 				}
+				if (savedActivity) {
+					recordHash = await this.recordHashService.hashOf(EntityType.ACTIVITY, activityUpdateDto.activityId, em);
+				}
 				return savedActivity;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				console.log(err);
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
@@ -785,7 +798,7 @@ export class ActivityService {
 		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString("activity.updateActivitySuccess", []),
-			acti
+			Object.assign(acti ?? {}, { recordHash })
 		);
 
 	}
@@ -1292,6 +1305,9 @@ export class ActivityService {
 
 	//MARK: Activity Get View Data
 	async getActivityViewData(activityId: string, user: User) {
+		// read first: a change made while the record loads then shows up as a conflict, not as a pass
+		const recordHash = await this.recordHashService.hashOf(EntityType.ACTIVITY, activityId);
+
 		const activity = await this.findActivityById(activityId);
 
 		if (!activity) {
@@ -1319,7 +1335,7 @@ export class ActivityService {
 			const migratedData = await this.getParentEntity(activity.parentType, activity.parentId)
 			activityResponseDto.migratedData = migratedData
 		}
-		return activityResponseDto;
+		return Object.assign(activityResponseDto, { recordHash });
 	}
 
 	//MARK: Get Activities of Parent
@@ -1379,6 +1395,8 @@ export class ActivityService {
 			);
 		}
 
+		await this.recordHashService.assertUnchanged(EntityType.ACTIVITY, validateDto.entityId, validateDto.recordHash);
+
 		if (validateDto.validateStatus) {
 			const parent = await this.getParentEntity(activity.parentType, activity.parentId);
 	
@@ -1402,8 +1420,10 @@ export class ActivityService {
 			validateDto
 		)
 
+		let recordHash: string;
 		const act = await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged(EntityType.ACTIVITY, validateDto.entityId, validateDto.recordHash, em);
 				const savedActivity = await em.save<ActivityEntity>(activity);
 				if (savedActivity) {
 					if (activity.support && activity.support.length > 0) {
@@ -1419,9 +1439,15 @@ export class ActivityService {
 					// Save event logs
 					await em.save<LogEntity>(eventLog);
 				}
+				if (savedActivity) {
+					recordHash = await this.recordHashService.hashOf(EntityType.ACTIVITY, validateDto.entityId, em);
+				}
 				return savedActivity;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				console.log(err);
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
@@ -1436,7 +1462,7 @@ export class ActivityService {
 		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString((validateDto.validateStatus) ? "activity.verifyActivitySuccess" : "activity.unverifyActivitySuccess" , []),
-			act
+			Object.assign(act ?? {}, { recordHash })
 		);
 
 	}
@@ -1638,6 +1664,8 @@ export class ActivityService {
 			);
 		}
 
+		await this.recordHashService.assertUnchanged(EntityType.ACTIVITY, activityId, mitigationTimelineDto.recordHash);
+
 		let currentMitigationTimeline = activity.mitigationTimeline;
 
 		// An activity can have no stored timeline yet, for example when it was saved with the years
@@ -1712,8 +1740,10 @@ export class ActivityService {
 			)
 		}
 
+		let recordHash: string;
 		await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged(EntityType.ACTIVITY, activityId, mitigationTimelineDto.recordHash, em);
 				await em
 					.createQueryBuilder()
 					.update(ActivityEntity)
@@ -1741,9 +1771,13 @@ export class ActivityService {
 				await this.helperService.refreshMaterializedViews(em);
 
 				await em.save<LogEntity>(logs);
+				recordHash = await this.recordHashService.hashOf(EntityType.ACTIVITY, activityId, em);
 				return activity;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
 						"activity.mtgUpdateFailed",
@@ -1753,9 +1787,10 @@ export class ActivityService {
 				);
 			});
 
-		return new ResponseMessageDto(
+		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString("activity.mtgUpdateSuccess", []),
+			{ recordHash }
 		);
 	}
 

@@ -29,10 +29,12 @@ import { DocumentDto } from "../dtos/document.dto";
 import { DocumentEntityDto } from "../dtos/document.entity.dto";
 import { FinanceNature, SupportDirection } from "../enums/support.enum";
 import { calculateSupportFinance, InvalidBudgetYearsError } from "./support.finance";
+import { RecordChangedException, RecordHashService } from "../util/recordHash.service";
 
 @Injectable()
 export class SupportService {
 	constructor(
+		private recordHashService: RecordHashService,
 		@InjectEntityManager() private entityManager: EntityManager,
 		@InjectRepository(SupportEntity) private supportRepo: Repository<SupportEntity>,
 		private counterService: CounterService,
@@ -302,6 +304,27 @@ export class SupportService {
 		);
 	}
 
+	//MARK: Get Support View Data
+	/** One support with its record hash, under the same permission condition as the list. */
+	async getSupportViewData(supportId: string, abilityCondition: string) {
+		// read first: a change made while the record loads then shows up as a conflict, not as a pass
+		const recordHash = await this.recordHashService.hashOf(EntityType.SUPPORT, supportId);
+		const supports = await this.query(
+			{ filterAnd: [{ key: "supportId", operation: "=", value: supportId }] } as QueryDto,
+			abilityCondition
+		);
+
+		const support = supports.data[0];
+		if (!support) {
+			throw new HttpException(
+				this.helperService.formatReqMessagesString("support.supportNotFound", [supportId]),
+				HttpStatus.NOT_FOUND
+			);
+		}
+
+		return Object.assign(support, { recordHash });
+	}
+
 	//MARK: Find Support by Id with supports
 	async findSupportByIdWithActivity(supportId: string) {
 		return await this.supportRepo.createQueryBuilder('support')
@@ -340,6 +363,8 @@ export class SupportService {
 				HttpStatus.FORBIDDEN
 			);
 		}
+
+		await this.recordHashService.assertUnchanged(EntityType.SUPPORT, supportUpdateDto.supportId, supportUpdateDto.recordHash);
 
 		this.addEventLogEntry(eventLog, LogEventType.SUPPORT_UPDATED, EntityType.SUPPORT, supportUpdateDto.supportId, user.id, supportUpdateDto);
 
@@ -519,8 +544,10 @@ export class SupportService {
 		);
 		currentSupport.validated = false;
 
+		let recordHash: string;
 		const sup = await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged(EntityType.SUPPORT, supportUpdateDto.supportId, supportUpdateDto.recordHash, em);
 				const savedSupport = await em.save<SupportEntity>(currentSupport);
 				if (savedSupport) {
 					if (activityList && activityList.length > 0) {
@@ -551,9 +578,15 @@ export class SupportService {
 					}
 	
 				}
+				if (savedSupport) {
+					recordHash = await this.recordHashService.hashOf(EntityType.SUPPORT, supportUpdateDto.supportId, em);
+				}
 				return savedSupport;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				console.log(err);
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
@@ -568,7 +601,7 @@ export class SupportService {
 		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString("support.updateSupportSuccess", []),
-			sup
+			Object.assign(sup ?? {}, { recordHash })
 		);
 	}
 
@@ -699,6 +732,8 @@ export class SupportService {
 			);
 		}
 
+		await this.recordHashService.assertUnchanged(EntityType.SUPPORT, validateDto.entityId, validateDto.recordHash);
+
 		if (validateDto.validateStatus && support.activity && !support.activity.validated) {
 			throw new HttpException(
 				this.helperService.formatReqMessagesString(
@@ -718,16 +753,24 @@ export class SupportService {
 			validateDto
 		)
 
+		let recordHash: string;
 		const sup = await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged(EntityType.SUPPORT, validateDto.entityId, validateDto.recordHash, em);
 				const savedSupport = await em.save<SupportEntity>(support);
 				if (savedSupport) {
 					// Save event logs
 					await em.save<LogEntity>(eventLog);
 				}
+				if (savedSupport) {
+					recordHash = await this.recordHashService.hashOf(EntityType.SUPPORT, validateDto.entityId, em);
+				}
 				return savedSupport;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				console.log(err);
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
@@ -742,7 +785,7 @@ export class SupportService {
 		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString((validateDto.validateStatus) ? "support.verifySupportSuccess" : "support.unverifySupportSuccess" , []),
-			sup
+			Object.assign(sup ?? {}, { recordHash })
 		);
 
 	}

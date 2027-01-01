@@ -21,5 +21,11 @@
   "otherSpecify": "Autre – veuillez préciser",
   "otherSpecifyRequired": "Veuillez préciser la valeur pour « Autre »",
   "informationNotAvailable": "Information non disponible",
-  "maxSizeVal": "Maximum upload file size is 5MB"
+  "maxSizeVal": "Maximum upload file size is 5MB",
+  "recordChangedTitle": "Cet enregistrement a été modifié",
+  "recordChangedMessage": "Il a été modifié après que vous l'avez ouvert ; l'enregistrement de vos changements a donc été bloqué. Rechargez pour voir la dernière version. Le rechargement efface ce que vous avez saisi ici.",
+  "reload": "Recharger",
+  "close": "Fermer",
+  "achievementsNotSavedTitle": "Réalisations non enregistrées",
+  "achievementsNotSavedMessage": "L'activité a été enregistrée, mais pas les réalisations de ses indicateurs (KPI). Rouvrez l'activité et saisissez à nouveau les valeurs réalisées."
 }

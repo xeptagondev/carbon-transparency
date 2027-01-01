@@ -34,10 +34,12 @@ import { ProjectEntity } from "../entities/project.entity";
 import { KPIAction } from "../enums/shared.enum";
 import { DeleteDto } from "../dtos/delete.dto";
 import { Role } from "../casl/role.enum";
+import { RecordChangedException, RecordHashService } from "../util/recordHash.service";
 
 @Injectable()
 export class ActionService {
 	constructor(
+		private recordHashService: RecordHashService,
 		@InjectEntityManager() private entityManager: EntityManager,
 		@InjectRepository(ActionEntity) private actionRepo: Repository<ActionEntity>,
 		@InjectRepository(ProgrammeEntity) private programmeRepo: Repository<ProgrammeEntity>,
@@ -292,6 +294,13 @@ export class ActionService {
 		return { haveChildren: haveChildren, programmeChildren: programmeChildren, projectChildren: projectChildren, activityChildren: activityChildren };
 	}
 
+	/** The action with its record hash, as the edit form reads it. */
+	async getActionForView(actionId: string) {
+		// read first: a change made while the record loads then shows up as a conflict, not as a pass
+		const recordHash = await this.recordHashService.hashOf(EntityType.ACTION, actionId);
+		return Object.assign(await this.getActionViewData(actionId), { recordHash });
+	}
+
 	async getActionViewData(actionId: string) {
 
 		const queryBuilder = this.actionRepo
@@ -408,6 +417,8 @@ export class ActionService {
 				HttpStatus.FORBIDDEN
 			);
 		}
+
+		await this.recordHashService.assertUnchanged(EntityType.ACTION, actionUpdateDto.actionId, actionUpdateDto.recordHash);
 
 		this.assertInvestmentNeedsWithinLimit(actionUpdate);
 
@@ -529,8 +540,10 @@ export class ActionService {
 			this.addEventLogEntry(eventLog, LogEventType.KPI_ADDED, EntityType.ACTION, actionUpdateDto.actionId, user.id, kpiList);
 		}
 
+		let recordHash: string;
 		const act = await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged(EntityType.ACTION, actionUpdateDto.actionId, actionUpdateDto.recordHash, em);
 				const savedAction = await em.save<ActionEntity>(actionUpdate);
 				if (savedAction) {
 					// Update children sector
@@ -554,9 +567,15 @@ export class ActionService {
 						await em.save<LogEntity>(eventLog);
 					}
 				}
+				if (savedAction) {
+					recordHash = await this.recordHashService.hashOf(EntityType.ACTION, actionUpdateDto.actionId, em);
+				}
 				return savedAction;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				console.log(err);
 				this.throwIfNdcUniqueViolation(err);
 				throw new HttpException(
@@ -573,7 +592,7 @@ export class ActionService {
 		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString("action.updateActionSuccess", []),
-			act
+			Object.assign(act ?? {}, { recordHash })
 		);
 	}
 
@@ -722,6 +741,8 @@ export class ActionService {
 			);
 		}
 
+		await this.recordHashService.assertUnchanged(EntityType.ACTION, validateDto.entityId, validateDto.recordHash);
+
 		action.validated = validateDto.validateStatus;
 		const eventLog = this.buildLogEntity(
 			(validateDto.validateStatus) ? LogEventType.ACTION_VERIFIED : LogEventType.ACTION_UNVERIFIED,
@@ -731,8 +752,10 @@ export class ActionService {
 			validateDto
 		);
 
+		let recordHash: string;
 		const act = await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged(EntityType.ACTION, validateDto.entityId, validateDto.recordHash, em);
 				const savedAction = await em.save<ActionEntity>(action);
 				if (savedAction) {
 					if (!validateDto.validateStatus) {
@@ -741,9 +764,15 @@ export class ActionService {
 					// Save event logs
 					await em.save<LogEntity>(eventLog);
 				}
+				if (savedAction) {
+					recordHash = await this.recordHashService.hashOf(EntityType.ACTION, validateDto.entityId, em);
+				}
 				return savedAction;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				console.log(err);
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
@@ -758,7 +787,7 @@ export class ActionService {
 		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString((validateDto.validateStatus) ? "action.verifyActionSuccess" : "action.unverifyActionSuccess" , []),
-			act
+			Object.assign(act ?? {}, { recordHash })
 		);
 
 	}

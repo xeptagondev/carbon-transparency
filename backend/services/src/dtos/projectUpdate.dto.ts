@@ -7,6 +7,12 @@ import { KpiUpdateDto } from "./kpi.update.dto";
 
 export class ProjectUpdateDto {
 
+	/** The hash of the record as it was read; see RecordHashService. */
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty()
+	recordHash: string;
+
 	@IsString()
 	@IsNotEmpty()
 	@ApiProperty()

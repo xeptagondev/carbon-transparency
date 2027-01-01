@@ -33,6 +33,7 @@ import { ProgrammeViewEntity } from "../entities/programme.view.entity";
 import { ValidateDto } from "../dtos/validate.dto";
 import { Role } from "../casl/role.enum";
 import { ActivityEntity } from "../entities/activity.entity";
+import { RecordHashService } from "../util/recordHash.service";
 
 describe('ProgrammeService', () => {
 	let service: ProgrammeService;
@@ -145,6 +146,7 @@ describe('ProgrammeService', () => {
 					provide: CounterService,
 					useValue: counterServiceMock,
 				},
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{
 					provide: HelperService,
 					useValue: helperServiceMock,

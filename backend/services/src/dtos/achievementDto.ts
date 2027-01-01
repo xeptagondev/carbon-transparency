@@ -31,6 +31,12 @@ export class AchievementDto {
 
 export class AchievementDtoList {
 
+	/** The hash of the record as it was read; see RecordHashService. */
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty()
+	recordHash: string;
+
 	@ArrayMinSize(1)
 	@IsNotEmpty({ each: true })
 	@ApiProperty({

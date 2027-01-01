@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
+import { HttpException, HttpStatus, Injectable, Logger } from "@nestjs/common";
 import e from "express";
 import { QueryDto } from "../dtos/query.dto";
 import { ConfigService } from "@nestjs/config";
@@ -356,7 +356,23 @@ export class HelperService {
     return final;
   }
 
+	/**
+	 * Brings the report views up to date. A save that calls this after its transaction has committed
+	 * must not be reported as failed (the user would save it a second time), so the failure is only
+	 * logged. Inside a transaction it is thrown, so that the save is rolled back and reported.
+	 */
 	public async refreshMaterializedViews(entityManager: EntityManager) {
+		try {
+			await this.runViewRefresh(entityManager);
+		} catch (error) {
+			if (entityManager.queryRunner?.isTransactionActive) {
+				throw error;
+			}
+			Logger.error(`Refreshing the report views failed: ${error?.message ?? error}`, error?.stack, HelperService.name);
+		}
+	}
+
+	private async runViewRefresh(entityManager: EntityManager) {
     await entityManager.query(`
                               UPDATE support
                               SET sector = activity.sector::VARCHAR

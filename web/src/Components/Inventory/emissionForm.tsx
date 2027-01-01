@@ -49,6 +49,11 @@ import { displayErrorMessage } from '../../Utils/errorMessageHandler';
 import moment, { Moment } from 'moment';
 import { GHGRecordState } from '../../Enums/shared.enum';
 import { useUserContext } from '../../Context/UserInformationContext/userInformationContext';
+import {
+  isRecordChangedError,
+  NEW_RECORD_HASH,
+  showRecordChangedNotice,
+} from '../../Utils/recordHash';
 
 interface Props {
   index: number;
@@ -82,6 +87,12 @@ export const EmissionForm: React.FC<Props> = ({
   // Button Controls
 
   const [isEdited, setIsEdited] = useState<boolean>(false);
+
+  // Identifies the version of the data on this page; a save sends it back
+  const [recordHash, setRecordHash] = useState<string>(NEW_RECORD_HASH);
+  // True while a save or validation is on its way: a second click would send the hash that the
+  // first one is replacing
+  const [isSending, setIsSending] = useState<boolean>(false);
 
   // Year State
 
@@ -197,6 +208,7 @@ export const EmissionForm: React.FC<Props> = ({
           setAgrSection(processAgrEmissionData(response.data[0].agricultureForestryOtherLandUse));
           setWasteSection(processWasteEmissionData(response.data[0].waste));
           setOtherSection(processOtherEmissionData(response.data[0].other));
+          setRecordHash(response.data[0].recordHash);
         }
       } catch (error) {
         console.error('Error fetching timeline data:', error);
@@ -438,10 +450,16 @@ export const EmissionForm: React.FC<Props> = ({
           otherSection
         );
 
-        const response: any = await post('national/emissions/add', emissionCreatePayload);
+        setIsSending(true);
+        const response: any = await post('national/emissions/add', {
+          ...emissionCreatePayload,
+          recordHash,
+        });
 
         if (response.status === 200 || response.status === 201) {
           setIsEdited(false);
+          // The "add new" tab is cleared after a save, so it starts again as a new record
+          setRecordHash(index === 0 ? NEW_RECORD_HASH : response.data.recordHash);
           message.open({
             type: 'success',
             content: index === 0 ? t('emissionCreationSuccess') : t('emissionUpdateSuccess'),
@@ -465,7 +483,13 @@ export const EmissionForm: React.FC<Props> = ({
         });
       }
     } catch (error: any) {
-      displayErrorMessage(error);
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else {
+        displayErrorMessage(error);
+      }
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -477,8 +501,10 @@ export const EmissionForm: React.FC<Props> = ({
         const emissionValidatePayload = {
           year: emissionYear,
           state: state,
+          recordHash,
         };
 
+        setIsSending(true);
         const response: any = await post('national/emissions/validate', emissionValidatePayload);
 
         if (response.status === 200 || response.status === 201) {
@@ -492,13 +518,20 @@ export const EmissionForm: React.FC<Props> = ({
             style: { textAlign: 'right', marginRight: 15, marginTop: 10 },
           });
 
+          setRecordHash(response.data.recordHash);
           getAvailableEmissionReports();
           setActiveYear(emissionYear);
           setIsFinalized(state === GHGRecordState.FINALIZED);
         }
       }
     } catch (error: any) {
-      displayErrorMessage(error);
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else {
+        displayErrorMessage(error);
+      }
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -716,7 +749,7 @@ export const EmissionForm: React.FC<Props> = ({
           {!isFinalized && (
             <Col>
               <Button
-                disabled={isFinalized || !isEdited}
+                disabled={isFinalized || !isEdited || isSending}
                 type="primary"
                 size="large"
                 block
@@ -734,7 +767,7 @@ export const EmissionForm: React.FC<Props> = ({
                 showArrow={false}
               >
                 <Button
-                  disabled={year === null || isEdited || !isValidationAllowed}
+                  disabled={year === null || isEdited || !isValidationAllowed || isSending}
                   type="primary"
                   size="large"
                   block

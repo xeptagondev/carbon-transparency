@@ -4,8 +4,10 @@ import {
   Request,
   Post,
   Body,
-	Put,
-	Delete,
+  Put,
+  Delete,
+  Get,
+  Param,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
@@ -42,6 +44,14 @@ export class SupportController {
   querySupport(@Body() query: QueryDto, @Request() req) {
     console.log(req.abilityCondition);
     return this.supportService.query(query, req.abilityCondition);
+  }
+
+  @ApiBearerAuth('api_key')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, PoliciesGuardEx(true, Action.Read, SupportEntity, true))
+  @Get(":id")
+  getSupportViewData(@Param("id") id: string, @Request() req) {
+    return this.supportService.getSupportViewData(id, req.abilityCondition);
   }
 
 	@ApiBearerAuth('api_key')

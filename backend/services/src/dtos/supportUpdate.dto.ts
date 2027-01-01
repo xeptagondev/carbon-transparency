@@ -10,6 +10,12 @@ import { SupportDto } from "./support.dto";
  */
 export class SupportUpdateDto extends SupportDto {
 
+	/** The hash of the record as it was read; see RecordHashService. */
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty()
+	recordHash: string;
+
 	@IsString()
 	@IsNotEmpty()
 	@ApiProperty()

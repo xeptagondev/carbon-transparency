@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsEnum, IsNotEmpty, ArrayMinSize, ArrayMaxSize, ValidateNested } from 'class-validator';
+import { IsArray, IsEnum, IsNotEmpty, ArrayMinSize, ArrayMaxSize, ValidateNested, IsString } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ProjectionLeafSection, ProjectionType } from '../enums/projection.enum';
 import { GHGRecordState } from '../enums/ghg.state.enum';
@@ -290,6 +290,12 @@ export class ProjectionData {
 
 export class ProjectionDto {
 
+	/** The hash of the record as it was read; see RecordHashService. */
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty()
+	recordHash: string;
+
 	@IsNotEmpty()
 	@ApiProperty({ enum: ProjectionType })
 	@IsEnum(ProjectionType, {
@@ -305,6 +311,12 @@ export class ProjectionDto {
 }
 
 export class ProjectionValidateDto {
+
+	/** The hash of the record as it was read; see RecordHashService. */
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty()
+	recordHash: string;
 	@IsNotEmpty()
 	@ApiProperty({ enum: ProjectionType })
 	@IsEnum(ProjectionType, {

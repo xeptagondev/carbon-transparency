@@ -8,6 +8,7 @@ import { EmissionDto, EmissionValidateDto } from '../dtos/emission.dto';
 import { User } from '../entities/user.entity';
 import { GHGRecordState } from '../enums/ghg.state.enum';
 import { GHGInventoryManipulate, ValidateEntity } from '../enums/user.enum';
+import { RecordChangedException, RecordHashService } from '../util/recordHash.service';
 
 @Injectable()
 export class GhgEmissionsService {
@@ -17,6 +18,7 @@ export class GhgEmissionsService {
 		@InjectEntityManager() private entityManager: EntityManager,
 		@InjectRepository(EmissionEntity) private emissionRepo: Repository<EmissionEntity>,
 		private helperService: HelperService,
+		private recordHashService: RecordHashService,
 	) { };
 
 	//MARK: Create Emission
@@ -32,7 +34,9 @@ export class GhgEmissionsService {
 		this.verifyEmissionValues(emission);
 
 		let savedEmission: any;
+		let recordHash: string;
 		const result = await this.getEmissionByYear(emission.year, user);
+		await this.recordHashService.assertUnchanged('emission', emission.year, emissionDto.recordHash);
 
 		if (result && result.length > 0) {
 			if (result[0].state === GHGRecordState.FINALIZED) {
@@ -46,6 +50,7 @@ export class GhgEmissionsService {
 
 			savedEmission = await this.entityManager
 				.transaction(async (em) => {
+					await this.recordHashService.assertUnchanged('emission', emission.year, emissionDto.recordHash, em);
 					const updatedData = await em.update<EmissionEntity>(EmissionEntity, {
 						id: emission.id,
 					},
@@ -57,9 +62,17 @@ export class GhgEmissionsService {
 							other: emission.other,
 							state: emission.state,
 						});
+					recordHash = await this.recordHashService.hashOf('emission', emission.year, em);
 					return updatedData;
 				})
 				.catch((err: any) => {
+					if (err instanceof RecordChangedException) {
+						throw err;
+					}
+					if (err.code === '23505') {
+						// someone else created it in the meantime
+						throw this.recordHashService.recordChanged();
+					}
 					console.log(err);
 					if (err instanceof QueryFailedError) {
 						throw new HttpException(this.helperService.formatReqMessagesString("ghgInventory.emissionUpdateFailed", []), HttpStatus.BAD_REQUEST);
@@ -68,15 +81,24 @@ export class GhgEmissionsService {
 					throw new HttpException(this.helperService.formatReqMessagesString("ghgInventory.emissionSaveFailed", []), HttpStatus.INTERNAL_SERVER_ERROR);
 				});
 
-			return { status: HttpStatus.OK, data: savedEmission };
+			return { status: HttpStatus.OK, data: Object.assign(savedEmission ?? {}, { recordHash }) };
 		}
 
 		savedEmission = await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged('emission', emission.year, emissionDto.recordHash, em);
 				const savedData = await em.save<EmissionEntity>(emission);
+				recordHash = await this.recordHashService.hashOf('emission', emission.year, em);
 				return savedData;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
+				if (err.code === '23505') {
+					// someone else created it in the meantime
+					throw this.recordHashService.recordChanged();
+				}
 				console.log(err);
 				if (err instanceof QueryFailedError) {
 					throw new HttpException(this.helperService.formatReqMessagesString("ghgInventory.emissionSaveFailed", []), HttpStatus.BAD_REQUEST);
@@ -86,7 +108,7 @@ export class GhgEmissionsService {
 				}
 			});
 
-		return { status: HttpStatus.CREATED, data: savedEmission };
+		return { status: HttpStatus.CREATED, data: Object.assign(savedEmission ?? {}, { recordHash }) };
 	}
 
 	//MARK: Validate Emission
@@ -105,6 +127,7 @@ export class GhgEmissionsService {
 		}
 
 		const result = await this.getEmissionByYear(emissionValidateDto.year, user);
+		await this.recordHashService.assertUnchanged('emission', emissionValidateDto.year, emissionValidateDto.recordHash);
 
 		if (result && result.length > 0) {
 			if (result[0].state === GHGRecordState.FINALIZED && emissionValidateDto.state === GHGRecordState.FINALIZED) {
@@ -123,11 +146,18 @@ export class GhgEmissionsService {
 
 			result[0].state = emissionValidateDto.state as GHGRecordState;
 
+			let recordHash: string;
 			const savedEmission = await this.entityManager
 				.transaction(async (em) => {
-					return await em.save<EmissionEntity>(result[0]);
+					await this.recordHashService.assertUnchanged('emission', emissionValidateDto.year, emissionValidateDto.recordHash, em);
+					const data = await em.save<EmissionEntity>(result[0]);
+					recordHash = await this.recordHashService.hashOf('emission', emissionValidateDto.year, em);
+					return data;
 				})
 				.catch((err: any) => {
+					if (err instanceof RecordChangedException) {
+						throw err;
+					}
 					console.log(err);
 					throw new HttpException(
 						this.helperService.formatReqMessagesString(
@@ -138,7 +168,7 @@ export class GhgEmissionsService {
 					);
 				});
 
-			return { status: HttpStatus.OK, data: savedEmission };
+			return { status: HttpStatus.OK, data: Object.assign(savedEmission ?? {}, { recordHash }) };
 		} else {
 			return { status: HttpStatus.NOT_FOUND, data: emissionValidateDto.year };
 		}
@@ -156,6 +186,14 @@ export class GhgEmissionsService {
 	}
 
 	//MARK: Get Emission By Year
+	/** The year's inventory with its record hash, as the form reads it. */
+	async getEmissionForView(year: string, user: User) {
+		// read first: a change made while the record loads then shows up as a conflict, not as a pass
+		const recordHash = await this.recordHashService.hashOf('emission', year);
+		const emissions = await this.getEmissionByYear(year, user);
+		return emissions.map((emission) => Object.assign(emission, { recordHash }));
+	}
+
 	getEmissionByYear = async (year: string, user: User) => {
 
 		if (!this.helperService.isValidYear(year)) {
@@ -172,6 +210,7 @@ export class GhgEmissionsService {
 	private toEmission(emissionDto: EmissionDto): EmissionEntity {
 		const data = instanceToPlain(emissionDto);
 		data.state = GHGRecordState.SAVED;
+		delete data.recordHash;
 		return plainToClass(EmissionEntity, data);
 	}
 

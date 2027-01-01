@@ -24,10 +24,12 @@ import {
 	ReportKpi,
 	activityKpiProgress,
 } from "../util/kpiProgress.util";
+import { RecordChangedException, RecordHashService, SKIP_RECORD_HASH_CHECK } from "../util/recordHash.service";
 
 @Injectable()
 export class KpiService {
 	constructor(
+		private recordHashService: RecordHashService,
 		@InjectEntityManager() private entityManager: EntityManager,
 		@InjectRepository(KpiEntity) private kpiRepo: Repository<KpiEntity>,
 		@InjectRepository(AchievementEntity) private achievementRepo: Repository<AchievementEntity>,
@@ -49,6 +51,19 @@ export class KpiService {
 	//MARK: Create Achievements
 	async createAchievements(achievementDtoList: AchievementDtoList, user: User) {
 		const achievements = [];
+
+		// the record hash in the request covers one activity
+		const { recordHash } = achievementDtoList;
+		const activityId = achievementDtoList.achievements[0].activityId;
+		if (
+			recordHash !== SKIP_RECORD_HASH_CHECK &&
+			achievementDtoList.achievements.some((achievement) => achievement.activityId !== activityId)
+		) {
+			throw new HttpException(
+				this.helperService.formatReqMessagesString("kpi.achievementsOfOneActivity", []),
+				HttpStatus.BAD_REQUEST
+			);
+		}
 
 		for(const achievementDto of achievementDtoList.achievements) {
 			const achievement: AchievementEntity = plainToClass(AchievementEntity, achievementDto);
@@ -107,10 +122,16 @@ export class KpiService {
 		}
 
 
+		await this.recordHashService.assertUnchanged(EntityType.ACTIVITY, activityId, recordHash);
+
 		const achive = await this.entityManager.transaction(async (em) => {
+			await this.recordHashService.assertUnchanged(EntityType.ACTIVITY, activityId, recordHash, em);
 			return await em.save<AchievementEntity>(achievements);
 		})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				console.log(err);
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(

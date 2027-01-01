@@ -18,6 +18,7 @@ import { PasswordHashService } from "./passwordHash.service";
 import { FileHandlerModule } from "../file-handler/filehandler.module";
 import { FileUploadService } from "./fileUpload.service";
 import { LinkUnlinkService } from "./linkUnlink.service";
+import { RecordHashService } from "./recordHash.service";
 import { IsTwoDecimalPointsConstraint } from "./twoDecimalPointNumber.decorator";
 import { DataExportService } from "./dataExport.service";
 import { ActionEntity } from "../entities/action.entity";
@@ -78,6 +79,7 @@ import { IsReferenceValueConstraint, IsReferenceValueWhenConstraint } from "./re
 		IsReferenceValueConstraint,
 		IsReferenceValueWhenConstraint,
 		DataExportService,
+    RecordHashService,
   ],
   exports: [
     CounterService,
@@ -88,6 +90,7 @@ import { IsReferenceValueConstraint, IsReferenceValueWhenConstraint } from "./re
     FileUploadService,
 		LinkUnlinkService,
 		DataExportService,
+    RecordHashService,
   ],
 })
 export class UtilModule {}

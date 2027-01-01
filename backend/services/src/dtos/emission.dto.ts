@@ -14,6 +14,12 @@ import { EmissionProperties } from './emission.properties';
 import { GHGRecordState } from '../enums/ghg.state.enum';
 
 export class EmissionDto {
+
+	/** The hash of the record as it was read; see RecordHashService. */
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty()
+	recordHash: string;
   @ApiProperty()
   @IsNotEmpty()
   year: string;
@@ -45,6 +51,12 @@ export class EmissionDto {
 }
 
 export class EmissionValidateDto {
+
+	/** The hash of the record as it was read; see RecordHashService. */
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty()
+	recordHash: string;
   @ApiProperty()
   @IsNotEmpty()
   year: string;

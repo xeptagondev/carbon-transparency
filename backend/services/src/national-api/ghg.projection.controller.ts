@@ -38,7 +38,7 @@ export class GHGProjectionController {
     @UseGuards(JwtAuthGuard, PoliciesGuardEx(true, Action.Read, ProjectionEntity, true))
     @Get('/actual/:projectionType')
     getActualProjections(@Param('projectionType') projectionType: ProjectionType, @Request() req) {
-      return this.projectionService.getActualProjection(projectionType, req.user);
+      return this.projectionService.getProjectionForView(projectionType, req.user);
     }
 
     @UseGuards(JwtAuthGuard, PoliciesGuardEx(true, Action.Read, ProjectionEntity, true))

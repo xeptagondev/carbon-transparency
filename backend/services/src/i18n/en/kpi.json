@@ -1,4 +1,5 @@
 {
+  "achievementsOfOneActivity": "Achievements must all belong to one activity",
   "actionNotFound": "An action with id {} is not found",
   "programmeNotFound": "A programme with id {} is not found",
   "projectNotFound": "A project with id {} is not found",

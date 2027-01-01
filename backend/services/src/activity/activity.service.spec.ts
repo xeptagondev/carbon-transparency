@@ -44,6 +44,7 @@ import {
 	GgaThematicTarget,
 } from "../enums/gga.enum";
 import { ACTIVITY_GIP_PLACEHOLDER } from "../util/actionFlow.util";
+import { RecordHashService } from "../util/recordHash.service";
 
 function fillActivityFormRequiredFields(dto: ActivityDto | ActivityUpdateDto) {
 	dto.gipActivityCode = dto.gipActivityCode ?? ACTIVITY_GIP_PLACEHOLDER;
@@ -151,6 +152,7 @@ describe('ActivityService', () => {
 					provide: getRepositoryToken(ActivityEntity),
 					useValue: activityRepositoryMock,
 				},
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{
 					provide: HelperService,
 					useValue: helperServiceMock,

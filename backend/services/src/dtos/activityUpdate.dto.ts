@@ -17,6 +17,12 @@ import {
 
 export class ActivityUpdateDto {
 
+	/** The hash of the record as it was read; see RecordHashService. */
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty()
+	recordHash: string;
+
 	@IsNotEmpty()
 	@IsString()
 	@ApiProperty()

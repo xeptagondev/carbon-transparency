@@ -21,5 +21,13 @@
   "reject": "REJECT",
   "otherSpecify": "Other – please specify",
   "otherSpecifyRequired": "Please specify the value for Other",
-  "informationNotAvailable": "Information not available"
+  "informationNotAvailable": "Information not available",
+  "recordChangedTitle": "This record has changed",
+  "recordChangedMessage": "It was changed after you opened it, so this save was stopped. Reload to see the latest version. Reloading discards what you have entered here.",
+  "reload": "Reload",
+  "close": "Close",
+  "achievementsNotSavedTitle": "Achievements not saved",
+  "achievementsNotSavedMessage": "The activity was saved, but its KPI achievements were not. Open the activity again and enter the achievement values.",
+  "saveNotConfirmedTitle": "Save not confirmed",
+  "saveNotConfirmedMessage": "We could not confirm whether this was saved. Before saving again, check the list (for example in another tab) so that it is not added twice. What you entered is still here."
 }

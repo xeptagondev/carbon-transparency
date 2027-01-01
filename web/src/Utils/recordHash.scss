@@ -1,0 +1,17 @@
+// The "record has changed" notice has no icon, so its title, text and buttons sit on the centre line
+.record-changed-notice {
+  .ant-modal-confirm-body {
+    text-align: center;
+  }
+
+  .ant-modal-confirm-btns {
+    float: none;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+
+    .ant-btn + .ant-btn {
+      margin: 0;
+    }
+  }
+}

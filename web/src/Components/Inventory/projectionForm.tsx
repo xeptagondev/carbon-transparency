@@ -17,6 +17,11 @@ import { displayErrorMessage } from '../../Utils/errorMessageHandler';
 import { getProjectionCreatePayload } from '../../Utils/payloadCreators';
 import { GHGRecordState } from '../../Enums/shared.enum';
 import { useUserContext } from '../../Context/UserInformationContext/userInformationContext';
+import {
+  isRecordChangedError,
+  NEW_RECORD_HASH,
+  showRecordChangedNotice,
+} from '../../Utils/recordHash';
 
 interface Props {
   index: number;
@@ -56,6 +61,12 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
 
   const [allVisibleData, setAllVisibleData] = useState<ProjectionTimeline[]>([]);
 
+  // Identifies the version of the data on this page; a save sends it back
+  const [recordHash, setRecordHash] = useState<string>(NEW_RECORD_HASH);
+  // True while a save or validation is on its way: a second click would send the hash that the
+  // first one is replacing
+  const [isSending, setIsSending] = useState<boolean>(false);
+
   // Init Loading
 
   const getProjection = async () => {
@@ -63,6 +74,7 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
       const response = await get(`national/projections/actual/${projectionType}`);
 
       if (response.status === 200 || response.status === 201) {
+        setRecordHash(response.data.recordHash ?? NEW_RECORD_HASH);
         setAllEditableData(getInitTimeline(response.data.projectionData));
         if (response.data.state === GHGRecordState.FINALIZED) {
           setIsFinalized(true);
@@ -378,7 +390,11 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
     try {
       const projectionCreatePayload = getProjectionCreatePayload(allEditableData, projectionType);
 
-      const response: any = await post('national/projections/add', projectionCreatePayload);
+      setIsSending(true);
+      const response: any = await post('national/projections/add', {
+        ...projectionCreatePayload,
+        recordHash,
+      });
 
       if (response.status === 200 || response.status === 201) {
         message.open({
@@ -388,10 +404,17 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
           style: { textAlign: 'right', marginRight: 15, marginTop: 10 },
         });
 
+        setRecordHash(response.data.recordHash);
         setIsEdited(false);
       }
     } catch (error: any) {
-      displayErrorMessage(error);
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else {
+        displayErrorMessage(error);
+      }
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -402,8 +425,10 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
       const projectionValidatePayload = {
         projectionType: projectionType,
         state: state,
+        recordHash,
       };
 
+      setIsSending(true);
       const response: any = await post('national/projections/validate', projectionValidatePayload);
 
       if (response.status === 200 || response.status === 201) {
@@ -417,10 +442,17 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
           style: { textAlign: 'right', marginRight: 15, marginTop: 10 },
         });
 
+        setRecordHash(response.data.recordHash);
         setIsFinalized(state === GHGRecordState.FINALIZED);
       }
     } catch (error: any) {
-      displayErrorMessage(error);
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else {
+        displayErrorMessage(error);
+      }
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -458,7 +490,7 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
               showArrow={false}
             >
               <Button
-                disabled={isEdited || !isValidationAllowed}
+                disabled={isEdited || !isValidationAllowed || isSending}
                 type="primary"
                 size="large"
                 block
@@ -476,7 +508,7 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
         {!isFinalized && isGhgAllowed && (
           <Col>
             <Button
-              disabled={isFinalized || !isEdited}
+              disabled={isFinalized || !isEdited || isSending}
               type="primary"
               size="large"
               block

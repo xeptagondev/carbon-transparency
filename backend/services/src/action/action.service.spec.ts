@@ -32,6 +32,7 @@ import { AchievementEntity } from "../entities/achievement.entity";
 import { KpiEntity } from "../entities/kpi.entity";
 import { Role } from "../casl/role.enum";
 import { CounterType } from "../enums/counter.type.enum";
+import { RecordHashService } from "../util/recordHash.service";
 
 describe('ActionService', () => {
 	let service: ActionService;
@@ -173,6 +174,7 @@ describe('ActionService', () => {
 					provide: CounterService,
 					useValue: counterServiceMock,
 				},
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{
 					provide: HelperService,
 					useValue: helperServiceMock,

@@ -36,10 +36,12 @@ import { AchievementEntity } from "../entities/achievement.entity";
 import { ActionEntity } from "../entities/action.entity";
 import { DeleteDto } from "../dtos/delete.dto";
 import { Role } from "../casl/role.enum";
+import { RecordChangedException, RecordHashService } from "../util/recordHash.service";
 
 @Injectable()
 export class ProgrammeService {
 	constructor(
+		private recordHashService: RecordHashService,
 		@InjectEntityManager() private entityManager: EntityManager,
 		@InjectRepository(ProgrammeEntity) private programmeRepo: Repository<ProgrammeEntity>,
 		@InjectRepository(ProjectEntity) private projectRepo: Repository<ProjectEntity>,
@@ -208,6 +210,9 @@ export class ProgrammeService {
 
 	//MARK: Get Programme View Data
 	async getProgrammeViewData(programmeId: string, abilityCondition: string) {
+		// read first: a change made while the record loads then shows up as a conflict, not as a pass
+		const recordHash = await this.recordHashService.hashOf(EntityType.PROGRAMME, programmeId);
+
 		const filterAnd: FilterEntry[] = [];
 		filterAnd.push({
 			key: 'programmeId',
@@ -230,7 +235,8 @@ export class ProgrammeService {
 			);
 		}
 
-		return this.getProgrammeViewDto(programme.data[0], programme.data[0]?.migratedData);
+		const viewDto = this.getProgrammeViewDto(programme.data[0], programme.data[0]?.migratedData);
+		return Object.assign(viewDto, { recordHash });
 	}
 
 	//MARK: Query Programme
@@ -318,6 +324,8 @@ export class ProgrammeService {
 				HttpStatus.FORBIDDEN
 			);
 		}
+
+		await this.recordHashService.assertUnchanged(EntityType.PROGRAMME, programmeUpdateDto.programmeId, programmeUpdateDto.recordHash);
 
 		programmeUpdate.action = currentProgramme.action;
 		programmeUpdate.path = currentProgramme.path;
@@ -447,8 +455,10 @@ export class ProgrammeService {
 			this.addEventLogEntry(eventLog, LogEventType.KPI_ADDED, EntityType.PROGRAMME, programmeUpdate.programmeId, user.id, kpiList);
 		}
 
+		let recordHash: string;
 		const prg = await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged(EntityType.PROGRAMME, programmeUpdateDto.programmeId, programmeUpdateDto.recordHash, em);
 				const savedProgramme = await em.save<ProgrammeEntity>(programmeUpdate);
 				if (savedProgramme) {
 
@@ -478,9 +488,15 @@ export class ProgrammeService {
 						await em.save<LogEntity>(eventLog);
 					}
 				}
+				if (savedProgramme) {
+					recordHash = await this.recordHashService.hashOf(EntityType.PROGRAMME, programmeUpdateDto.programmeId, em);
+				}
 				return savedProgramme;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				console.log(err);
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
@@ -496,7 +512,7 @@ export class ProgrammeService {
 		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString("programme.updateProgrammeSuccess", []),
-			prg
+			Object.assign(prg ?? {}, { recordHash })
 		);
 	}
 
@@ -842,6 +858,8 @@ export class ProgrammeService {
 			);
 		}
 
+		await this.recordHashService.assertUnchanged(EntityType.PROGRAMME, validateDto.entityId, validateDto.recordHash);
+
 		if (!programme.action) {
 			throw new HttpException(
 				this.helperService.formatReqMessagesString(
@@ -871,8 +889,10 @@ export class ProgrammeService {
 			validateDto
 		);
 
+		let recordHash: string;
 		const prog = await this.entityManager
 			.transaction(async (em) => {
+				await this.recordHashService.assertUnchanged(EntityType.PROGRAMME, validateDto.entityId, validateDto.recordHash, em);
 				const savedProgramme = await em.save<ProgrammeEntity>(programme);
 				if (savedProgramme) {
 					if (!validateDto.validateStatus) {
@@ -880,9 +900,15 @@ export class ProgrammeService {
 					}
 					await em.save<LogEntity>(eventLog);
 				}
+				if (savedProgramme) {
+					recordHash = await this.recordHashService.hashOf(EntityType.PROGRAMME, validateDto.entityId, em);
+				}
 				return savedProgramme;
 			})
 			.catch((err: any) => {
+				if (err instanceof RecordChangedException) {
+					throw err;
+				}
 				console.log(err);
 				throw new HttpException(
 					this.helperService.formatReqMessagesString(
@@ -898,7 +924,7 @@ export class ProgrammeService {
 		return new DataResponseMessageDto(
 			HttpStatus.OK,
 			this.helperService.formatReqMessagesString((validateDto.validateStatus) ? "programme.verifyProgrammeSuccess" : "programme.unverifyProgrammeSuccess" , []),
-			prog
+			Object.assign(prog ?? {}, { recordHash })
 		);
 
 	}

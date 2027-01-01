@@ -16,6 +16,7 @@ import { HelperService } from "../util/helpers.service";
 import { LinkUnlinkService } from "../util/linkUnlink.service";
 import { PayloadValidator } from "../validation/payload.validator";
 import { ActivityService } from "./activity.service";
+import { RecordHashService } from "../util/recordHash.service";
 
 /** Saving the mitigation timeline of an activity that has no stored timeline yet. */
 describe("ActivityService.updateMitigationTimeline", () => {
@@ -66,6 +67,7 @@ describe("ActivityService.updateMitigationTimeline", () => {
         { provide: EntityManager, useValue: { transaction, save: jest.fn(), query: jest.fn() } },
         { provide: CounterService, useValue: {} },
         { provide: getRepositoryToken(ActivityEntity), useValue: {} },
+        { provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
         {
           provide: HelperService,
           useValue: {

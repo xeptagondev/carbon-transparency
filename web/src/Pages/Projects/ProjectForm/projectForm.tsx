@@ -42,6 +42,12 @@ import {
   shortButtonBps,
 } from '../../../Definitions/breakpoints/breakpoints';
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
+import {
+  isRecordChangedError,
+  isSaveOutcomeUnknown,
+  showRecordChangedNotice,
+  showSaveNotConfirmedNotice,
+} from '../../../Utils/recordHash';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
 import ConfirmPopup from '../../../Components/Popups/Confirmation/confirmPopup';
 import InfoKpi from '../../../Components/KPI/InfoKpi';
@@ -96,6 +102,8 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
     { key: string; title: string; data: string }[]
   >([]);
   const [storedFiles, setStoredFiles] = useState<{ key: string; title: string; url: string }[]>([]);
+  // Identifies the version of the record this page loaded; a save sends it back
+  const [recordHash, setRecordHash] = useState<string>();
   const [filesToRemove, setFilesToRemove] = useState<string[]>([]);
 
   const [isSaveButtonDisabled, setIsSaveButtonDisabled] = useState(true);
@@ -159,6 +167,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
   // Form Submit
 
   const handleSubmit = async (payload: any) => {
+    let saved = false;
     try {
       setWaitingForBE(true);
 
@@ -251,6 +260,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
         response = await post('national/projects/add', processOptionalFields(payload, 'project'));
       } else if (method === 'update') {
         payload.projectId = entId;
+        payload.recordHash = recordHash;
         response = await put('national/projects/update', processOptionalFields(payload, 'project'));
       }
 
@@ -268,20 +278,26 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
           duration: 3,
           style: { textAlign: 'right', marginRight: 15, marginTop: 10 },
         });
+        saved = true;
 
         await new Promise((resolve) => {
           setTimeout(resolve, 500);
         });
       }
     } catch (error: any) {
-      displayErrorMessage(error);
-
-      await new Promise((resolve) => {
-        setTimeout(resolve, 500);
-      });
+      // Stay on the form so the entered data is kept; the user fixes it and saves again.
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else if (method === 'create' && isSaveOutcomeUnknown(error)) {
+        showSaveNotConfirmedNotice();
+      } else {
+        displayErrorMessage(error);
+      }
     } finally {
       setWaitingForBE(false);
-      navigate('/projects');
+      if (saved) {
+        navigate('/projects');
+      }
     }
   };
 
@@ -295,6 +311,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
         const payload = {
           entityId: entId,
           validateStatus: !isValidated,
+          recordHash,
         };
         const response: any = await post('national/projects/validateStatus', payload);
 
@@ -310,7 +327,9 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
         }
       }
     } catch (error: any) {
-      if (error?.status) {
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else if (error?.status) {
         if (error.status === 403) {
           setIsValidationAllowed(await doesUserHaveValidatePermission(get));
         }
@@ -543,6 +562,7 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
           // Setting validation status
 
           setIsValidated(entityData.validated ?? false);
+          setRecordHash(entityData.recordHash);
 
           if (entityData.documents?.length > 0) {
             const tempFiles: { key: string; title: string; url: string }[] = [];
@@ -839,8 +859,9 @@ const ProjectForm: React.FC<FormLoadProps> = ({ method }) => {
   useEffect(() => {
     Promise.all([
       fetchNonValidatedProgrammes(),
-      fetchProjectData(),
-      fetchCreatedKPIData(),
+      // KPIs are part of the record's hash, so they are read after it: a change made in between
+      // then shows up as a conflict instead of being lost
+      fetchProjectData().then(() => fetchCreatedKPIData()),
       fetchConnectedActivityData(),
     ]).then(() => {
       setIsFirstRenderDone(true);

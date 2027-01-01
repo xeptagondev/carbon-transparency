@@ -72,6 +72,13 @@ import {
   shortButtonBps,
 } from '../../../Definitions/breakpoints/breakpoints';
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
+import {
+  isRecordChangedError,
+  isSaveOutcomeUnknown,
+  showAchievementsNotSavedNotice,
+  showRecordChangedNotice,
+  showSaveNotConfirmedNotice,
+} from '../../../Utils/recordHash';
 import { StoredData, UploadData } from '../../../Definitions/uploadDefinitions';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
 import ConfirmPopup from '../../../Components/Popups/Confirmation/confirmPopup';
@@ -194,6 +201,8 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
   // KPIs owned by the activity (TRAN-275); sent with the activity only once loaded
   const [createdKpiList, setCreatedKpiList] = useState<CreatedKpiData[]>([]);
   const [newKpiList, setNewKpiList] = useState<NewKpiData[]>([]);
+  // Identifies the version of the record this page loaded; a save sends it back
+  const [recordHash, setRecordHash] = useState<string>();
   const [ownKpisLoaded, setOwnKpisLoaded] = useState<boolean>(false);
   const [shouldFetchParentKpi, setShouldFetchParentKpi] = useState<boolean>(false);
 
@@ -204,6 +213,8 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
   const [mtgStartYear, setMtgStartYear] = useState<number>(0);
   const [selectedGhg, setSelectedGhg] = useState<GHGS>();
   const [isMtgButtonEnabled, setIsMtgButtonEnabled] = useState(false);
+  // A second click would send the hash that the first timeline save is replacing
+  const [isSavingMtg, setIsSavingMtg] = useState<boolean>(false);
 
   const [gwpSettings, setGwpSettings] = useState<{ CH4: number; N2O: number }>();
 
@@ -283,7 +294,8 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
 
   // KPI Achievement Resolve
 
-  const resolveKPIAchievements = async (activityId: string | undefined) => {
+  // Returns false when the achievements could not be saved
+  const resolveKPIAchievements = async (activityId: string | undefined, hash: string) => {
     if (inheritedKpiList.length > 0 && activityId) {
       const achievements = inheritedKpiList
         .map((inheritedKpi) => parentAchievementPayload(inheritedKpi, activityId))
@@ -291,12 +303,18 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
 
       if (achievements.length > 0) {
         try {
-          await post('national/kpis/achievements/add', { achievements: achievements });
+          await post('national/kpis/achievements/add', { achievements, recordHash: hash });
         } catch (error: any) {
-          displayErrorMessage(error);
+          // The activity is already saved, so the "record changed" wording (save stopped) would
+          // be wrong here. Any other reason is shown as the server gives it.
+          if (!isRecordChangedError(error)) {
+            displayErrorMessage(error);
+          }
+          return false;
         }
       }
     }
+    return true;
   };
 
   // Entity Validate
@@ -309,6 +327,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
         const payload = {
           entityId: entId,
           validateStatus: !isValidated,
+          recordHash,
         };
         const response: any = await post('national/activities/validateStatus', payload);
 
@@ -324,7 +343,9 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
         }
       }
     } catch (error: any) {
-      if (error?.status) {
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else if (error?.status) {
         if (error.status === 403) {
           setIsValidationAllowed(await doesUserHaveValidatePermission(get));
         }
@@ -710,7 +731,9 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
           },
           achievedGHGReduction: parseFloat(form.getFieldValue('achievedGHGReduction')),
           expectedGHGReduction: parseFloat(form.getFieldValue('expectedGHGReduction')),
+          recordHash,
         };
+        setIsSavingMtg(true);
         const response: any = await put('national/activities/mitigation/update', payload);
 
         if (response.status === 200 || response.status === 201) {
@@ -721,11 +744,18 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
             style: { textAlign: 'right', marginRight: 15, marginTop: 10 },
           });
 
+          setRecordHash(response.data.recordHash);
           setIsMtgButtonEnabled(false);
         }
       }
     } catch (error: any) {
-      displayErrorMessage(error, `${entId} Mitigation Timeline Failed to Update`);
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else {
+        displayErrorMessage(error, `${entId} Mitigation Timeline Failed to Update`);
+      }
+    } finally {
+      setIsSavingMtg(false);
     }
   };
 
@@ -736,6 +766,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
       displayErrorMessage('', t('saveMtgFirst'));
       return;
     }
+    let saved = false;
     try {
       setWaitingForBE(true);
 
@@ -875,6 +906,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
       }
 
       let response: any;
+      let achievementsSaved = true;
 
       if (method === 'create') {
         response = await post(
@@ -882,15 +914,19 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
           processOptionalFields(payload, 'activity')
         );
 
-        resolveKPIAchievements(response.data.activityId);
+        achievementsSaved = await resolveKPIAchievements(
+          response.data.activityId,
+          response.data.recordHash
+        );
       } else if (method === 'update') {
         payload.activityId = entId;
+        payload.recordHash = recordHash;
         response = await put(
           'national/activities/update',
           processOptionalFields(payload, 'activity')
         );
 
-        resolveKPIAchievements(entId);
+        achievementsSaved = await resolveKPIAchievements(entId, response.data.recordHash);
       }
 
       const successMsg =
@@ -901,18 +937,34 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
           setTimeout(resolve, 500);
         });
 
-        message.open({
-          type: 'success',
-          content: successMsg,
-          duration: 3,
-          style: { textAlign: 'right', marginRight: 15, marginTop: 10 },
-        });
+        if (achievementsSaved) {
+          message.open({
+            type: 'success',
+            content: successMsg,
+            duration: 3,
+            style: { textAlign: 'right', marginRight: 15, marginTop: 10 },
+          });
+        } else {
+          showAchievementsNotSavedNotice();
+        }
+        // The activity is saved either way, so the form is left: saving it again from here
+        // would add its new documents a second time
+        saved = true;
       }
     } catch (error: any) {
-      displayErrorMessage(error);
+      // Stay on the form so the entered data is kept; the user fixes it and saves again.
+      if (isRecordChangedError(error)) {
+        showRecordChangedNotice();
+      } else if (method === 'create' && isSaveOutcomeUnknown(error)) {
+        showSaveNotConfirmedNotice();
+      } else {
+        displayErrorMessage(error);
+      }
     } finally {
       setWaitingForBE(false);
-      navigate('/activities');
+      if (saved) {
+        navigate('/activities');
+      }
     }
   };
 
@@ -1136,6 +1188,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
           // Setting validation status
 
           setIsValidated(entityData.validated ?? false);
+          setRecordHash(entityData.recordHash);
 
           // Setting selected ghg
 
@@ -1408,9 +1461,10 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
 
   useEffect(() => {
     Promise.all([
-      fetchActivityData(),
+      // KPIs are part of the record's hash, so they are read after it: a change made in between
+      // then shows up as a conflict instead of being lost
+      fetchActivityData().then(() => fetchCreatedKPIData()),
       fetchSupportData(),
-      fetchCreatedKPIData(),
       fetchGwpSettings(),
     ]).then(() => {
       setIsFirstRenderDone(true);
@@ -2509,7 +2563,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                         onClick={() => {
                           updateMtgTimeline();
                         }}
-                        disabled={!isMtgButtonEnabled}
+                        disabled={!isMtgButtonEnabled || isSavingMtg}
                       >
                         {t('entityAction:update')}
                       </Button>

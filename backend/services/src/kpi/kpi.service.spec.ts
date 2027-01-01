@@ -12,6 +12,7 @@ import { HelperService } from "../util/helpers.service";
 import { PayloadValidator } from "../validation/payload.validator";
 import { KpiProgressStatus, KpiType } from "../enums/kpi.enum";
 import { EntityType } from "../enums/shared.enum";
+import { RecordHashService } from "../util/recordHash.service";
 
 describe("KpiService.getActivityKpiProgress (TRAN-280)", () => {
 	let kpiRepo: { query: jest.Mock };
@@ -29,6 +30,7 @@ describe("KpiService.getActivityKpiProgress (TRAN-280)", () => {
 				{ provide: getRepositoryToken(ActionEntity), useValue: {} },
 				{ provide: getRepositoryToken(ProgrammeEntity), useValue: {} },
 				{ provide: getRepositoryToken(ProjectEntity), useValue: {} },
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{ provide: HelperService, useValue: {} },
 				{ provide: PayloadValidator, useValue: {} },
 			],
@@ -115,6 +117,7 @@ describe("KpiService KPIs for the Climate action report (TRAN-283)", () => {
 				{ provide: getRepositoryToken(ActionEntity), useValue: {} },
 				{ provide: getRepositoryToken(ProgrammeEntity), useValue: {} },
 				{ provide: getRepositoryToken(ProjectEntity), useValue: {} },
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{ provide: HelperService, useValue: {} },
 				{ provide: PayloadValidator, useValue: {} },
 			],
@@ -226,6 +229,7 @@ describe("KpiService.getActionKpisForReport without activities (TRAN-283)", () =
 				{ provide: getRepositoryToken(ActionEntity), useValue: {} },
 				{ provide: getRepositoryToken(ProgrammeEntity), useValue: {} },
 				{ provide: getRepositoryToken(ProjectEntity), useValue: {} },
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{ provide: HelperService, useValue: {} },
 				{ provide: PayloadValidator, useValue: {} },
 			],
@@ -257,6 +261,7 @@ describe("KpiService.getOwnKpisOfActivities (TRAN-284)", () => {
 				{ provide: getRepositoryToken(ActionEntity), useValue: {} },
 				{ provide: getRepositoryToken(ProgrammeEntity), useValue: {} },
 				{ provide: getRepositoryToken(ProjectEntity), useValue: {} },
+				{ provide: RecordHashService, useValue: { assertUnchanged: jest.fn(), hashOf: jest.fn() } },
 				{ provide: HelperService, useValue: {} },
 				{ provide: PayloadValidator, useValue: {} },
 			],

@@ -18,7 +18,12 @@ import {
   shortButtonBps,
 } from '../../../Definitions/breakpoints/breakpoints';
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
-import { isRecordChangedError, showRecordChangedNotice } from '../../../Utils/recordHash';
+import {
+  isRecordChangedError,
+  isSaveOutcomeUnknown,
+  showRecordChangedNotice,
+  showSaveNotConfirmedNotice,
+} from '../../../Utils/recordHash';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
 import ConfirmPopup from '../../../Components/Popups/Confirmation/confirmPopup';
 import { DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons';
@@ -332,6 +337,8 @@ const SupportForm: React.FC<Props> = ({ method }) => {
     } catch (error: any) {
       if (isRecordChangedError(error)) {
         showRecordChangedNotice();
+      } else if (method === 'create' && isSaveOutcomeUnknown(error)) {
+        showSaveNotConfirmedNotice();
       } else {
         displayErrorMessage(error);
       }

@@ -74,8 +74,10 @@ import {
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
 import {
   isRecordChangedError,
+  isSaveOutcomeUnknown,
   showAchievementsNotSavedNotice,
   showRecordChangedNotice,
+  showSaveNotConfirmedNotice,
 } from '../../../Utils/recordHash';
 import { StoredData, UploadData } from '../../../Definitions/uploadDefinitions';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
@@ -211,6 +213,8 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
   const [mtgStartYear, setMtgStartYear] = useState<number>(0);
   const [selectedGhg, setSelectedGhg] = useState<GHGS>();
   const [isMtgButtonEnabled, setIsMtgButtonEnabled] = useState(false);
+  // A second click would send the hash that the first timeline save is replacing
+  const [isSavingMtg, setIsSavingMtg] = useState<boolean>(false);
 
   const [gwpSettings, setGwpSettings] = useState<{ CH4: number; N2O: number }>();
 
@@ -729,6 +733,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
           expectedGHGReduction: parseFloat(form.getFieldValue('expectedGHGReduction')),
           recordHash,
         };
+        setIsSavingMtg(true);
         const response: any = await put('national/activities/mitigation/update', payload);
 
         if (response.status === 200 || response.status === 201) {
@@ -749,6 +754,8 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
       } else {
         displayErrorMessage(error, `${entId} Mitigation Timeline Failed to Update`);
       }
+    } finally {
+      setIsSavingMtg(false);
     }
   };
 
@@ -948,6 +955,8 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
       // Stay on the form so the entered data is kept; the user fixes it and saves again.
       if (isRecordChangedError(error)) {
         showRecordChangedNotice();
+      } else if (method === 'create' && isSaveOutcomeUnknown(error)) {
+        showSaveNotConfirmedNotice();
       } else {
         displayErrorMessage(error);
       }
@@ -1452,9 +1461,10 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
 
   useEffect(() => {
     Promise.all([
-      fetchActivityData(),
+      // KPIs are part of the record's hash, so they are read after it: a change made in between
+      // then shows up as a conflict instead of being lost
+      fetchActivityData().then(() => fetchCreatedKPIData()),
       fetchSupportData(),
-      fetchCreatedKPIData(),
       fetchGwpSettings(),
     ]).then(() => {
       setIsFirstRenderDone(true);
@@ -2553,7 +2563,7 @@ const ActivityForm: React.FC<FormLoadProps> = ({ method }) => {
                         onClick={() => {
                           updateMtgTimeline();
                         }}
-                        disabled={!isMtgButtonEnabled}
+                        disabled={!isMtgButtonEnabled || isSavingMtg}
                       >
                         {t('entityAction:update')}
                       </Button>

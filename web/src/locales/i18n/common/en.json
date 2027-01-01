@@ -27,5 +27,7 @@
   "reload": "Reload",
   "close": "Close",
   "achievementsNotSavedTitle": "Achievements not saved",
-  "achievementsNotSavedMessage": "The activity was saved, but its KPI achievements were not. Open the activity again and enter the achievement values."
+  "achievementsNotSavedMessage": "The activity was saved, but its KPI achievements were not. Open the activity again and enter the achievement values.",
+  "saveNotConfirmedTitle": "Save not confirmed",
+  "saveNotConfirmedMessage": "We could not confirm whether this was saved. Before saving again, check the list (for example in another tab) so that it is not added twice. What you entered is still here."
 }

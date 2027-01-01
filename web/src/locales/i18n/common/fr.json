@@ -27,5 +27,7 @@
   "reload": "Recharger",
   "close": "Fermer",
   "achievementsNotSavedTitle": "Réalisations non enregistrées",
-  "achievementsNotSavedMessage": "L'activité a été enregistrée, mais pas les réalisations de ses indicateurs (KPI). Rouvrez l'activité et saisissez à nouveau les valeurs réalisées."
+  "achievementsNotSavedMessage": "L'activité a été enregistrée, mais pas les réalisations de ses indicateurs (KPI). Rouvrez l'activité et saisissez à nouveau les valeurs réalisées.",
+  "saveNotConfirmedTitle": "Enregistrement non confirmé",
+  "saveNotConfirmedMessage": "Impossible de confirmer que l'enregistrement a réussi. Avant d'enregistrer à nouveau, vérifiez la liste (par exemple dans un autre onglet) pour ne pas l'ajouter deux fois. Votre saisie est toujours ici."
 }

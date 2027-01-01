@@ -70,7 +70,12 @@ import {
   investmentNeedsToPayload,
   investmentNeedsWithinLimit,
 } from '../../../Utils/actionInvestmentNeeds';
-import { isRecordChangedError, showRecordChangedNotice } from '../../../Utils/recordHash';
+import {
+  isRecordChangedError,
+  isSaveOutcomeUnknown,
+  showRecordChangedNotice,
+  showSaveNotConfirmedNotice,
+} from '../../../Utils/recordHash';
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -448,6 +453,8 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
       // Stay on the form so the entered data is kept; the user fixes it and saves again.
       if (isRecordChangedError(error)) {
         showRecordChangedNotice();
+      } else if (method === 'create' && isSaveOutcomeUnknown(error)) {
+        showSaveNotConfirmedNotice();
       } else {
         displayErrorMessage(error);
       }
@@ -918,8 +925,9 @@ const actionForm: React.FC<FormLoadProps> = ({ method }) => {
 
   useEffect(() => {
     Promise.all([
-      fetchActionData(),
-      fetchCreatedKPIData(),
+      // KPIs are part of the record's hash, so they are read after it: a change made in between
+      // then shows up as a conflict instead of being lost
+      fetchActionData().then(() => fetchCreatedKPIData()),
       fetchConnectedProgrammeData(),
       fetchConnectedActivityData(),
     ]).then(() => {

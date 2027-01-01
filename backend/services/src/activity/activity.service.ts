@@ -204,6 +204,7 @@ export class ActivityService {
 
 		const ownKpis = await this.prepareActivityKpis(activity.activityId, activityDto.kpis, user.id, eventLog);
 
+		let recordHash: string;
 		const activ = await this.entityManager
 			.transaction(async (em) => {
 				const savedActivity = await em.save<ActivityEntity>(activity);
@@ -303,6 +304,9 @@ export class ActivityService {
 						await this.linkUnlinkService.updateAllValidatedChildrenAndParentStatusByProject(project, em, true);
 					}
 				}
+				// The form saves KPI achievements next, which needs the hash of the new activity. Read
+				// inside the transaction: nothing after the commit may report this create as failed
+				recordHash = await this.recordHashService.hashOf(EntityType.ACTIVITY, savedActivity.activityId, em);
 				return savedActivity;
 			})
 			.catch((err: any) => {
@@ -317,8 +321,6 @@ export class ActivityService {
 			});
 
 		await this.helperService.refreshMaterializedViews(this.entityManager);
-		// the form saves KPI achievements next, which needs the hash of the new activity
-		const recordHash = await this.recordHashService.hashOf(EntityType.ACTIVITY, activ.activityId);
 		return new DataResponseMessageDto(
 			HttpStatus.CREATED,
 			this.helperService.formatReqMessagesString("activity.createActivitySuccess", []),

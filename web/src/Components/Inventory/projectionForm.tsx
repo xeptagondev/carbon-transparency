@@ -63,6 +63,9 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
 
   // Identifies the version of the data on this page; a save sends it back
   const [recordHash, setRecordHash] = useState<string>(NEW_RECORD_HASH);
+  // True while a save or validation is on its way: a second click would send the hash that the
+  // first one is replacing
+  const [isSending, setIsSending] = useState<boolean>(false);
 
   // Init Loading
 
@@ -387,6 +390,7 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
     try {
       const projectionCreatePayload = getProjectionCreatePayload(allEditableData, projectionType);
 
+      setIsSending(true);
       const response: any = await post('national/projections/add', {
         ...projectionCreatePayload,
         recordHash,
@@ -409,6 +413,8 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
       } else {
         displayErrorMessage(error);
       }
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -422,6 +428,7 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
         recordHash,
       };
 
+      setIsSending(true);
       const response: any = await post('national/projections/validate', projectionValidatePayload);
 
       if (response.status === 200 || response.status === 201) {
@@ -444,6 +451,8 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
       } else {
         displayErrorMessage(error);
       }
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -481,7 +490,7 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
               showArrow={false}
             >
               <Button
-                disabled={isEdited || !isValidationAllowed}
+                disabled={isEdited || !isValidationAllowed || isSending}
                 type="primary"
                 size="large"
                 block
@@ -499,7 +508,7 @@ export const ProjectionForm: React.FC<Props> = ({ index, projectionType }) => {
         {!isFinalized && isGhgAllowed && (
           <Col>
             <Button
-              disabled={isFinalized || !isEdited}
+              disabled={isFinalized || !isEdited || isSending}
               type="primary"
               size="large"
               block

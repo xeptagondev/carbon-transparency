@@ -49,7 +49,12 @@ const UploadFileGrid: React.FC<Props> = ({
 
   // Upload Grid State
 
-  const [documentList, setDocumentList] = useState<UploadFile[]>([]);
+  // Files picked but not yet saved. Listed from the form's state, so they are still shown when the
+  // grid is mounted again, as after a failed save
+  const documentList: UploadFile[] = uploadedFiles.map((file) => ({
+    uid: file.key,
+    name: file.title,
+  }));
   const [storedVisibleList, setStoredVisibleList] = useState<
     { key: string; title: string; url: string }[]
   >([]);
@@ -105,12 +110,7 @@ const UploadFileGrid: React.FC<Props> = ({
     return false;
   };
 
-  const onChange = ({ fileList: newFileList }: { fileList: UploadFile[] }) => {
-    setDocumentList(newFileList);
-  };
-
   const props = {
-    onChange,
     fileList: documentList,
     showUploadList: false,
     beforeUpload,
@@ -146,7 +146,6 @@ const UploadFileGrid: React.FC<Props> = ({
   // Remove Functionality for uploaded not stored files
 
   const handleUploadDelete = (fileId: any) => {
-    setDocumentList((prevList) => prevList.filter((file) => file.uid !== fileId));
     setUploadedFiles((prevList) => prevList.filter((file) => file.key !== fileId));
   };
 

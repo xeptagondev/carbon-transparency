@@ -45,7 +45,12 @@ import {
   shortButtonBps,
 } from '../../../Definitions/breakpoints/breakpoints';
 import { displayErrorMessage } from '../../../Utils/errorMessageHandler';
-import { isRecordChangedError, showRecordChangedNotice } from '../../../Utils/recordHash';
+import {
+  isRecordChangedError,
+  isSaveOutcomeUnknown,
+  showRecordChangedNotice,
+  showSaveNotConfirmedNotice,
+} from '../../../Utils/recordHash';
 import { useUserContext } from '../../../Context/UserInformationContext/userInformationContext';
 import InfoKpi from '../../../Components/KPI/InfoKpi';
 import { useReferenceOptions } from '../../../Utils/useReferenceOptions';
@@ -272,6 +277,8 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
       // Stay on the form so the entered data is kept; the user fixes it and saves again.
       if (isRecordChangedError(error)) {
         showRecordChangedNotice();
+      } else if (method === 'create' && isSaveOutcomeUnknown(error)) {
+        showSaveNotConfirmedNotice();
       } else {
         displayErrorMessage(error);
       }
@@ -784,8 +791,9 @@ const ProgrammeForm: React.FC<FormLoadProps> = ({ method }) => {
   useEffect(() => {
     Promise.all([
       fetchNonValidatedActions(),
-      fetchProgramData(),
-      fetchAttachedKPIData(),
+      // KPIs are part of the record's hash, so they are read after it: a change made in between
+      // then shows up as a conflict instead of being lost
+      fetchProgramData().then(() => fetchAttachedKPIData()),
       fetchConnectedProjectData(),
     ]).then(() => {
       setIsFirstRenderDone(true);

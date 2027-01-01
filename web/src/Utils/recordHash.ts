@@ -26,6 +26,25 @@ export const showRecordChangedNotice = () => {
   });
 };
 
+// A request that got no answer, or a server error, may still have saved the record
+export const isSaveOutcomeUnknown = (error: any): boolean =>
+  error?.statusText !== undefined && (!error.status || error.status >= 500);
+
+/**
+ * Tells the user that a new record may or may not have been saved. The entries stay on the form,
+ * and saving again without looking could add the record twice.
+ */
+export const showSaveNotConfirmedNotice = () => {
+  Modal.info({
+    className: 'record-changed-notice',
+    icon: null,
+    centered: true,
+    title: i18n.t('common:saveNotConfirmedTitle'),
+    content: i18n.t('common:saveNotConfirmedMessage'),
+    okText: i18n.t('common:close'),
+  });
+};
+
 /**
  * Tells the user that the activity was saved but its KPI achievements, sent as a second request,
  * were not. It stays on screen after the form is left, until the user closes it.

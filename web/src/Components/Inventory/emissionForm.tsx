@@ -90,6 +90,9 @@ export const EmissionForm: React.FC<Props> = ({
 
   // Identifies the version of the data on this page; a save sends it back
   const [recordHash, setRecordHash] = useState<string>(NEW_RECORD_HASH);
+  // True while a save or validation is on its way: a second click would send the hash that the
+  // first one is replacing
+  const [isSending, setIsSending] = useState<boolean>(false);
 
   // Year State
 
@@ -447,6 +450,7 @@ export const EmissionForm: React.FC<Props> = ({
           otherSection
         );
 
+        setIsSending(true);
         const response: any = await post('national/emissions/add', {
           ...emissionCreatePayload,
           recordHash,
@@ -484,6 +488,8 @@ export const EmissionForm: React.FC<Props> = ({
       } else {
         displayErrorMessage(error);
       }
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -498,6 +504,7 @@ export const EmissionForm: React.FC<Props> = ({
           recordHash,
         };
 
+        setIsSending(true);
         const response: any = await post('national/emissions/validate', emissionValidatePayload);
 
         if (response.status === 200 || response.status === 201) {
@@ -523,6 +530,8 @@ export const EmissionForm: React.FC<Props> = ({
       } else {
         displayErrorMessage(error);
       }
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -740,7 +749,7 @@ export const EmissionForm: React.FC<Props> = ({
           {!isFinalized && (
             <Col>
               <Button
-                disabled={isFinalized || !isEdited}
+                disabled={isFinalized || !isEdited || isSending}
                 type="primary"
                 size="large"
                 block
@@ -758,7 +767,7 @@ export const EmissionForm: React.FC<Props> = ({
                 showArrow={false}
               >
                 <Button
-                  disabled={year === null || isEdited || !isValidationAllowed}
+                  disabled={year === null || isEdited || !isValidationAllowed || isSending}
                   type="primary"
                   size="large"
                   block
